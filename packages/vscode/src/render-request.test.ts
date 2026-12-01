@@ -42,8 +42,8 @@ describe('handleRenderRequest (render worker core)', () => {
 
   it('returns an unsupported Graphviz feature as an error', () => {
     const result = handleRenderRequest({
-      dot: 'graph { mode=hier; a -- b }',
-      engine: 'neato',
+      dot: 'graph { splines=compound; a -- b }',
+      engine: 'fdp',
     });
     expect(result.svg).toBeUndefined();
     expect(result.error?.code).toBe('UNSUPPORTED_FEATURE');

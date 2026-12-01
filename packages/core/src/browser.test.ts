@@ -104,8 +104,8 @@ describe('renderDiagram (browser, async)', () => {
 
   it('maps an UNSUPPORTED_FEATURE RenderError to a friendly error', async () => {
     const state = await renderDiagram(
-      'graph { mode=hier; a -- b }',
-      'neato',
+      'graph { splines=compound; a -- b }',
+      'fdp',
       false,
     );
     expect(state.svg).toBeUndefined();
