@@ -45,7 +45,7 @@
     "react": ">=18"
   },
   "devDependencies": {
-    "@knowvah/dot-engine": "^2.3.0",
+    "@knowvah/dot-engine": "^2.13.2",
     "@types/node": "^26.6.2",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",

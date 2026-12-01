@@ -111,7 +111,11 @@ const UNKNOWN_ENGINE_PANEL = 'The argument &quot;engine&quot; is invalid';
 const WORKER_FALLBACK_TEXT = 'could not be rendered in the worker process';
 const UNSUPPORTED_FEATURE_TEXT =
   'The graph uses a Graphviz feature that dot-engine does not support yet.';
-const UNSUPPORTED_FEATURE_DOT = 'graph { mode=hier; a -- b }';
+// fdp's cluster-avoiding edge routing (clusteredges.c) is unported and loud in
+// dot-engine; neato mode=hier, the earlier fixture, was ported in 2.7.0.
+const UNSUPPORTED_FEATURE_DOT = 'graph { splines=compound; a -- b }';
+const UNSUPPORTED_FEATURE_ENGINE = 'fdp';
+const UNSUPPORTED_FEATURE_DETAIL = 'splines=compound';
 
 describe('renderDotSvg / renderDotHtml (dot-engine 2.0 error contract)', () => {
   it('returns the engine TypeError as a structured error (in-process)', () => {
@@ -155,17 +159,17 @@ describe('renderDotSvg / renderDotHtml (dot-engine 2.0 error contract)', () => {
   });
 
   it('renders UNSUPPORTED_FEATURE as an error panel (in-process)', () => {
-    const html = renderDotHtml(UNSUPPORTED_FEATURE_DOT, 'neato', CFG);
+    const html = renderDotHtml(UNSUPPORTED_FEATURE_DOT, UNSUPPORTED_FEATURE_ENGINE, CFG);
     expect(html).toContain('dot-diagram-error');
     expect(html).toContain(UNSUPPORTED_FEATURE_TEXT);
-    expect(html).toContain('mode=hier');
+    expect(html).toContain(UNSUPPORTED_FEATURE_DETAIL);
   });
 
   it('renders UNSUPPORTED_FEATURE as an error panel (child process)', () => {
     const cfg = resolveConfig({ timeout: 15000 });
-    const html = renderDotHtml(UNSUPPORTED_FEATURE_DOT, 'neato', cfg);
+    const html = renderDotHtml(UNSUPPORTED_FEATURE_DOT, UNSUPPORTED_FEATURE_ENGINE, cfg);
     expect(html).toContain(UNSUPPORTED_FEATURE_TEXT);
-    expect(html).toContain('mode=hier');
+    expect(html).toContain(UNSUPPORTED_FEATURE_DETAIL);
     expect(html).not.toContain(WORKER_FALLBACK_TEXT);
   });
 
