@@ -25,19 +25,27 @@ problems, two milestones sooner.
 **Try it:** open a page, and a throwaway VS Code extension, that draw both test
 graphs with each renderer.
 
+**Result:** done on 2026-12-12 with one check not run. We chose deck.gl; see the
+[findings](m0-findings.md).
+
 Checks:
 
-- [ ] Each candidate in [design.md](design.md#3-renderer) has a measured frame
+- [x] Each candidate in [design.md](design.md#3-renderer) has a measured frame
       rate, time to first view and memory use on both graphs.
-- [ ] At least one candidate reaches 60 fps on `4elt.gv` and 30 fps on
-      `world.gv`.
-- [ ] The chosen one runs in a VS Code webview under the policy in
+      [Passed](m0-findings.md#browser-results).
+- [x] At least one candidate reaches 60 fps on `4elt.gv` and 30 fps on
+      `world.gv`. [Passed](m0-findings.md#browser-results): all four did.
+- [x] The chosen one runs in a VS Code webview under the policy in
       [design.md](design.md#vs-code-webview), with parsing in a `blob:` worker.
-- [ ] `world.gv` opens in that webview without a crash, with peak memory recorded.
+      [Passed](m0-findings.md#vs-code-results), in trial runs.
+- [x] `world.gv` opens in that webview without a crash, with peak memory recorded.
+      [Passed](m0-findings.md#vs-code-results): 2.7 GB for all of VS Code.
 - [ ] The same test is repeated in one remote session, with the time to send the
-      file recorded.
-- [ ] Losing the WebGL context is simulated, and the view recovers.
-- [ ] Findings are written up and decision 3 is closed.
+      file recorded. [**Not run**](m0-findings.md#remote-sessions): moved to M3.
+- [x] Losing the WebGL context is simulated, and the view recovers.
+      [Passed](m0-findings.md#what-this-means-for-later-milestones), with a fix in
+      our code.
+- [x] [Findings](m0-findings.md) are written up and decision 3 is closed.
 
 **If it fails:** if no candidate reaches the `world.gv` target, we choose between a
 lower target and drawing fewer edges when zoomed out. If the webview runs out of
@@ -82,7 +90,8 @@ Checks:
       and the offer appears once per file per session.
 - [ ] The SVG preview's settings and policy are unchanged.
 - [ ] No policy violations appear in the webview console.
-- [ ] Both graphs meet the targets in VS Code, locally and in one remote session.
+- [ ] Both graphs meet the targets in VS Code, locally and in one remote session,
+      with the time to send the file recorded. M0 did not finish these runs.
 - [ ] Editing the file shows "File changed" and does not re-parse until asked.
 - [ ] License notices ship in the `.vsix`.
 

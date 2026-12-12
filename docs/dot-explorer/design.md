@@ -35,7 +35,8 @@ Reference machine: Apple M2 Max with 96 GB, otherwise idle.
 ## What we measured
 
 Node 25.2.1, dot-engine build of 2026-11-11, single runs on 2026-12-12. These
-came from throwaway scripts; M0 repeats them in a browser.
+came from throwaway scripts. M0 then measured parsing in Chrome: 0.3 s for
+`4elt.gv` and 2.4 s for `world.gv`. See the [M0 findings](m0-findings.md).
 
 | | `4elt.gv` | `world.gv` |
 |---|---:|---:|
@@ -73,7 +74,7 @@ package "dot-plugins (MIT)" {
     [Data worker\nparse, columns, search] as data
     [Layout worker\ndisposable, sfdp] as layout
     [View logic (pure)\ncamera, picking, labels] as logic
-    [Renderer\nWebGL2 + label canvas] as render
+    [Renderer\ndeck.gl + label canvas] as render
   }
 }
 
@@ -250,24 +251,30 @@ Rejected: attributes on the UI thread, which copies megabytes the view rarely
 needs; and keeping the parsed graph, which costs about 20 times the memory.
 
 **Where it runs in VS Code:** in the webview, the same as on the test page, so
-there is one code path. If M0 shows the webview cannot hold `world.gv`, parsing
-moves to a Node worker in the extension host, which already renders that way.
+there is one code path. M0 opened `world.gv` in a webview without a crash. If other
+machines cannot hold it, parsing can move to a Node worker in the extension host,
+which already renders that way.
 
 ### 3. Renderer
 
-**Choice:** decided by M0. The expected answer is raw WebGL2, because version 1
-draws only points, lines and labels, and the fisheye needs control of its own
-buffers.
+**Choice:** deck.gl, decided on 2026-12-12 after M0. Our own WebGL2 renderer is the
+fallback if deck.gl proves awkward for labels, picking or the fisheye.
 
-Versions are from npm on 2026-12-12. Sizes are a minified bundle we built with
-esbuild, gzipped.
+All four candidates met both frame-rate targets, so speed did not decide it.
+deck.gl has by far the most users and contributors, and needs less of our code than
+our own renderer. Bundle size was not counted against it. To keep the fallback
+cheap, deck.gl stays behind a small interface inside the viewer. Evidence and
+workarounds are in the [M0 findings](m0-findings.md).
+
+Versions are from npm on 2026-12-12. Sizes are what each candidate added to the
+same page in M0, minified and gzipped.
 
 | Candidate | Version | License | Size | Notes |
 |---|---|---|---:|---|
-| Raw WebGL2, perhaps with twgl.js | 7.0.5 | MIT | 26 KB | We write picking and labels |
-| sigma, with graphology | 4.1.0 | MIT | 116 KB | Labels and picking built in; needs its own graph object on the UI thread |
-| @cosmos.gl/graph | 3.6.1 | MIT | 240 KB | Takes typed arrays; the simulation can be turned off |
-| deck.gl | 9.4.2 | MIT | 308 KB | Takes typed arrays; text and picking built in |
+| **deck.gl** (chosen) | 9.4.2 | MIT | 243.5 KB | Takes typed arrays; text and picking built in; needs our code to recover from a lost WebGL context |
+| Raw WebGL2 (fallback) | — | — | 4.5 KB | We write picking and labels |
+| sigma, with graphology | 4.1.0 | MIT | 113.0 KB | Labels and picking built in; needs its own graph object on the UI thread |
+| @cosmos.gl/graph | 3.6.1 | MIT | 221.3 KB | Takes typed arrays; the simulation can be turned off; does not recover from a lost WebGL context |
 
 Not tested further:
 
@@ -276,9 +283,9 @@ Not tested further:
 - **regl 2.1.1:** last published in November 2024.
 - **ogl 1.0.11:** last published in January 2025.
 
-**Rule for choosing:** drop any candidate that misses a frame-rate target, or
+**Rule used:** drop any candidate that misses a frame-rate target, or
 fails in a VS Code webview under our content policy. Of those left, prefer a
-library only if it removes more code than it adds in workarounds. M0 tests the
+library only if it removes more code than it adds in workarounds. M0 tested the
 policy by running each candidate, not by searching its source.
 
 ### 4. Edges
@@ -379,11 +386,11 @@ style-src 'nonce-<random>';
 | Risk | Effect | What we do |
 |---|---|---|
 | **Files without positions are slow to lay out** | Most users' first experience is a wait | Clear message from M2; cancel and warnings in M5; faster layout is a separate workstream |
-| **A webview cannot hold `world.gv`** | Crash on open | Test in M0; fall back to parsing in the extension host |
-| **WebGL2 missing in some webviews** | No viewer | Test local and remote in M0; show a clear message |
-| **Remote sessions send the file over the network** | Slow open | Measure in M0 |
+| **A webview cannot hold `world.gv`** | Crash on open | Did not happen in M0: all of VS Code peaked at 2.7 GB. Smaller machines are untested; fall back to parsing in the extension host |
+| **WebGL2 missing in some webviews** | No viewer | Worked in local VS Code in M0. Test remote in M3; show a clear message |
+| **Remote sessions send the file over the network** | Slow open | Not measured in M0; measure in M3 |
 | **The fisheye's triangulation is too slow** | `world.gv` would take minutes to prepare | See below |
-| **No library fits** | More code for us | Raw WebGL2 is the expected choice anyway |
+| **deck.gl gets in the way later** | Rework in the viewer | Keep it behind a small interface; our own WebGL2 renderer met the same targets in M0 |
 
 **The fisheye's triangulation.** Smyrna triangulates every node once when it
 builds the hierarchy (`makeHier` in `cmd/smyrna/hier.c`), and then only the
