@@ -1,0 +1,161 @@
+# Roadmap
+
+Each milestone ends in something you can open and try. A milestone passes only
+when every check passes.
+
+| | Milestone | Repo | Files without positions |
+|---|---|---|---|
+| M0 | Spike: choose the renderer, prove VS Code works | none (throwaway) | Not handled |
+| M1 | Read API | dot-engine | — |
+| M2 | Viewer package and test page | dot-plugins | Message |
+| M3 | VS Code explorer | dot-plugins | Message |
+| M4 | Search, selection and details | dot-plugins | Message |
+| M5 | Layout for files without positions | dot-plugins | **Supported** |
+| M6 | Topological fisheye (version 2) | both | Supported |
+| Later | JetBrains | not decided | |
+
+**Version 1 is M1 to M5.**
+
+VS Code was M5 in the original plan. It moves up to M3 because it is the current
+focus, and because it puts the viewer in front of real users, and exposes webview
+problems, two milestones sooner.
+
+## M0: spike
+
+**Try it:** open a page, and a throwaway VS Code extension, that draw both test
+graphs with each renderer.
+
+**Result:** done on 2026-12-12 with one check not run. We chose deck.gl; see the
+[findings](m0-findings.md).
+
+Checks:
+
+- [x] Each candidate in [design.md](design.md#3-renderer) has a measured frame
+      rate, time to first view and memory use on both graphs.
+      [Passed](m0-findings.md#browser-results).
+- [x] At least one candidate reaches 60 fps on `4elt.gv` and 30 fps on
+      `world.gv`. [Passed](m0-findings.md#browser-results): all four did.
+- [x] The chosen one runs in a VS Code webview under the policy in
+      [design.md](design.md#vs-code-webview), with parsing in a `blob:` worker.
+      [Passed](m0-findings.md#vs-code-results), in trial runs.
+- [x] `world.gv` opens in that webview without a crash, with peak memory recorded.
+      [Passed](m0-findings.md#vs-code-results): 2.7 GB for all of VS Code.
+- [ ] The same test is repeated in one remote session, with the time to send the
+      file recorded. [**Not run**](m0-findings.md#remote-sessions): moved to M3.
+- [x] Losing the WebGL context is simulated, and the view recovers.
+      [Passed](m0-findings.md#what-this-means-for-later-milestones), with a fix in
+      our code.
+- [x] [Findings](m0-findings.md) are written up and decision 3 is closed.
+
+**If it fails:** if no candidate reaches the `world.gv` target, we choose between a
+lower target and drawing fewer edges when zoomed out. If the webview runs out of
+memory, parsing moves to the extension host.
+
+## M1: read API
+
+**Try it:** run a short script that reads every node, edge, attribute and position
+from both graphs.
+
+Checks:
+
+- [ ] The ADR is accepted.
+- [ ] Inherited `node [...]` and `edge [...]` defaults match Graphviz, including
+      defaults declared after a node and inside a subgraph.
+- [ ] Doubling the size of a generated graph roughly doubles the read time.
+- [ ] No existing export changes, and all of dot-engine's own gates pass.
+- [ ] Released as a minor version.
+
+## M2: viewer package and test page
+
+**Try it:** open a local page, drop in either test graph, then pan and zoom.
+
+Checks:
+
+- [ ] First view and frame rate meet the [targets](design.md#targets).
+- [ ] Labels appear when zoomed in and do not overlap.
+- [ ] Opening a file can be cancelled, and the page responds throughout.
+- [ ] A file without positions gets the message with the `sfdp` command.
+- [ ] A syntax error shows its line and column.
+- [ ] Opening and closing a graph 20 times does not steadily grow memory or leave
+      workers running.
+
+## M3: VS Code explorer
+
+**Try it:** install a `.vsix`, open `4elt.gv` and accept the offer to open it in
+the explorer.
+
+Checks:
+
+- [ ] The command, the size-based offer and the offer after a timeout all work,
+      and the offer appears once per file per session.
+- [ ] The SVG preview's settings and policy are unchanged.
+- [ ] No policy violations appear in the webview console.
+- [ ] Both graphs meet the targets in VS Code, locally and in one remote session,
+      with the time to send the file recorded. M0 did not finish these runs.
+- [ ] Editing the file shows "File changed" and does not re-parse until asked.
+- [ ] License notices ship in the `.vsix`.
+
+## M4: search, selection and details
+
+**Try it:** in `world.gv`, search for a host name, jump to a result and read its
+attributes.
+
+Checks:
+
+- [ ] Search by name and by attribute value returns within 100 ms on both graphs.
+- [ ] A simple filter such as `HOST=verizon` limits the search to one attribute.
+- [ ] Clicking selects the nearest node or edge within 100 ms.
+- [ ] A label or attribute containing HTML or a script is shown as plain text.
+- [ ] Search, results and details work with the keyboard alone.
+
+**Version 1 for files that have positions is complete here.**
+
+## M5: layout for files without positions
+
+**Try it:** open a `.gv` file with no positions, choose **Lay out**, then cancel a
+second run partway.
+
+Checks:
+
+- [ ] Elapsed time is shown, the view stays responsive, and cancelling takes
+      effect within 1 s.
+- [ ] Layout times are recorded for several sizes, and the warning threshold is
+      set from them.
+- [ ] The message before a large layout says it may take minutes.
+- [ ] Running out of memory shows a message and does not crash VS Code.
+
+**Version 1 is complete here.**
+
+## M6: topological fisheye
+
+**Try it:** click a node in `4elt.gv`. Detail stays around it, distant nodes
+merge, and choosing another node animates the change.
+
+Checks:
+
+- [ ] Hierarchy, active nodes and positions match the C output; see
+      [testing.md](testing.md#comparing-the-fisheye-with-c).
+- [ ] A faster triangulation gives the same edges as the current one on graphs
+      small enough to run both.
+- [ ] Targets for preparation time and focus changes are set before work starts,
+      then met on both graphs.
+- [ ] The fisheye ships from `@knowvah/dot-engine/topfish`, and the explorer works
+      without it.
+
+## Later: JetBrains
+
+Deferred on 2026-12-12. No JetBrains DOT plugin exists, so this starts with a
+minimal new one, using the PlantUML plugin's split editor as the pattern. Nothing
+in M0 to M6 depends on it. Keeping IDE code out of the viewer is what makes it
+possible later. WebGL2, workers and memory limits in its embedded browser are
+untested and should be checked first.
+
+## Needed from the maintainer
+
+| When | What |
+|---|---|
+| Before M0 | Approve these documents |
+| M1 | Accept the ADR; merge and release dot-engine |
+| M2 | Set up npm trusted publishing for `@knowvah/dot-explorer` |
+| M3 | Confirm the license notice wording; publish the extension |
+| M6 | Agree the fisheye's speed targets |
