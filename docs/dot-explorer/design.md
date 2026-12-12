@@ -1,0 +1,393 @@
+# Design
+
+## Purpose
+
+The DOT preview draws static SVG. A 15,606-node graph becomes a 13 MB SVG with
+about 61,000 `<g>` elements, which is too slow to use. The explorer is for people
+who already use our plugins and open a graph that size.
+
+In version 1 a user can:
+
+1. See the whole graph, and pan and zoom smoothly.
+2. Find nodes by name or attribute value and jump to a result.
+3. Select nodes or edges and read their attributes.
+4. See labels when zoomed in far enough to read them.
+
+Version 2 adds the topological fisheye: full detail around a chosen node, with
+distant nodes merged into coarser clusters.
+
+**Out of scope:** 3D, editing, `gvpr` scripts, Smyrna's settings dialogs, full
+`xdot` fidelity, replacing the SVG preview for normal diagrams, and making the
+layout engines faster (a separate workstream).
+
+## Targets
+
+Reference machine: Apple M2 Max with 96 GB, otherwise idle.
+
+| | `4elt.gv` | `world.gv` |
+|---|---|---|
+| Nodes / edges | 15,606 / 45,878 | 148,201 / 148,200 |
+| First view | within 2 s | within 8 s, with progress shown |
+| Pan and zoom | 60 fps | at least 30 fps |
+| Picking and search | within 100 ms | within 100 ms |
+| Host | does not crash | does not crash |
+
+## What we measured
+
+Node 25.2.1, dot-engine build of 2026-11-11, single runs on 2026-12-12. These
+came from throwaway scripts; M0 repeats them in a browser.
+
+| | `4elt.gv` | `world.gv` |
+|---|---:|---:|
+| Parse | 0.4 s | 3.2–4.0 s |
+| Heap kept by the parsed graph, after garbage collection | 59 MB | 329 MB |
+| Heap right after parsing, before garbage collection | 131 MB | 1,211 MB |
+| Extract typed arrays and attribute columns | 89 ms | 141 ms |
+| Positions and edge indices to transfer | 0.5 MB | 2.4 MB |
+| Total heap once the parsed graph is dropped, attributes kept | 10 MB | 17 MB |
+| Slowest attribute search tried | 7 ms | 19 ms |
+| Build a spatial index of nodes (Flatbush) | 42 ms | 76 ms |
+| One nearest-node lookup | 0.02 ms | 0.03 ms |
+
+- `world.gv` also parses with Node's old-space heap capped at 1 GB.
+- One `world.gv` parse took 17 s while other jobs were using the machine heavily.
+  Repeat runs took 3.4–4.0 s. Benchmarks must record machine load; see
+  [testing.md](testing.md#performance).
+- The comment at the top of `world.gv` says 87,931 nodes. The file has 148,201,
+  and every one has a position.
+
+The main conclusion: parsing dominates the time to open. Extraction, search and
+picking are already well inside the targets.
+
+## Architecture
+
+```plantuml
+@startuml
+skinparam componentStyle rectangle
+
+package "dot-plugins (MIT)" {
+  [dot-vscode\npreview + explorer panel] as vscode
+  [Test page] as page
+  package "@knowvah/dot-explorer" {
+    [Viewer API\ncreateExplorer()] as api
+    [Data worker\nparse, columns, search] as data
+    [Layout worker\ndisposable, sfdp] as layout
+    [View logic (pure)\ncamera, picking, labels] as logic
+    [Renderer\nWebGL2 + label canvas] as render
+  }
+}
+
+package "dot-engine (EPL-2.0)" {
+  [parse + read API] as read
+  [sfdp] as sfdp
+  [topfish (version 2)] as topfish
+}
+
+vscode --> api : sends file bytes
+page --> api : sends file bytes
+api --> data : open, search, attributes
+api --> layout : lay out, or kill
+api --> logic : camera and pointer state
+logic --> render : what to draw
+data --> read : one linear pass
+layout --> sfdp : runs
+data ..> topfish : fisheye, version 2
+@enduml
+```
+
+### Package boundaries
+
+| Package | Holds | Must not hold |
+|---|---|---|
+| `@knowvah/dot-engine` | Parser, read API, layouts, and later `./topfish` | Anything about rendering to a screen |
+| `@knowvah/dot-explorer` (`packages/explorer`, MIT) | Workers, view logic, renderer, search box and details panel | IDE code, or code derived from `lib/topfish` |
+| `dot-vscode` | Panel, commands, when to offer the explorer | Graph logic |
+
+Two automated checks enforce this:
+
+- Explorer source may not import `vscode`.
+- View logic is type-checked without the DOM library, so it cannot touch the page
+  or the GPU.
+
+### From file to screen
+
+```plantuml
+@startuml
+actor User
+participant "VS Code host" as host
+participant "Viewer\n(webview)" as view
+participant "Data worker" as data
+participant GPU
+
+User -> host : Open in Explorer
+host -> view : file bytes (ArrayBuffer)
+view -> data : transfer bytes
+data -> data : parse
+data -> data : copy positions, edges, attributes
+data -> data : drop the parsed graph
+data -> view : transfer typed arrays
+view -> GPU : upload once
+view -> User : whole graph, fitted
+
+User -> view : search "verizon"
+view -> data : query
+data -> view : matching node indices
+view -> User : highlight, jump to first
+@enduml
+```
+
+### Viewer API
+
+A sketch, to be settled in M2.
+
+```ts
+function createExplorer(container: HTMLElement, options: ExplorerOptions): Explorer;
+
+interface ExplorerOptions {
+  /** The host supplies workers, because each host has its own loading rules. */
+  createWorker(kind: 'data' | 'layout'): Worker;
+  theme?: ExplorerTheme;
+}
+
+interface Explorer {
+  open(source: ArrayBuffer): Promise<OpenResult>;
+  cancel(): void;
+  search(query: string): Promise<SearchResult>;
+  select(items: readonly ItemRef[]): void;
+  focus(node: number): void;
+  dispose(): void;
+}
+
+type OpenResult =
+  | { status: 'ready'; nodes: number; edges: number }
+  | { status: 'needs-layout'; nodes: number; positioned: number }
+  | { status: 'cancelled' }
+  | { status: 'error'; message: string; line?: number; column?: number };
+```
+
+## Files without positions
+
+Most files our users open will have no positions, so they need a layout first.
+
+| Milestone | What happens |
+|---|---|
+| M2 to M4 | A message says the file has no positions and shows the native command that adds them: `sfdp -Tdot in.gv > out.gv` |
+| M5 onward | The viewer offers to run `sfdp`, showing elapsed time and a cancel button. Above a size measured in M5, it first warns that this may take minutes |
+
+- Viewing, searching, selecting and labels all work for files with positions
+  before M5. Only opening a file without them depends on M5.
+- A file where only some nodes have positions is treated as having none, and the
+  message says how many are missing.
+- **No percentage.** dot-engine has no progress or cancel hook, and changing the
+  layout engines is out of scope. We show elapsed time and cancel by killing the
+  worker.
+- **Expect this to be slow.** dot-engine's `sfdp` took 89 s to produce SVG for
+  `4elt.gv`, longer than the current preview's 60 s default timeout.
+
+## Decisions
+
+### 1. Reading the graph
+
+**Choice:** add a small read-only view to `@knowvah/dot-engine/api`. The model
+classes stay private.
+
+| Option | For | Against |
+|---|---|---|
+| **Read-only view** | Small promise to keep; internals can change | New API to design |
+| Publish `Graph`, `Node`, `Edge` | No new code | Freezes the internals of a C port; exposes quadratic `outEdges()` |
+| Emit JSON and parse it again | Nothing new to support | A second large copy in memory |
+
+```ts
+function readGraph(graph: Graph): GraphReader;
+
+interface GraphReader {
+  readonly directed: boolean;
+  readonly nodeCount: number;
+  readonly edgeCount: number;
+  nodes(): Iterable<NodeView>;
+  edges(): Iterable<EdgeView>;
+}
+interface NodeView {
+  readonly index: number;
+  readonly name: string;
+  attributes(): Iterable<AttributeView>;
+  /** The `pos` in the file, y up, in points. Null if absent or malformed. */
+  position(): { x: number; y: number } | null;
+}
+interface EdgeView {
+  readonly index: number;
+  readonly tail: number; // node index
+  readonly head: number; // node index
+  attributes(): Iterable<AttributeView>;
+}
+interface AttributeView { key: string; value: string; html: boolean }
+```
+
+- **Linear by design.** Edges refer to nodes by index, and there is no
+  per-node edge lookup to misuse.
+- **Defaults are resolved.** Edges already carry inherited defaults after
+  parsing. Nodes do not, so the reader applies the same rule as the internal
+  `nodeAttr`.
+- **HTML labels are flagged,** so a viewer can show them as text.
+- **Versioning:** additive, so a minor release. The explorer then requires that
+  version or later. An ADR goes in `dot-engine/docs/adr/`.
+
+### 2. Data model
+
+**Choice:** a data worker parses the file, copies what we need, then drops the
+parsed graph.
+
+- Positions (`Float32Array`) and edge indices (`Uint32Array`) are transferred to
+  the viewer.
+- Attributes stay in the worker, one column per attribute: a single joined string
+  plus an array of offsets. Search scans a lowercase copy. The details panel asks
+  for one item at a time.
+- For `world.gv` this leaves 17 MB of heap instead of 329 MB.
+- Positions are centred and scaled before conversion to 32-bit floats, so deep
+  zoom stays steady. The details panel shows the file's original `pos` text.
+
+Rejected: attributes on the UI thread, which copies megabytes the view rarely
+needs; and keeping the parsed graph, which costs about 20 times the memory.
+
+**Where it runs in VS Code:** in the webview, the same as on the test page, so
+there is one code path. If M0 shows the webview cannot hold `world.gv`, parsing
+moves to a Node worker in the extension host, which already renders that way.
+
+### 3. Renderer
+
+**Choice:** decided by M0. The expected answer is raw WebGL2, because version 1
+draws only points, lines and labels, and the fisheye needs control of its own
+buffers.
+
+Versions are from npm on 2026-12-12. Sizes are a minified bundle we built with
+esbuild, gzipped.
+
+| Candidate | Version | License | Size | Notes |
+|---|---|---|---:|---|
+| Raw WebGL2, perhaps with twgl.js | 7.0.5 | MIT | 26 KB | We write picking and labels |
+| sigma, with graphology | 4.1.0 | MIT | 116 KB | Labels and picking built in; needs its own graph object on the UI thread |
+| @cosmos.gl/graph | 3.6.1 | MIT | 240 KB | Takes typed arrays; the simulation can be turned off |
+| deck.gl | 9.4.2 | MIT | 308 KB | Takes typed arrays; text and picking built in |
+
+Not tested further:
+
+- **pixi.js 8.23.0:** its core generates code at run time, which our content
+  policy forbids without an extra module, and it offers nothing specific to graphs.
+- **regl 2.1.1:** last published in November 2024.
+- **ogl 1.0.11:** last published in January 2025.
+
+**Rule for choosing:** drop any candidate that misses a frame-rate target, or
+fails in a VS Code webview under our content policy. Of those left, prefer a
+library only if it removes more code than it adds in workarounds. M0 tests the
+policy by running each candidate, not by searching its source.
+
+### 4. Edges
+
+**Choice:** straight lines in version 1. Both test graphs have only node
+positions, and individual curves are not visible at these sizes. Splines stored in
+a file are ignored. Directed graphs show an arrowhead only when zoomed in.
+
+### 5. Picking and labels
+
+**Picking.** A Flatbush spatial index (4.9.0, ISC, 3 KB gzipped), built in the
+worker and transferred.
+
+- Nodes: nearest neighbour within a few pixels of the cursor.
+- Edges: a second index of edge bounding boxes, then exact distance to each line.
+- Rejected: reading back a GPU picking buffer, which stalls the GPU and cannot be
+  tested without one.
+
+**Labels.** Drawn as text on a 2D canvas above the graph, so no file content ever
+becomes HTML.
+
+1. Query the index for nodes on screen. Draw nothing if there are too many to
+   read.
+2. Rank them: selected and hovered, then search results, then by edge count.
+3. Place labels in that order, skipping any that would overlap.
+
+### 6. Where the code lives
+
+**Choice, accepted 2026-12-12:**
+
+- The viewer is `packages/explorer` in `dot-plugins`, MIT, published as
+  `@knowvah/dot-explorer`.
+- The fisheye is an entry point of dot-engine, `@knowvah/dot-engine/topfish`,
+  not a separate package. dot-engine is already EPL-2.0, already ports Graphviz C
+  with tests against the C output, and holds the Delaunay code.
+
+**Open item: license notices.** `dot-vscode` bundles dot-engine, which is
+EPL-2.0. Its README covers the EPL grammar file but not the bundled engine.
+Recommended: add a third-party notices file with the EPL text and a link to the
+engine's source, as its own small change, before M3 ships. The maintainer should
+confirm the wording.
+
+### 7. Switching from the SVG preview
+
+**Choice:** always available as a command, and offered in two cases. It never
+switches by itself.
+
+| Trigger | Why |
+|---|---|
+| The command **DOT: Open in Explorer** | The user knows their graph is large |
+| The file is 500 KB or larger | Known at once, without parsing |
+| The SVG preview timed out | The preview has just failed |
+
+- The offer is a normal VS Code notification with one button, shown at most once
+  per file per session.
+- Node count would be a better signal, but needs a parse first. 500 KB is a
+  starting guess to tune in M3; `4elt.gv` is 1.3 MB.
+
+## VS Code webview
+
+The SVG preview keeps `enableScripts: false` and its current policy. The explorer
+is a separate panel with its own narrow policy:
+
+```
+default-src 'none';
+script-src 'nonce-<random>';
+worker-src blob:;
+style-src 'nonce-<random>';
+```
+
+- **Workers.** VS Code allows webview workers only from `blob:` or `data:` URLs,
+  with no `importScripts` or `import()`
+  ([webview guide](https://code.visualstudio.com/api/extension-guides/webview)).
+  Each worker is built as a single file and embedded in the main script as text,
+  so the policy needs no `connect-src`.
+- **Sending the file.** The host posts the open document's text as an
+  `ArrayBuffer`. VS Code's API docs say these are transferred efficiently for
+  extensions targeting 1.57 or later; ours targets 1.125.
+- **Edits.** Typing does not re-parse the file. The viewer shows "File changed"
+  with a reload button.
+- **Hidden tabs.** We keep the panel's state when hidden, although VS Code warns
+  that this costs memory, because reopening `world.gv` would take seconds. M3
+  measures the cost.
+
+## Security and cleanup
+
+- Names, labels and attribute values are shown as text, never as HTML.
+- `image` and `URL` values are shown but never fetched or opened automatically.
+- No `unsafe-eval` and no network access.
+- Parsing and layout never run on the UI thread, and both can be cancelled.
+- `dispose()` ends both workers, releases GPU buffers and the WebGL context, and
+  removes listeners.
+- If the WebGL context is lost, the viewer rebuilds it from the arrays it holds.
+  If WebGL2 is unavailable, it says so and suggests the SVG preview.
+
+## Risks
+
+| Risk | Effect | What we do |
+|---|---|---|
+| **Files without positions are slow to lay out** | Most users' first experience is a wait | Clear message from M2; cancel and warnings in M5; faster layout is a separate workstream |
+| **A webview cannot hold `world.gv`** | Crash on open | Test in M0; fall back to parsing in the extension host |
+| **WebGL2 missing in some webviews** | No viewer | Test local and remote in M0; show a clear message |
+| **Remote sessions send the file over the network** | Slow open | Measure in M0 |
+| **The fisheye's triangulation is too slow** | `world.gv` would take minutes to prepare | See below |
+| **No library fits** | More code for us | Raw WebGL2 is the expected choice anyway |
+
+**The fisheye's triangulation.** Smyrna triangulates every node once when it
+builds the hierarchy (`makeHier` in `cmd/smyrna/hier.c`), and then only the
+visible nodes on each focus change. dot-engine's `delaunayTri` slows down
+quadratically: 0.09 s for 2,000 points, 0.34 s for 4,000 and 1.8 s for 8,000.
+Extrapolated, `world.gv` would take about 10 minutes. M6 needs a faster
+triangulation that gives the same edges.
