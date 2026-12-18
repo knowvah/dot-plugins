@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.3.0
+
+- **Matches Graphviz 16.1.3.** Bundles `@knowvah/dot-engine` 2.14.3 (was 2.3),
+  which is tested against the Graphviz 16.1.3 C binary. Some diagrams may
+  position nodes and edges slightly differently than before.
+- **Striped clusters render.** `style=striped` on a cluster now draws its color
+  stripes.
+- **Self-loops render with `splines=ortho`.** They were missing before.
+- **Files with more than one graph preview the first graph** instead of
+  reporting a syntax error.
+- **Stricter syntax, as in Graphviz.** An attribute statement without brackets,
+  such as `node;`, is now reported as a syntax error. Write `node [];` instead.
+
 ## 1.2.0
 
 - **Bundles `@knowvah/dot-engine` 2.3** (was 1.2). Layouts follow the newer

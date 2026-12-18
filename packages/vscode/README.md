@@ -6,6 +6,12 @@ Syntax highlighting and a **live SVG preview** for Graphviz **DOT** (`.dot` /
 [`@knowvah/dot-core`](../core)). Rendering happens **in the extension host** —
 no external Graphviz install, no `dot` binary on your PATH, no network.
 
+**Matches Graphviz 16.1.3.** The bundled engine, `@knowvah/dot-engine` 2.14.3, is
+a TypeScript port of Graphviz that is tested against the Graphviz 16.1.3 C
+binary. The `dot` layout is the closest match. The force-directed layouts,
+`sfdp` most of all, can place nodes differently. See the engine's
+[known divergences](https://github.com/knowvah/dot-engine/blob/main/docs/known-divergences.md).
+
 ## Features
 
 - **Syntax highlighting** for `.dot` and `.gv` (a TextMate grammar for
