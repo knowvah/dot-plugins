@@ -70,7 +70,7 @@
     "@types/node": "^26.6.12",
     "jsdom": "^31.3.0",
     "markdown-it": "^15.1.0",
-    "tsup": "^8.5.1",
+    "tsup": "^9.0.0",
     "typescript": "^6.0.3",
     "vitepress": "^1.6.4",
     "vitest": "^5.1.2",
