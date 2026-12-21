@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.1
+
+- **Third-party notices.** The extension now includes `THIRD_PARTY_NOTICES.txt`,
+  with the license of every package bundled into it. `@knowvah/dot-engine` is
+  licensed under EPL-2.0. No functional change.
+
 ## 1.3.0
 
 - **Matches Graphviz 16.1.3.** Bundles `@knowvah/dot-engine` 2.14.3 (was 2.3),

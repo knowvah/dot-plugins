@@ -1,5 +1,6 @@
 # Source & tooling — the extension ships only the bundled dist/ output.
 src/**
+build/**
 node_modules/**
 .vscode/**
 tsconfig.json

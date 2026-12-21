@@ -138,8 +138,14 @@ dropped (latest edit wins).
 
 ## Licensing
 
-The extension code is **MIT** (see [LICENSE](LICENSE)). One bundled asset —
-`syntaxes/dot.tmLanguage.json` (the `source.dot` TextMate grammar) — is reused
-from @knowvah/dot-engine and is licensed **EPL-2.0**; it retains that license rather
-than MIT. Both licenses permit redistribution; the marketplace listing notes
-this rather than claiming a blanket MIT license.
+The extension's own code is **MIT** (see [LICENSE](LICENSE)). Two parts are
+licensed under **EPL-2.0** instead, and keep that license:
+
+- the bundled layout engine,
+  [@knowvah/dot-engine](https://github.com/knowvah/dot-engine)
+- `syntaxes/dot.tmLanguage.json` (the `source.dot` TextMate grammar), which comes
+  from the same project
+
+`THIRD_PARTY_NOTICES.txt`, inside the extension, has the full license of every
+bundled package. The build writes it from what was actually bundled, and fails if
+a package has no license file or an unexpected license.
