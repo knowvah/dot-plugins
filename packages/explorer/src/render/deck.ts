@@ -1,6 +1,7 @@
 // The thin layer that calls deck.gl. Anything with a decision in it belongs in a file that tests can reach.
 import { Deck, OrthographicView } from '@deck.gl/core';
 import { LineLayer, ScatterplotLayer } from '@deck.gl/layers';
+import type { Device } from '@luma.gl/core';
 import type { SceneData } from '../data/extract.js';
 import type { View } from '../logic/camera.js';
 import { MIN_NODE_RADIUS, NODE_RADIUS, sceneNodeRadius } from '../logic/sizes.js';
@@ -22,6 +23,17 @@ const viewState = ({ cx, cy, scale }: View) => ({
 
 /** Null until deck.gl has made its canvas. */
 const contextOf = (deck: Deck<OrthographicView>) => deck.getCanvas()?.getContext('webgl2') ?? null;
+
+/**
+ * Ends deck.gl and frees what `finalize` leaves behind. luma.gl listens for changes of screen
+ * density until its canvas context is destroyed, and that listener keeps the whole scene in memory.
+ */
+function release(deck: Deck<OrthographicView>, device: Device): void {
+  const context = contextOf(deck);
+  deck.finalize();
+  device.canvasContext?.destroy();
+  if (context) releaseContext(context);
+}
 
 /** Layers belong to one WebGL context, so each surface needs its own. */
 function createLayers({ nodeCount, edgeCount, positions }: SceneData, ends: Float32Array) {
@@ -55,6 +67,9 @@ function deckSurface(parent: HTMLDivElement, scene: SceneData): StartSurface {
     let failStart: (error: Error) => void;
     let hasDrawn = false;
     let deck!: Deck<OrthographicView>;
+    let device: Device | undefined;
+    let isLoaded = false;
+    let isEnded = false;
     const ready = new Promise<void>((resolve, reject) => {
       failStart = reject;
       deck = new Deck({
@@ -64,7 +79,10 @@ function deckSurface(parent: HTMLDivElement, scene: SceneData): StartSurface {
         views: new OrthographicView({ flipY: false }),
         viewState: viewState(view),
         getCursor: () => 'inherit',
+        onDeviceInitialized: (created) => void (device = created),
         onLoad: () => {
+          isLoaded = true;
+          if (isEnded) return release(deck, device!);
           deck.getCanvas()!.addEventListener('webglcontextlost', onLost, { once: true });
         },
         onAfterRender: () => {
@@ -87,10 +105,10 @@ function deckSurface(parent: HTMLDivElement, scene: SceneData): StartSurface {
         deck.redraw('view changed');
       },
       destroy() {
-        const context = contextOf(deck);
-        deck.finalize();
+        isEnded = true;
+        // While deck.gl is still starting there is nothing to free yet, so `onLoad` does it.
+        if (isLoaded) release(deck, device!);
         parent.replaceChildren();
-        if (context) releaseContext(context);
       },
     };
   };
