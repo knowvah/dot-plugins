@@ -31,18 +31,18 @@
       "types": "./dist/index.d.ts"
     },
     "./markdown-it": {
-      "import": "./dist/markdown-it/index.js",
-      "types": "./dist/markdown-it/index.d.ts"
+      "types": "./dist/markdown-it.d.ts",
+      "import": "./dist/markdown-it/index.js"
     },
     "./client": {
-      "import": "./dist/client/index.js",
-      "types": "./dist/client/index.d.ts"
+      "types": "./dist/client.d.ts",
+      "import": "./dist/client/index.js"
     },
     "./style.css": "./dist/style.css"
   },
   "scripts": {
-    "build": "tsup && cp src/style.css dist/style.css",
-    "dev": "tsup --watch",
+    "build": "tsup && tsc -p tsconfig.build.json && cp src/style.css dist/style.css",
+    "dev": "tsup --watch --onSuccess \"tsc -p tsconfig.build.json\"",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "demo:build": "vitepress build demo",
@@ -71,8 +71,7 @@
     "jsdom": "^31.3.0",
     "markdown-it": "^15.1.0",
     "tsup": "^9.0.0",
-    "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "typescript-7": "npm:typescript@^7.1.2",
+    "typescript": "^7.1.2",
     "vitepress": "^1.6.4",
     "vitest": "^5.1.2",
     "vue": "^3.5.48"

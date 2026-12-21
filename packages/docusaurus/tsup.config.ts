@@ -6,7 +6,8 @@ export default defineConfig({
     'client/index': 'src/client.ts',
   },
   format: ['esm'],
-  dts: true,
+  // tsup cannot write declarations on TypeScript 7; `build` runs tsc for them.
+  dts: false,
   clean: true,
   treeshake: true,
   // core + dot-react are runtime deps; react/@knowvah/dot-engine are peers;

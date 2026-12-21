@@ -5,7 +5,8 @@ export default defineConfig({
     index: 'src/index.tsx',
   },
   format: ['esm'],
-  dts: true,
+  // tsup cannot write declarations on TypeScript 7; `build` runs tsc for them.
+  dts: false,
   clean: true,
   treeshake: true,
   external: [
