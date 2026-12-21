@@ -152,6 +152,9 @@ importers:
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
+      jsdom:
+        specifier: ^31.3.0
+        version: 31.3.0
       typescript:
         specifier: ^7.1.2
         version: 7.1.2

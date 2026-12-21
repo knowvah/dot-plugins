@@ -1,0 +1,118 @@
+// The thin layer that calls deck.gl. Anything with a decision in it belongs in a file that tests can reach.
+import { Deck, OrthographicView } from '@deck.gl/core';
+import { LineLayer, ScatterplotLayer } from '@deck.gl/layers';
+import type { SceneData } from '../data/extract.js';
+import type { View } from '../logic/camera.js';
+import { NODE_RADIUS } from '../logic/sizes.js';
+import { edgeEndPoints } from './draw-list.js';
+import { createLabelCanvas, type LabelCanvas } from './label-canvas.js';
+import type { CreateRenderer } from './renderer.js';
+import { EDGE_COLOR, EDGE_WIDTH, fillParent, NODE_COLOR } from './style.js';
+import { keepSurface, type StartSurface } from './surface.js';
+import { assertWebGL2, releaseContext } from './webgl.js';
+
+const BYTES_PER_POINT = 2 * Float32Array.BYTES_PER_ELEMENT;
+
+const viewState = ({ cx, cy, scale }: View) => ({
+  target: [cx, cy, 0] as [number, number, number],
+  zoom: Math.log2(scale),
+  minZoom: -Infinity,
+  maxZoom: Infinity,
+});
+
+/** Null until deck.gl has made its canvas. */
+const contextOf = (deck: Deck<OrthographicView>) => deck.getCanvas()?.getContext('webgl2') ?? null;
+
+/** Layers belong to one WebGL context, so each surface needs its own. */
+function createLayers({ nodeCount, edgeCount, positions }: SceneData, ends: Float32Array) {
+  const end = { value: ends, size: 2, stride: 2 * BYTES_PER_POINT };
+  return [
+    new LineLayer({
+      id: 'edges',
+      data: {
+        length: edgeCount,
+        attributes: { getSourcePosition: { ...end, offset: 0 }, getTargetPosition: { ...end, offset: BYTES_PER_POINT } },
+      },
+      getColor: EDGE_COLOR,
+      getWidth: EDGE_WIDTH,
+      widthUnits: 'pixels',
+    }),
+    new ScatterplotLayer({
+      id: 'nodes',
+      data: { length: nodeCount, attributes: { getPosition: { value: positions, size: 2 } } },
+      getFillColor: NODE_COLOR,
+      getRadius: NODE_RADIUS,
+      radiusUnits: 'pixels',
+    }),
+  ];
+}
+
+function deckSurface(parent: HTMLDivElement, scene: SceneData): StartSurface {
+  const ends = edgeEndPoints(scene);
+  return (view, { onLost, onError }) => {
+    let failStart: (error: Error) => void;
+    let hasDrawn = false;
+    let deck!: Deck<OrthographicView>;
+    const ready = new Promise<void>((resolve, reject) => {
+      failStart = reject;
+      deck = new Deck({
+        parent,
+        controller: false,
+        layers: createLayers(scene, ends),
+        views: new OrthographicView({ flipY: false }),
+        viewState: viewState(view),
+        getCursor: () => 'inherit',
+        onLoad: () => {
+          deck.getCanvas()!.addEventListener('webglcontextlost', onLost, { once: true });
+        },
+        onAfterRender: () => {
+          hasDrawn = true;
+          resolve();
+        },
+        onError: (error) => {
+          // deck.gl reports a lost context here too, but `onLost` deals with that.
+          if (contextOf(deck)?.isContextLost()) return;
+          if (hasDrawn) onError(error);
+          else failStart(error);
+        },
+      });
+    });
+    return {
+      ready,
+      setView(next) {
+        deck.setProps({ viewState: viewState(next) });
+        // Draw now rather than on deck.gl's next frame, so nodes and labels move together.
+        deck.redraw('view changed');
+      },
+      destroy() {
+        const context = contextOf(deck);
+        deck.finalize();
+        parent.replaceChildren();
+        if (context) releaseContext(context);
+      },
+    };
+  };
+}
+
+export const createDeckRenderer: CreateRenderer = (onError) => {
+  const graph = document.createElement('div');
+  fillParent(graph);
+  let surface: ReturnType<typeof keepSurface> | undefined;
+  let labelCanvas: LabelCanvas | undefined;
+  return {
+    async mount(container, scene, view) {
+      assertWebGL2();
+      container.append(graph);
+      labelCanvas = createLabelCanvas(container);
+      surface = keepSurface(deckSurface(graph, scene), onError);
+      await surface.mount(view);
+    },
+    setView: (view) => surface?.setView(view),
+    setLabels: (labels) => labelCanvas?.setLabels(labels),
+    destroy() {
+      surface?.destroy();
+      labelCanvas?.destroy();
+      graph.remove();
+    },
+  };
+};
