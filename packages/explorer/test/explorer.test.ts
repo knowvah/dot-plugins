@@ -1,0 +1,249 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createDataClient } from '../src/data/client.js';
+import type { FinalReply } from '../src/data/protocol.js';
+import { buildIndex } from '../src/data/spatial.js';
+import { createExplorer } from '../src/index.js';
+import { createViewer } from '../src/view/explorer.js';
+import { setSize, stubCanvas } from './helpers/fake-canvas.js';
+import { fakeRenderers } from './helpers/fake-renderer.js';
+import { fakeWorkers } from './helpers/fake-worker.js';
+import { sceneOf } from './helpers/scenes.js';
+
+const FILE = () => new ArrayBuffer(8);
+const MARKUP = '<b onclick="alert(1)">bold</b>';
+
+let container: HTMLElement;
+let canvas: ReturnType<typeof stubCanvas>;
+let frames: (() => void)[];
+const nextFrame = () => frames.splice(0).forEach((frame) => frame());
+
+beforeEach(() => {
+  canvas = stubCanvas();
+  frames = [];
+  vi.stubGlobal('requestAnimationFrame', (callback: () => void) => frames.push(callback));
+  vi.stubGlobal('cancelAnimationFrame', () => void (frames = []));
+  container = document.createElement('div');
+  // jsdom has no layout: every element is 1000 by 800.
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1000);
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(800);
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+function readyReply(source: string): FinalReply {
+  const scene = sceneOf(source);
+  return { type: 'ready', scene, index: buildIndex(scene.positions) };
+}
+const PAIR = 'digraph { a [pos="0,0"]; b [pos="10,0"]; a -> b }';
+
+function setUp(mount?: () => Promise<void>) {
+  const workers = fakeWorkers();
+  const renderers = fakeRenderers(mount);
+  const onError = vi.fn();
+  const explorer = createViewer(container, {
+    client: createDataClient(workers.create),
+    createRenderer: renderers.create,
+    onError,
+  });
+  const open = (reply: FinalReply) => {
+    const result = explorer.open(FILE());
+    workers.all.at(-1)!.reply(reply);
+    return result;
+  };
+  return { workers: workers.all, renderers: renderers.all, onError, explorer, open };
+}
+
+const surface = () => container.querySelector<HTMLElement>('[tabindex="0"]')!;
+const zoomIn = () => surface().dispatchEvent(new KeyboardEvent('keydown', { key: '+', cancelable: true }));
+
+describe('opening', () => {
+  it('shows progress, then the fitted graph with its labels', async () => {
+    const { workers, renderers, explorer } = setUp();
+    const result = explorer.open(FILE());
+    expect(container.textContent).toMatch(/^Starting… \d+\.\d s$/);
+    workers[0]!.reply({ type: 'progress', step: 'parsing' });
+    expect(container.textContent).toMatch(/^Parsing… \d+\.\d s$/);
+    workers[0]!.reply(readyReply(PAIR));
+    expect(await result).toEqual({ status: 'ready', nodes: 2, edges: 1 });
+    expect(container.textContent).toBe('');
+    nextFrame();
+    expect(renderers[0]!.scene!.nodeCount).toBe(2);
+    expect(renderers[0]!.views[0]).toEqual({ cx: 0, cy: 0, scale: 900 });
+    expect(renderers[0]!.labels.map(({ text }) => text)).toEqual(['a', 'b']);
+    expect(renderers[0]!.arrows).toHaveLength(1);
+  });
+
+  it.each([
+    [0, 'None of the 10 nodes has a position'],
+    [3, '7 of the 10 nodes have no position'],
+  ])('explains what to do with %d of 10 positions', async (positioned, text) => {
+    const { open, renderers } = setUp();
+    expect(await open({ type: 'needs-layout', nodes: 10, positioned })).toEqual({
+      status: 'needs-layout', nodes: 10, positioned,
+    });
+    expect(container.textContent).toContain(text);
+    expect(container.textContent).toContain('sfdp -Tdot in.gv > out.gv');
+    expect(renderers).toEqual([]);
+  });
+
+  it('shows a syntax error with its place, and its markup as text', async () => {
+    const { open } = setUp();
+    const reply = { type: 'error', message: `near ${MARKUP}`, line: 4, column: 7 } as const;
+    expect(await open(reply)).toEqual({ status: 'error', message: `near ${MARKUP}`, line: 4, column: 7 });
+    expect(container.textContent).toBe(`Line 4, column 7: near ${MARKUP}`);
+    expect(container.querySelector('b')).toBeNull();
+  });
+
+  it('passes a label with markup on as text, and adds no elements for it', async () => {
+    const { open, renderers } = setUp();
+    await open(readyReply(`graph { a [pos="0,0", label="${MARKUP.replaceAll('"', '\\"')}"] }`));
+    nextFrame();
+    expect(renderers[0]!.labels.map(({ text }) => text)).toEqual([MARKUP]);
+    expect(container.querySelector('b')).toBeNull();
+  });
+
+  it('reports a graph that cannot be drawn', async () => {
+    const { open, renderers, onError } = setUp(() => Promise.reject(new Error('No WebGL2')));
+    expect(await open(readyReply(PAIR))).toEqual({ status: 'error', message: 'No WebGL2' });
+    expect(container.textContent).toBe('No WebGL2');
+    expect(renderers[0]!.destroy).toHaveBeenCalledTimes(1);
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('replaces an earlier graph', async () => {
+    const { open, renderers } = setUp();
+    await open(readyReply(PAIR));
+    await open(readyReply('graph { z [pos="0,0"] }'));
+    expect(renderers.map(({ destroy }) => destroy.mock.calls.length)).toEqual([1, 0]);
+    nextFrame();
+    expect(renderers[1]!.labels.map(({ text }) => text)).toEqual(['z']);
+  });
+});
+
+describe('stopping', () => {
+  it('cancels while the worker is busy', async () => {
+    const { workers, explorer } = setUp();
+    const result = explorer.open(FILE());
+    explorer.cancel();
+    expect(await result).toEqual({ status: 'cancelled' });
+    expect(workers[0]!.terminated).toBe(true);
+    expect(container.textContent).toBe('');
+  });
+
+  it('cancels while the graph is first being drawn', async () => {
+    let finish!: () => void;
+    const { open, explorer, renderers } = setUp(() => new Promise((resolve) => (finish = resolve)));
+    const result = open(readyReply(PAIR));
+    await vi.waitFor(() => expect(renderers).toHaveLength(1));
+    explorer.cancel();
+    expect(renderers[0]!.destroy).toHaveBeenCalledTimes(1);
+    finish();
+    expect(await result).toEqual({ status: 'cancelled' });
+    expect(renderers[0]!.destroy).toHaveBeenCalledTimes(1);
+    expect(container.textContent).toBe('');
+  });
+
+  it('leaves an open graph alone when there is nothing to cancel', async () => {
+    const { open, explorer, renderers } = setUp();
+    await open(readyReply(PAIR));
+    explorer.cancel();
+    expect(renderers[0]!.destroy).not.toHaveBeenCalled();
+  });
+
+  it('lets a second open replace the first, whose late result changes nothing', async () => {
+    const { workers, explorer } = setUp();
+    const first = explorer.open(FILE());
+    const second = explorer.open(FILE());
+    workers[1]!.reply({ type: 'needs-layout', nodes: 2, positioned: 0 });
+    expect(await first).toEqual({ status: 'cancelled' });
+    expect(await second).toMatchObject({ status: 'needs-layout' });
+    expect(container.textContent).toContain('sfdp');
+  });
+
+  it('removes everything when disposed, and cancels an open in progress', async () => {
+    const { workers, renderers, explorer, open } = setUp();
+    await open(readyReply(PAIR));
+    const element = surface();
+    explorer.dispose();
+    expect(renderers[0]!.destroy).toHaveBeenCalledTimes(1);
+    expect(container.childElementCount).toBe(0);
+    expect(canvas.observers.size).toBe(0);
+    const drawn = renderers[0]!.views.length;
+    element.dispatchEvent(new KeyboardEvent('keydown', { key: '+' }));
+    nextFrame();
+    expect(renderers[0]!.views).toHaveLength(drawn);
+    expect(await explorer.open(FILE())).toEqual({ status: 'cancelled' });
+    expect(workers).toHaveLength(1);
+
+    const other = setUp();
+    const opening = other.explorer.open(FILE());
+    other.explorer.dispose();
+    expect(await opening).toEqual({ status: 'cancelled' });
+    expect(other.workers[0]!.terminated).toBe(true);
+  });
+});
+
+describe('looking around', () => {
+  it('draws once per frame, however many events arrive', async () => {
+    const { open, renderers } = setUp();
+    await open(readyReply(PAIR));
+    nextFrame();
+    const before = renderers[0]!.views.length;
+    zoomIn();
+    zoomIn();
+    expect(renderers[0]!.views).toHaveLength(before);
+    nextFrame();
+    expect(renderers[0]!.views).toHaveLength(before + 1);
+    expect(renderers[0]!.views.at(-1)!.scale).toBeGreaterThan(900);
+  });
+
+  it('moves with a drag, and returns to the whole graph with 0', async () => {
+    const { open, renderers } = setUp();
+    await open(readyReply(PAIR));
+    const element = surface();
+    element.setPointerCapture = () => {};
+    element.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 0, clientY: 0 }));
+    element.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 90, clientY: 0 }));
+    nextFrame();
+    expect(renderers[0]!.views.at(-1)!.cx).toBeCloseTo(-0.1, 10);
+    element.dispatchEvent(new KeyboardEvent('keydown', { key: '0' }));
+    nextFrame();
+    expect(renderers[0]!.views.at(-1)).toEqual({ cx: 0, cy: 0, scale: 900 });
+  });
+
+  it('fits again when resized, unless the user has moved', async () => {
+    const { open, renderers } = setUp();
+    await open(readyReply(PAIR));
+    setSize(surface(), 500, 800);
+    canvas.resize();
+    nextFrame();
+    expect(renderers[0]!.views.at(-1)!.scale).toBe(450);
+    zoomIn();
+    setSize(surface(), 1000, 800);
+    canvas.resize();
+    nextFrame();
+    expect(renderers[0]!.views.at(-1)!.scale).toBeLessThan(900);
+  });
+});
+
+it('reports a rendering failure after opening, and says so on screen', async () => {
+  const { open, renderers, onError } = setUp();
+  await open(readyReply(PAIR));
+  const failure = new Error('The context could not be rebuilt');
+  renderers[0]!.fail(failure);
+  expect(onError.mock.calls).toEqual([[failure]]);
+  expect(container.textContent).toBe('The context could not be rebuilt');
+});
+
+it('asks the host for a data worker', async () => {
+  const workers = fakeWorkers();
+  const createWorker = vi.fn(workers.create);
+  const explorer = createExplorer(container, { createWorker });
+  const result = explorer.open(FILE());
+  expect(createWorker.mock.calls).toEqual([['data']]);
+  explorer.dispose();
+  expect(await result).toEqual({ status: 'cancelled' });
+});
