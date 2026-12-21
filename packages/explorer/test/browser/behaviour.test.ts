@@ -1,0 +1,111 @@
+import type { Page } from 'playwright';
+import { expect, it, vi } from 'vitest';
+import { MAX_NODES_LABELLED } from '../../src/logic/labels.js';
+import { browserTests, chooseFile, noWorkers, openGraph, pressKeys, waitForStatus } from '../helpers/browser.js';
+import { generateMesh } from '../helpers/generate.js';
+
+const test = browserTests();
+
+/** Pixels with anything on them on the canvas that holds labels and arrowheads. */
+const labelInk = (page: Page) =>
+  page.evaluate(() => {
+    const canvas = [...document.querySelectorAll<HTMLCanvasElement>('#stage canvas')].at(-1)!;
+    // Read a copy: reading the real canvas again and again makes Chrome log a warning.
+    const copy = new OffscreenCanvas(canvas.width, canvas.height).getContext('2d', { willReadFrequently: true })!;
+    copy.drawImage(canvas, 0, 0);
+    const { data } = copy.getImageData(0, 0, canvas.width, canvas.height);
+    return data.filter((value, i) => i % 4 === 3 && value > 0).length;
+  });
+
+test('keeps answering while a large file is parsed, and stops when cancelled', async ({ page }) => {
+  // Make the file first. Playwright's own way of choosing one keeps the page busy while it copies the bytes.
+  await page.evaluate((source) => {
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([source], 'graph.gv'));
+    const state = Object.assign(globalThis, { longestGap: 0 });
+    let last = performance.now();
+    setInterval(() => {
+      const now = performance.now();
+      state.longestGap = Math.max(state.longestGap, now - last);
+      last = now;
+    }, 10);
+    dispatchEvent(new DragEvent('drop', { dataTransfer: transfer, cancelable: true }));
+  }, generateMesh(120_000, 1));
+  const stage = page.locator('#stage');
+  await vi.waitFor(async () => expect(await stage.textContent()).toMatch(/^Parsing… 0\.[4-9] s$/), {
+    timeout: 20_000, interval: 20,
+  });
+  expect(page.workers()).toHaveLength(1);
+  await page.click('#cancel');
+  await waitForStatus(page, 'cancelled');
+  expect(await page.textContent('#status')).toBe('Cancelled graph.gv');
+  expect(await stage.textContent()).toBe('');
+  await noWorkers(page);
+  const longestGap = await page.evaluate(() => (globalThis as unknown as { longestGap: number }).longestGap);
+  // A parse on the page itself would leave one gap as long as the parse so far.
+  expect(longestGap).toBeLessThan(300);
+});
+
+test('brings back the same picture after losing the WebGL context', async ({ page }) => {
+  const stage = page.locator('#stage');
+  await openGraph(page, 'graph { a [pos="0,0"] }');
+  const other = await stage.screenshot();
+  await openGraph(page, generateMesh(300, 1));
+  await pressKeys(page, '+', 3);
+  const before = await stage.screenshot();
+  expect(before.equals(other)).toBe(false);
+  const lost = await page.evaluate(() => {
+    const canvas = document.querySelector<HTMLCanvasElement>('#stage canvas')!;
+    canvas.dataset.old = 'true';
+    const context = canvas.getContext('webgl2')!;
+    context.getExtension('WEBGL_lose_context')!.loseContext();
+    return context.isContextLost();
+  });
+  expect(lost).toBe(true);
+  await page.waitForSelector('#stage canvas[data-old]', { state: 'detached' });
+  await vi.waitFor(async () => expect((await stage.screenshot()).equals(before)).toBe(true), { timeout: 10_000 });
+});
+
+test('labels nodes only once zoomed in', async ({ page }) => {
+  await openGraph(page, generateMesh(MAX_NODES_LABELLED * 2, 1));
+  expect(await labelInk(page)).toBe(0);
+  await pressKeys(page, '+', 8);
+  expect(await labelInk(page)).toBeGreaterThan(200);
+  await pressKeys(page, '0', 1);
+  expect(await labelInk(page)).toBe(0);
+});
+
+test('shows where a syntax error is, and markup from the file as text', async ({ page }) => {
+  await chooseFile(page, 'graph {\n  a [label="<img src=x>" "<img src=y>"];\n}\n');
+  await waitForStatus(page, 'error');
+  expect(await page.textContent('#stage')).toMatch(/^Line 2, column \d+: /);
+  expect(await page.locator('#stage img').count()).toBe(0);
+});
+
+test('suggests the SVG preview when WebGL2 is unavailable', async ({ page }) => {
+  await page.evaluate(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, options?: unknown) {
+      return type === 'webgl2' ? null : original.call(this, type as '2d', options);
+    } as typeof original;
+  });
+  await chooseFile(page, 'graph { a [pos="0,0"] }');
+  await waitForStatus(page, 'error');
+  expect(await page.textContent('#stage')).toMatch(/WebGL2 is not available here\. Try the SVG preview/);
+});
+
+test('collects a policy violation, which would fail any of these tests', async ({ page, problems }) => {
+  await page.evaluate(() => {
+    const script = document.createElement('script');
+    script.textContent = 'globalThis.sneaky = true';
+    document.body.append(script);
+  });
+  await vi.waitFor(() => expect(problems).toContain('policy: script-src-elem blocked inline'));
+  expect(await page.evaluate(() => 'sneaky' in globalThis)).toBe(false);
+  problems.length = 0;
+});
+
+it.runIf(process.env['CI'])('never skips browser tests in CI', async () => {
+  const { missingBrowser } = await import('../helpers/browser.js');
+  expect(missingBrowser).toBe(false);
+});

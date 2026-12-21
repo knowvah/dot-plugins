@@ -34,6 +34,9 @@ jobs:
 
       - run: pnpm -r typecheck
 
+      - name: Install Chromium for the explorer's browser tests
+        run: pnpm --filter @knowvah/dot-explorer exec playwright install --with-deps chromium
+
       - name: Test with coverage
         run: pnpm coverage
 
