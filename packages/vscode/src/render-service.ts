@@ -47,7 +47,7 @@ export class DotRenderService {
         resolve(result);
       };
       const timer = setTimeout(
-        () => finish({ error: `Render timed out after ${timeoutMs} ms.` }),
+        () => finish({ error: `Render timed out after ${timeoutMs} ms.`, timedOut: true }),
         timeoutMs,
       );
       worker.once('message', (r: WorkerResult) => finish(toPreview(r)));

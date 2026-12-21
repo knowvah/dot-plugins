@@ -20,13 +20,14 @@ describe('DotRenderService', () => {
     expect(result.svg).toBeUndefined();
     expect(result.error).toContain('bad graph');
     expect(result.error).toContain('line 2, column 3');
+    expect(result.timedOut).toBeUndefined();
   });
 
   it('terminates a non-terminating render and reports a timeout', async () => {
     svc = new DotRenderService(WORKER, 100);
     const result = await svc.render({ dot: 'HANG', engine: 'dot' });
     expect(result.svg).toBeUndefined();
-    expect(result.error).toMatch(/timed out/i);
+    expect(result).toEqual({ error: 'Render timed out after 100 ms.', timedOut: true });
   });
 
   it('reads a getter timeout per render (live-configurable)', async () => {

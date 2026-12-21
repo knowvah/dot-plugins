@@ -11,6 +11,8 @@ import type { BuiltinEngine } from '@knowvah/dot-engine';
 export interface PreviewResult {
   svg?: string;
   error?: string;
+  /** Set when `error` means the render ran out of time, so the explorer can be offered. */
+  timedOut?: true;
 }
 
 /** The built-in layout engines (@knowvah/dot-engine throws on any other name, so a name
