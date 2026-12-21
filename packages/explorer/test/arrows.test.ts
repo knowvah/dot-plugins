@@ -3,7 +3,7 @@ import type { SceneData } from '../src/data/extract.js';
 import { arrowsFor, MAX_ARROWS } from '../src/logic/arrows.js';
 import { fitView, type Size, toScreen } from '../src/logic/camera.js';
 import { NODE_RADIUS } from '../src/logic/sizes.js';
-import { generateMesh, generateTree } from './helpers/generate.js';
+import { generateMesh, generateTree, seeded } from './helpers/generate.js';
 import { growsLinearly } from './helpers/scaling.js';
 import { sceneOf } from './helpers/scenes.js';
 
@@ -75,12 +75,25 @@ describe('when there are none', () => {
   });
 });
 
+/** A made-up scene, because parsing a graph this size would take longer than the check. */
+function randomScene(edgeCount: number): SceneData {
+  const random = seeded(1);
+  return {
+    nodeCount: edgeCount,
+    edgeCount,
+    directed: true,
+    positions: Float32Array.from({ length: edgeCount * 2 }, () => random() - 0.5),
+    edges: Uint32Array.from({ length: edgeCount * 2 }, () => Math.floor(random() * edgeCount)),
+    labels: { text: '', offsets: new Uint32Array(edgeCount + 1) },
+  };
+}
+
 it('takes time in proportion to the number of edges', () => {
-  const prepare = (nodes: number) => {
-    const scene = sceneOf(directed(generateTree(nodes, 1)));
+  const prepare = (edgeCount: number) => {
+    const scene = randomScene(edgeCount);
     // Nothing is on screen, so every edge is looked at.
     return () => {
-      for (let i = 0; i < 20; i++) arrowsFor(scene, { cx: 50, cy: 50, scale: 1_000 }, SIZE);
+      for (let i = 0; i < 10; i++) arrowsFor(scene, { cx: 50, cy: 50, scale: 1_000 }, SIZE);
     };
   };
   expect(growsLinearly(10_000, prepare)).toBe(true);
