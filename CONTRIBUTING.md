@@ -40,8 +40,12 @@ How the type maps to a version bump:
 
 All seven npm packages share one version. The largest bump that any of them needs
 applies to all, so a breaking change in one gives every package a new major
-version. release-please's `linked-versions` plugin does this; list a new npm
-package there as well as under `packages`.
+version. release-please's `linked-versions` plugin does this.
+
+To add an npm package, list it there as well as under `packages`, and start it at
+the version the others have now, in both its `package.json` and
+`.release-please-manifest.json`. Starting at `0.0.0` can move every package back to
+1.0.0.
 
 release-please attributes a commit to a package by the file paths it touches, so
 scope your changes to the package(s) they affect. That decides which changelog the
