@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="{{POLICY}}">
+<title>dot-explorer test page</title>
+<style nonce="{{NONCE}}">
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; font: 14px sans-serif; color: #222; background: #fff; }
+header { display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-bottom: 1px solid #ccc; }
+#stage { flex: 1; min-height: 0; }
+body.dropping #stage { outline: 3px dashed #4664a0; outline-offset: -6px; }
+</style>
+</head>
+<body>
+<header>
+<label>Drop a DOT file with positions here, or pick one: <input type="file" id="file"></label>
+<button id="cancel" disabled>Cancel</button>
+<button id="close" disabled>Close</button>
+<span id="status" role="status"></span>
+</header>
+<div id="stage"></div>
+<script nonce="{{NONCE}}">{{SCRIPT}}</script>
+</body>
+</html>

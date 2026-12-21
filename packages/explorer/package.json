@@ -37,6 +37,7 @@
   },
   "scripts": {
     "build": "node build.mjs",
+    "page": "node test-page/serve.mjs",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.logic.json",
     "test": "vitest run"
   },
