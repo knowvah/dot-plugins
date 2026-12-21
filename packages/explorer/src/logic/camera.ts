@@ -34,18 +34,25 @@ const MIN_ZOOM = 0.5;
 const MAX_SCALE = 4e6;
 
 /** Scene points have y up; screen points are pixels from the top left, with y down. */
-export function toScreen({ cx, cy, scale }: View, { width, height }: Size, { x, y }: Point): Point {
-  return { x: width / 2 + (x - cx) * scale, y: height / 2 - (y - cy) * scale };
+export function toScreen(view: View, size: Size, point: Point): Point {
+  return {
+    x: size.width / 2 + (point.x - view.cx) * view.scale,
+    y: size.height / 2 - (point.y - view.cy) * view.scale,
+  };
 }
 
-export function toScene({ cx, cy, scale }: View, { width, height }: Size, { x, y }: Point): Point {
-  return { x: cx + (x - width / 2) / scale, y: cy - (y - height / 2) / scale };
+export function toScene(view: View, size: Size, point: Point): Point {
+  return {
+    x: view.cx + (point.x - size.width / 2) / view.scale,
+    y: view.cy - (point.y - size.height / 2) / view.scale,
+  };
 }
 
 /** The part of the scene on screen, plus `margin` pixels on every side. */
-export function visibleBounds({ cx, cy, scale }: View, { width, height }: Size, margin: number): Bounds {
-  const halfWidth = (width / 2 + margin) / scale;
-  const halfHeight = (height / 2 + margin) / scale;
+export function visibleBounds(view: View, size: Size, margin: number): Bounds {
+  const { cx, cy } = view;
+  const halfWidth = (size.width / 2 + margin) / view.scale;
+  const halfHeight = (size.height / 2 + margin) / view.scale;
   return { minX: cx - halfWidth, minY: cy - halfHeight, maxX: cx + halfWidth, maxY: cy + halfHeight };
 }
 
