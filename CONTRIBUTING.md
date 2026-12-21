@@ -63,6 +63,12 @@ Releases are automated — you never bump a version or publish by hand:
    Releases and publishes to npm via OIDC trusted publishing (no `NPM_TOKEN`;
    provenance is automatic). `workspace:*` deps are rewritten to real versions
    at publish time.
+4. The same run copies the packages to GitHub Packages, but only if every npm
+   publish succeeded. If one failed, fix npm first, then run the **Backfill
+   GitHub Packages** workflow with the versions that are missing.
+
+A new package needs its first version published to npm by hand: npm only lets
+you add a trusted publisher to a package that already exists.
 
 `dot-vscode` is `private` and excluded from the npm release; it ships to the VS
 Code Marketplace / Open VSX separately.

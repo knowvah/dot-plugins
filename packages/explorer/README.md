@@ -3,7 +3,14 @@
 A browser viewer for large Graphviz DOT graphs that already have positions. It
 draws with WebGL, pans and zooms smoothly, and labels nodes when zoomed in.
 
-**Not published yet.** See the [roadmap](../../docs/dot-explorer/roadmap.md).
+## Install
+
+```bash
+npm i @knowvah/dot-explorer @knowvah/dot-engine
+```
+
+`@knowvah/dot-engine` (`>=2.14.0`) is a peer dependency. What comes next is in
+the [roadmap](https://github.com/knowvah/dot-plugins/blob/main/docs/dot-explorer/roadmap.md).
 
 ## Use it
 
