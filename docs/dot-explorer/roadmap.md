@@ -56,14 +56,21 @@ memory, parsing moves to the extension host.
 **Try it:** run a short script that reads every node, edge, attribute and position
 from both graphs.
 
+**Result:** done on 2026-12-13, in [dot-engine #381](https://github.com/knowvah/dot-engine/pull/381).
+
 Checks:
 
-- [ ] The ADR is accepted.
-- [ ] Inherited `node [...]` and `edge [...]` defaults match Graphviz, including
+- [x] The ADR is accepted.
+      [ADR-0007](https://github.com/knowvah/dot-engine/blob/main/docs/adr/0007-read-graph-api.md).
+- [x] Inherited `node [...]` and `edge [...]` defaults match Graphviz, including
       defaults declared after a node and inside a subgraph.
-- [ ] Doubling the size of a generated graph roughly doubles the read time.
-- [ ] No existing export changes, and all of dot-engine's own gates pass.
-- [ ] Released as a minor version.
+      [Compared with C output](https://github.com/knowvah/dot-engine/tree/main/test/read-graph) in CI.
+- [x] Doubling the size of a generated graph roughly doubles the read time.
+      [Growth test](https://github.com/knowvah/dot-engine/blob/main/test/read-graph/growth.test.ts) in CI.
+- [x] No existing export changes, and all of dot-engine's own gates pass. The
+      maintainer waived the corpus sweep, because no parser, layout or rendering
+      code changed.
+- [x] Released as a minor version: 2.14.0.
 
 ## M2: viewer package and test page
 
@@ -71,13 +78,19 @@ Checks:
 
 Checks:
 
-- [ ] First view and frame rate meet the [targets](design.md#targets).
-- [ ] Labels appear when zoomed in and do not overlap.
-- [ ] Opening a file can be cancelled, and the page responds throughout.
-- [ ] A file without positions gets the message with the `sfdp` command.
-- [ ] A syntax error shows its line and column.
-- [ ] Opening and closing a graph 20 times does not steadily grow memory or leave
-      workers running.
+- [x] First view and frame rate meet the [targets](design.md#targets).
+      [Benchmark](../../packages/explorer/bench/results/m2.md).
+- [x] Labels appear when zoomed in and do not overlap.
+      [Browser](../../packages/explorer/test/browser/behaviour.test.ts) and [placement](../../packages/explorer/test/labels.test.ts)
+      tests.
+- [x] Opening a file can be cancelled, and the page responds throughout.
+      [Browser test](../../packages/explorer/test/browser/behaviour.test.ts).
+- [x] A file without positions gets the message with the `sfdp` command.
+      [Screenshot](../../packages/explorer/test/browser/baselines/no-positions.png).
+- [x] A syntax error shows its line and column.
+      [Browser test](../../packages/explorer/test/browser/behaviour.test.ts).
+- [x] Opening and closing a graph 20 times does not steadily grow memory or leave
+      workers running. [Memory test](../../packages/explorer/test/browser/memory.test.ts).
 
 ## M3: VS Code explorer
 

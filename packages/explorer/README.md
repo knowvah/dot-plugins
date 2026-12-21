@@ -4,3 +4,111 @@ A browser viewer for large Graphviz DOT graphs that already have positions. It
 draws with WebGL, pans and zooms smoothly, and labels nodes when zoomed in.
 
 **Not published yet.** See the [roadmap](../../docs/dot-explorer/roadmap.md).
+
+## Use it
+
+```ts
+import { createExplorer } from '@knowvah/dot-explorer';
+
+declare const WORKER_CODE: string; // see "The worker"
+
+const explorer = createExplorer(document.getElementById('graph')!, {
+  createWorker() {
+    const url = URL.createObjectURL(new Blob([WORKER_CODE], { type: 'text/javascript' }));
+    try {
+      return new Worker(url);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  },
+  onError: (error) => console.error(error), // failures after a graph has opened
+});
+
+const result = await explorer.open(await file.arrayBuffer());
+```
+
+- The container needs a size of its own; the viewer fills it.
+- `open` takes over the buffer, so it is empty afterwards. It does not throw for a
+  bad file. `result.status` is one of:
+
+  | Status | Meaning |
+  |---|---|
+  | `ready` | The graph is on screen |
+  | `needs-layout` | Some nodes have no position. The viewer shows how to add them with `sfdp` |
+  | `cancelled` | `cancel()`, `dispose()` or a newer `open` stopped it |
+  | `error` | The file could not be shown. Syntax errors have a `line` and `column` |
+
+- Call `dispose()` when you are done. It ends the worker and frees the GPU memory.
+- Drag or use the arrow keys to pan, scroll or press `+` and `-` to zoom, and press
+  `0` to see the whole graph.
+
+### The worker
+
+Parsing runs in a worker that you bundle, because each host loads workers in its
+own way. It uses `@knowvah/dot-engine` (EPL-2.0), which you install yourself. With
+esbuild, embed the worker in your page as text:
+
+```js
+import * as esbuild from 'esbuild';
+
+const worker = await esbuild.build({
+  entryPoints: ['@knowvah/dot-explorer/worker'],
+  bundle: true, minify: true, format: 'iife', write: false,
+});
+await esbuild.build({
+  entryPoints: ['main.ts'],
+  bundle: true, minify: true, format: 'esm', outfile: 'dist/main.js',
+  define: { WORKER_CODE: JSON.stringify(worker.outputFiles[0].text) },
+});
+```
+
+A page with a content policy needs `worker-src blob:`. It does not need
+`unsafe-eval`, `unsafe-inline` or network access.
+
+## Tested sizes
+
+| Graph | Nodes | Edges |
+|---|---:|---:|
+| `4elt.gv` | 15,606 | 45,878 |
+| `world.gv` | 148,201 | 148,200 |
+
+Nothing larger has been tested. Speeds are in
+[bench/results/m2.md](bench/results/m2.md).
+
+## Troubleshooting
+
+| Problem | Cause and fix |
+|---|---|
+| The view stays blank, or luma.gl reports more than one version | Your bundle has two copies of `@luma.gl/core`. Run `npm ls @luma.gl/core` and make every package use the same version |
+| "WebGL2 is not available here" | The browser, a remote desktop or a virtual machine has no GPU access. Turn on hardware acceleration, or show the graph as SVG |
+| The tab crashes on a very large file | It ran out of memory. `world.gv` (16 MB) needs more than 1 GB for the whole browser |
+
+## Work on it
+
+Run these from the repository root.
+
+| Command | What it does |
+|---|---|
+| `pnpm --filter @knowvah/dot-explorer page` | Serves a local page to drop files on |
+| `pnpm --filter @knowvah/dot-explorer test` | All tests, including those in a real browser |
+| `pnpm --filter @knowvah/dot-explorer baselines` | Redraws the screenshot baselines in a container (needs Docker). `--check` compares instead |
+| `pnpm --filter @knowvah/dot-explorer bench` | Measures speed; see below |
+
+### Measuring speed
+
+The benchmark needs Chrome, a GPU, a quiet machine, and `4elt.gv` and `world.gv`
+from the Graphviz source, in `share/examples`:
+
+```sh
+DOT_EXPLORER_GRAPHS_DIR=~/graphviz/share/examples pnpm --filter @knowvah/dot-explorer bench --wait
+```
+
+It opens each graph five times and follows a fixed 10-second path of panning and
+zooming. Keep the window visible.
+
+- It refuses to start at a system load of 4 or more. `--wait` waits up to 30
+  minutes for the load to drop.
+- It fails, and saves nothing, if a target is missed or a number is more than 20%
+  worse than last time.
+- `--trial` runs each graph once at any load and saves nothing. Use it to check that
+  the benchmark works.
