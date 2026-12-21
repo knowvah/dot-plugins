@@ -7,7 +7,8 @@ export default defineConfig({
     'element/index': 'src/element.ts',
   },
   format: ['esm'],
-  dts: true,
+  // tsup cannot write declarations on TypeScript 7; `build` runs tsc for them.
+  dts: false,
   clean: true,
   treeshake: true,
   // @knowvah/dot-engine is a peer (the consumer installs it); node builtins stay external.

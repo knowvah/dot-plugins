@@ -28,17 +28,17 @@
       "types": "./dist/index.d.ts"
     },
     "./browser": {
-      "import": "./dist/browser/index.js",
-      "types": "./dist/browser/index.d.ts"
+      "types": "./dist/browser.d.ts",
+      "import": "./dist/browser/index.js"
     },
     "./element": {
-      "import": "./dist/element/index.js",
-      "types": "./dist/element/index.d.ts"
+      "types": "./dist/element.d.ts",
+      "import": "./dist/element/index.js"
     }
   },
   "scripts": {
-    "build": "tsup",
-    "dev": "tsup --watch",
+    "build": "tsup && tsc -p tsconfig.build.json",
+    "dev": "tsup --watch --onSuccess \"tsc -p tsconfig.build.json\"",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
@@ -50,8 +50,7 @@
     "@types/node": "^26.6.12",
     "jsdom": "^31.3.0",
     "tsup": "^9.0.0",
-    "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "typescript-7": "npm:typescript@^7.1.2",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   },
   "publishConfig": {
