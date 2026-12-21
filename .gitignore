@@ -1,6 +1,7 @@
 node_modules
 dist
 coverage/
+packages/explorer/test/browser/failures/
 **/.vitepress/dist
 **/.vitepress/cache
 **/_site

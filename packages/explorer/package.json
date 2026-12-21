@@ -39,7 +39,8 @@
     "build": "node build.mjs",
     "page": "node test-page/serve.mjs",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.logic.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "baselines": "node test/update-baselines.mjs"
   },
   "dependencies": {
     "@deck.gl/core": "~9.4.2",
@@ -55,9 +56,12 @@
   "devDependencies": {
     "@knowvah/dot-engine": "^2.14.3",
     "@types/node": "^26.6.12",
+    "@types/pngjs": "^6.0.5",
     "esbuild": "^0.28.2",
     "jsdom": "^31.3.0",
+    "pixelmatch": "^8.0.0",
     "playwright": "^1.66.1",
+    "pngjs": "^7.0.0",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   },

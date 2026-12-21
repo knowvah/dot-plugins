@@ -13,9 +13,16 @@ const DRIVER_NOTE = /GL Driver Message \(OpenGL, Performance,/;
 export const VIEWPORT = { width: 900, height: 700 };
 
 const INSTALL = 'pnpm --filter @knowvah/dot-explorer exec playwright install chromium';
+/** Set by update-baselines.mjs: a Playwright server to use in place of a browser on this machine. */
+export const REMOTE_BROWSER = process.env['EXPLORER_BROWSER_SERVER'];
 /** CI must never pass by skipping, so there a missing browser fails when it is launched. */
-export const missingBrowser = !process.env['CI'] && !existsSync(chromium.executablePath());
-export const skipNote = missingBrowser ? ` (SKIPPED: run ${INSTALL})` : '';
+export const missingBrowser = !process.env['CI'] && !REMOTE_BROWSER && !existsSync(chromium.executablePath());
+
+function launchBrowser(): Promise<Browser> {
+  if (!REMOTE_BROWSER) return chromium.launch({ args: LAUNCH_ARGS });
+  const headers = { 'x-playwright-launch-options': JSON.stringify({ args: LAUNCH_ARGS }) };
+  return chromium.connect(REMOTE_BROWSER, { headers });
+}
 
 export interface TestPage {
   page: Page;
@@ -47,18 +54,21 @@ export async function openTestPage(browser: Browser, script: string): Promise<Te
   return { page, problems };
 }
 
-/** Defines browser tests that share one browser. Each gets a new page, and fails if the page had any problem. */
-export function browserTests(launch: () => Promise<Browser> = () => chromium.launch({ args: LAUNCH_ARGS })) {
+/**
+ * Defines browser tests that share one browser. Each gets a new page, and fails if the page had any problem.
+ * `skip` is a reason to skip them all.
+ */
+export function browserTests({ skip = missingBrowser ? `run ${INSTALL}` : undefined }: { skip?: string | undefined } = {}) {
   let browser: Browser | undefined;
   let script: string;
   beforeAll(async () => {
-    if (missingBrowser) return;
-    [browser, script] = await Promise.all([launch(), buildScript()]);
+    if (skip) return;
+    [browser, script] = await Promise.all([launchBrowser(), buildScript()]);
   }, TIMEOUT_MS);
   afterAll(() => browser?.close());
 
   return (name: string, run: (testPage: TestPage) => Promise<void>, timeout = TIMEOUT_MS) =>
-    it.skipIf(missingBrowser)(name + skipNote, { timeout }, async () => {
+    it.skipIf(skip)(skip ? `${name} (SKIPPED: ${skip})` : name, { timeout }, async () => {
       const testPage = await openTestPage(browser!, script);
       try {
         await run(testPage);
