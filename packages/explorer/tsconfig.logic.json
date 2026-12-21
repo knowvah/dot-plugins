@@ -1,0 +1,9 @@
+{
+  // View logic must not touch the page or the GPU, so it is checked without the DOM library.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    "types": []
+  },
+  "include": ["src/logic"]
+}
