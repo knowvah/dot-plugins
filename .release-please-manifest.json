@@ -4,5 +4,6 @@
   "packages/vitepress": "4.0.0",
   "packages/eleventy": "4.0.0",
   "packages/docusaurus": "4.0.0",
-  "packages/react": "4.0.0"
+  "packages/react": "4.0.0",
+  "packages/explorer": "4.0.0"
 }
