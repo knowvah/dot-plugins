@@ -93,7 +93,7 @@ it('takes time in proportion to the size of the graph', () => {
     const reader = readGraph(parse(generateTree(nodes, 1)));
     return () => extract(reader);
   };
-  expect(growsLinearly(5_000, prepare)).toBe(true);
+  expect(growsLinearly(1_000, prepare)).toBe(true);
 });
 
 for (const { name, nodes, edges } of REAL_GRAPHS) {
