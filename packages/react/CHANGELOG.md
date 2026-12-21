@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.1.0](https://github.com/knowvah/dot-plugins/compare/dot-react-v4.0.0...dot-react-v4.1.0) (2026-12-21)
+
+
+### Features
+
+* dot-explorer data worker (M2, part 1) ([746c0f7](https://github.com/knowvah/dot-plugins/commit/746c0f755f5572ef65786ae1115c62ff4785f067))
+
 ## [4.0.0](https://github.com/knowvah/dot-plugins/compare/dot-react-v3.0.0...dot-react-v4.0.0) (2026-10-11)
 
 
