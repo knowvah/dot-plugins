@@ -1,16 +1,15 @@
-# One-shot, manual: copy already-published npm versions to GitHub Packages.
+# Manual: copy already-published npm versions to GitHub Packages.
 #
-# `release.yml` mirrors every *future* release. Consumers need the versions
-# that exist today — @knowvah/dot-core 2.0.0 and friends — before they can
-# drop their tarball-URL pins, and no future release puts those there. This
-# downloads each version's published npm tarball and republishes it byte for
-# byte, so the two registries hold the identical artifact.
+# `release.yml` mirrors each release, but only after every npm publish in that
+# run succeeds. If one fails, nothing is mirrored, and re-running can't fix it
+# once the release exists. That happened with 4.1.0. This workflow fills the
+# gap: it downloads each version's published npm tarball and republishes it
+# byte for byte, so the two registries hold the identical artifact.
 #
 # Run it from the Actions tab with a comma-separated list, e.g.
-#   @knowvah/dot-core@2.0.0,@knowvah/dot-markdown-it@2.0.0
-# Already-present versions are skipped, so re-running is safe.
-#
-# Delete this workflow once the backfill is done; release.yml covers the rest.
+#   @knowvah/dot-core@4.1.0,@knowvah/dot-markdown-it@4.1.0
+# Every version must already be on npmjs. Versions already on GitHub Packages
+# are skipped, so re-running is safe.
 name: Backfill GitHub Packages
 
 on:

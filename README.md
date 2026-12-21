@@ -17,7 +17,7 @@ each generator gets a thin adapter package, and app frameworks get a component.
 | [`@knowvah/dot-markdown-it`](packages/markdown-it) | any markdown-it host | ✅ build + client |
 | [`@knowvah/dot-react`](packages/react) | React apps (`<DotDiagram>`) | ✅ client component |
 | [`dot-vscode`](packages/vscode) | VS Code editor | ✅ `.dot`/`.gv` syntax + live preview |
-| [`@knowvah/dot-explorer`](packages/explorer) | browser viewer for large graphs with stored positions | 🚧 in development, not published |
+| [`@knowvah/dot-explorer`](packages/explorer) | browser viewer for large graphs with stored positions | 🚧 viewer published, more to come |
 
 **Angular · Svelte · Solid · plain HTML:** use the framework-neutral
 `<dot-diagram>` web component from `@knowvah/dot-core/element` — no dedicated
