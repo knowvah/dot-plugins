@@ -29,7 +29,7 @@ title) **must** follow [Conventional Commits](https://www.conventionalcommits.or
 Allowed types: `feat`, `fix`, `chore`, `docs`, `refactor`, `test`, `ci`,
 `perf`, `style`.
 
-How the type maps to a version bump (per package, once past 1.0):
+How the type maps to a version bump:
 
 | Commit | Bump |
 | --- | --- |
@@ -38,8 +38,14 @@ How the type maps to a version bump (per package, once past 1.0):
 | `feat!: …` or a `BREAKING CHANGE:` footer | major (`1.0.0` → `2.0.0`) |
 | `chore` / `docs` / `ci` / `refactor` / `test` / `style` / `perf` | no release |
 
+All seven npm packages share one version. The largest bump that any of them needs
+applies to all, so a breaking change in one gives every package a new major
+version. release-please's `linked-versions` plugin does this; list a new npm
+package there as well as under `packages`.
+
 release-please attributes a commit to a package by the file paths it touches, so
-scope your changes to the package(s) they affect.
+scope your changes to the package(s) they affect. That decides which changelog the
+commit appears in.
 
 ## How a release happens
 
@@ -47,8 +53,8 @@ Releases are automated — you never bump a version or publish by hand:
 
 1. Land Conventional-Commit PRs on `main`.
 2. [release-please](https://github.com/googleapis/release-please) maintains a
-   single open **release PR** that bumps each changed package's version and
-   CHANGELOG.
+   single open **release PR** that gives every npm package the same new version
+   and updates the CHANGELOGs.
 3. A maintainer merges the release PR. That cuts per-package git tags + GitHub
    Releases and publishes to npm via OIDC trusted publishing (no `NPM_TOKEN`;
    provenance is automatic). `workspace:*` deps are rewritten to real versions
@@ -56,10 +62,3 @@ Releases are automated — you never bump a version or publish by hand:
 
 `dot-vscode` is `private` and excluded from the npm release; it ships to the VS
 Code Marketplace / Open VSX separately.
-
-## Post-1.0 maintenance note
-
-The six `"release-as": "1.0.0"` lines in `release-please-config.json` are a
-one-time bootstrap that pins the first release to 1.0.0. **After the 1.0.0
-release publishes, remove them in a follow-up PR** so subsequent versions are
-computed from commit history again.

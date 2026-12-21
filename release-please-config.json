@@ -3,12 +3,28 @@
   "release-type": "node",
   "separate-pull-requests": false,
   "bootstrap-sha": "c797377598eeee8ce6dbcb653c5316c945662ed8",
+  "plugins": [
+    {
+      "type": "linked-versions",
+      "groupName": "npm packages",
+      "components": [
+        "dot-core",
+        "dot-markdown-it",
+        "vitepress-plugin-dot",
+        "eleventy-plugin-dot",
+        "docusaurus-plugin-dot",
+        "dot-react",
+        "dot-explorer"
+      ]
+    }
+  ],
   "packages": {
     "packages/core": {},
     "packages/markdown-it": {},
     "packages/vitepress": {},
     "packages/eleventy": {},
     "packages/docusaurus": {},
-    "packages/react": {}
+    "packages/react": {},
+    "packages/explorer": {}
   }
 }
