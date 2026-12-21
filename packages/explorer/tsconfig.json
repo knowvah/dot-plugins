@@ -9,9 +9,10 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "allowJs": true,
     "checkJs": true,
     "types": ["node"]
   },
-  "include": ["src", "test", "test-page"]
+  "include": ["src", "test", "test-page", "bench"]
 }

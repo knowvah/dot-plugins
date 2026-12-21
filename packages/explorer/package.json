@@ -40,7 +40,8 @@
     "page": "node test-page/serve.mjs",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.logic.json",
     "test": "vitest run",
-    "baselines": "node test/update-baselines.mjs"
+    "baselines": "node test/update-baselines.mjs",
+    "bench": "node bench/run.ts"
   },
   "dependencies": {
     "@deck.gl/core": "~9.4.2",
