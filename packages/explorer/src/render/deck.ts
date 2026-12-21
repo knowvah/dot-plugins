@@ -3,7 +3,7 @@ import { Deck, OrthographicView } from '@deck.gl/core';
 import { LineLayer, ScatterplotLayer } from '@deck.gl/layers';
 import type { SceneData } from '../data/extract.js';
 import type { View } from '../logic/camera.js';
-import { NODE_RADIUS } from '../logic/sizes.js';
+import { MIN_NODE_RADIUS, NODE_RADIUS, sceneNodeRadius } from '../logic/sizes.js';
 import { edgeEndPoints } from './draw-list.js';
 import { createLabelCanvas, type LabelCanvas } from './label-canvas.js';
 import type { CreateRenderer } from './renderer.js';
@@ -41,8 +41,10 @@ function createLayers({ nodeCount, edgeCount, positions }: SceneData, ends: Floa
       id: 'nodes',
       data: { length: nodeCount, attributes: { getPosition: { value: positions, size: 2 } } },
       getFillColor: NODE_COLOR,
-      getRadius: NODE_RADIUS,
-      radiusUnits: 'pixels',
+      getRadius: sceneNodeRadius(nodeCount),
+      radiusUnits: 'common',
+      radiusMinPixels: MIN_NODE_RADIUS,
+      radiusMaxPixels: NODE_RADIUS,
     }),
   ];
 }
@@ -109,6 +111,7 @@ export const createDeckRenderer: CreateRenderer = (onError) => {
     },
     setView: (view) => surface?.setView(view),
     setLabels: (labels) => labelCanvas?.setLabels(labels),
+    setArrows: (arrows) => labelCanvas?.setArrows(arrows),
     destroy() {
       surface?.destroy();
       labelCanvas?.destroy();

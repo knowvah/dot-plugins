@@ -73,6 +73,7 @@ describe('opening', () => {
     expect(renderers[0]!.scene!.nodeCount).toBe(2);
     expect(renderers[0]!.views[0]).toEqual({ cx: 0, cy: 0, scale: 900 });
     expect(renderers[0]!.labels.map(({ text }) => text)).toEqual(['a', 'b']);
+    expect(renderers[0]!.arrows).toHaveLength(1);
   });
 
   it.each([

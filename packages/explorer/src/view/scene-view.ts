@@ -1,5 +1,6 @@
 import type { SceneData } from '../data/extract.js';
 import type { NodeIndex } from '../data/spatial.js';
+import { arrowsFor } from '../logic/arrows.js';
 import { fitView, panBy, type Size, zoomAt, zoomRange } from '../logic/camera.js';
 import { createLabelPlacer } from '../logic/labels.js';
 import { createTextMeasurer } from '../render/label-canvas.js';
@@ -39,6 +40,7 @@ export function showScene(stage: HTMLElement, renderer: Renderer, scene: SceneDa
   let view = fitted;
   const frame = createFrame(() => {
     renderer.setView(view);
+    renderer.setArrows(arrowsFor(scene, view, size));
     renderer.setLabels(placeLabels(view, size));
   });
   const moveTo = (next: typeof view) => {

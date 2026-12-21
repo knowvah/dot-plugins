@@ -1,4 +1,5 @@
 import type { SceneData } from '../data/extract.js';
+import type { PlacedArrow } from '../logic/arrows.js';
 import type { View } from '../logic/camera.js';
 import type { PlacedLabel } from '../logic/labels.js';
 
@@ -8,6 +9,7 @@ export interface Renderer {
   mount(container: HTMLElement, scene: SceneData, view: View): Promise<void>;
   setView(view: View): void;
   setLabels(labels: readonly PlacedLabel[]): void;
+  setArrows(arrows: readonly PlacedArrow[]): void;
   destroy(): void;
 }
 
