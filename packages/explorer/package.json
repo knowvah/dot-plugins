@@ -1,0 +1,67 @@
+{
+  "name": "@knowvah/dot-explorer",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A browser viewer for large Graphviz DOT graphs with stored positions: WebGL rendering, smooth pan and zoom, and labels — powered by deck.gl and the pure-TypeScript @knowvah/dot-engine.",
+  "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "graphviz",
+    "dot",
+    "graph",
+    "viewer",
+    "webgl",
+    "deck.gl",
+    "@knowvah/dot-engine"
+  ],
+  "homepage": "https://github.com/knowvah/dot-plugins/tree/main/packages/explorer#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/knowvah/dot-plugins.git",
+    "directory": "packages/explorer"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./worker": {
+      "types": "./dist/data/worker.d.ts",
+      "import": "./dist/data/worker.js"
+    }
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.logic.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@deck.gl/core": "~9.4.2",
+    "@deck.gl/layers": "~9.4.2",
+    "@loaders.gl/core": "^4.4.3",
+    "@luma.gl/core": "~9.4.2",
+    "@luma.gl/engine": "~9.4.2",
+    "flatbush": "^4.10.0"
+  },
+  "peerDependencies": {
+    "@knowvah/dot-engine": ">=2.14.0"
+  },
+  "devDependencies": {
+    "@knowvah/dot-engine": "^2.14.3",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=26.0.0"
+  }
+}
