@@ -78,6 +78,13 @@ Same `DotPluginOptions` as [`@knowvah/dot-core`](../core): `renderLanguage`,
 and `timeout` / `onError` (build mode). Per-block via the code meta:
 `` ```dot engine=neato ``, `` ```dot no-render ``, `` ```dot client ``.
 
+## Very large graphs
+
+For a graph too large to read as a picture, use the interactive
+[`<dot-explorer>`](https://github.com/knowvah/dot-plugins/blob/main/docs/dot-explorer/websites.md#docusaurus)
+element: it pans, zooms and searches. It is a separate package, and needs JavaScript
+and WebGL2 in the browser.
+
 ## Stability
 
 As of **1.0**, this package follows [semantic versioning](https://semver.org/):

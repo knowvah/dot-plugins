@@ -48,6 +48,13 @@ wrapper on the server and fills in the SVG on mount (client-side).
 | `wrapperClass` | `string` | `"dot-diagram"` | Wrapper class (error panel: `<class>-error`). |
 | `useCurrentColor` | `boolean` | `false` | Remap black → `currentColor` for theme-aware diagrams. |
 
+## Very large graphs
+
+For a graph too large to read as a picture, use the interactive
+[`<dot-explorer>`](https://github.com/knowvah/dot-plugins/blob/main/docs/dot-explorer/websites.md#react)
+element: it pans, zooms and searches. It is a separate package, and needs JavaScript
+and WebGL2 in the browser.
+
 ## Stability
 
 As of **1.0**, this package follows [semantic versioning](https://semver.org/):

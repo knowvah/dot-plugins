@@ -10,6 +10,7 @@ when every check passes.
 | M2 | Viewer package and test page | dot-plugins | Message |
 | M3 | VS Code explorer | dot-plugins | Message |
 | M4 | Search, selection and details | dot-plugins | Message |
+| M4b | The explorer on websites | dot-plugins | Message |
 | M5 | Layout for files without positions | dot-plugins | **Supported** |
 | M6 | Topological fisheye (version 2) | both | Supported |
 | Later | JetBrains | not decided | |
@@ -138,6 +139,25 @@ Checks:
       edge can be selected only by clicking it.
 
 **Version 1 for files that have positions is complete here.**
+
+## M4b: the explorer on websites
+
+Added on 2026-12-22, so that the web plugins' users get the explorer too.
+
+**Try it:** follow [websites.md](websites.md) for your site, and open the page.
+
+Checks:
+
+- [x] The worker loads in webpack, Vite and esbuild, and the package holds no
+      dot-engine code. [Tests](../../packages/explorer/test/browser/sites.test.ts).
+- [x] Nothing is downloaded until the explorer is about to scroll into view.
+      [Tests](../../packages/explorer/test/browser/element.test.ts), as for the next two.
+- [x] It works under a strict content policy, and several fit on one page.
+- [x] The author's own content shows until the graph is ready, or if it fails.
+- [x] The wheel and touch scroll the page until the reader clicks the graph.
+      [Tests](../../packages/explorer/test/browser/activation.test.ts).
+- [x] Moving to another page ends the worker.
+- [x] VS Code behaves as before.
 
 ## M5: layout for files without positions
 

@@ -15,7 +15,9 @@ the [roadmap](https://github.com/knowvah/dot-plugins/blob/main/docs/dot-explorer
 
 ## In a web page
 
-Register the element once, in your site's browser script:
+Steps for VitePress, Docusaurus, Eleventy and React are in
+[the guide for websites](https://github.com/knowvah/dot-plugins/blob/main/docs/dot-explorer/websites.md).
+In short, register the element once, in your site's browser script:
 
 ```js
 import { defineDotExplorer } from '@knowvah/dot-explorer/element';

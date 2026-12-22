@@ -149,6 +149,8 @@ function createExplorer(container: HTMLElement, options: ExplorerOptions): Explo
 interface ExplorerOptions {
   /** The host supplies workers, because each host has its own loading rules. */
   createWorker(kind: 'data'): Worker;
+  /** The wheel and touch move the page until the reader clicks the explorer. Default `false`. */
+  clickToActivate?: boolean;
   /** A failure after `open` has returned, such as a WebGL context that cannot be rebuilt. */
   onError?(error: Error): void;
 }
@@ -166,6 +168,22 @@ type OpenResult =
   | { status: 'cancelled' }
   | { status: 'error'; message: string; line?: number; column?: number };
 ```
+
+### On websites
+
+`<dot-explorer src="graph.gv">` wraps the viewer for web pages
+([guide](websites.md)). It lives in `@knowvah/dot-explorer/element`, not in the site
+plugins, so that their users do not install deck.gl for nothing.
+
+- **The site's bundler builds the worker.** A ready-made one would put dot-engine code
+  (EPL-2.0) into this MIT package. Vite's dev server moves the element's code without
+  its worker, so there the site imports the worker itself.
+- **A shadow root** keeps the site's styles out of the explorer. Its own styles use
+  `adoptedStyleSheets`, which a strict content policy allows.
+- **Keys stay inside.** Outside a shadow root, typing seems to come from the element
+  and not from a text box, so a site's `/` shortcut would fire. Keys typed in the search
+  box, or used by the explorer, stop at the element.
+- **No React component.** React uses the element directly.
 
 ## Files without positions
 
@@ -386,7 +404,9 @@ style-src 'nonce-<random>';
 
 - Names, labels and attribute values are shown as text, never as HTML.
 - `image` and `URL` values are shown but never fetched or opened automatically.
-- No `unsafe-eval` and no network access.
+- No `unsafe-eval`. The viewer uses no network. `<dot-explorer>` downloads only its
+  `src` and its own code.
+- The element's events never contain text from the file.
 - Parsing and layout never run on the UI thread, and both can be cancelled.
 - What the user searches for, and what the details panel shows, is never logged.
 - `dispose()` ends the workers, releases GPU buffers and the WebGL context, and
