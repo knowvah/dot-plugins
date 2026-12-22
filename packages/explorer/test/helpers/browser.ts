@@ -75,11 +75,11 @@ export async function openGraph(page: Page, source: string): Promise<void> {
 /** What the explorer says over the graph, such as progress or an error. */
 export const messageOf = (page: Page) => page.locator('#stage [role="status"]').first().textContent();
 
-/** Searches with the keyboard, and waits for the count. */
+/** Enters the text all at once, because each letter typed starts a search of its own. Then waits for the count. */
 export async function searchFor(page: Page, text: string): Promise<void> {
   await page.focus('#stage [tabindex="0"]');
   await page.keyboard.press('/');
-  await page.keyboard.type(text);
+  await page.keyboard.insertText(text);
   // Not waitForSelector: that returns a handle, which keeps the box in memory after it closes.
   await page.locator('#stage [role="search"] [role="status"]:not(:empty)').waitFor();
   await settle(page);
