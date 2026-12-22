@@ -111,4 +111,9 @@ describe('previewDocument', () => {
     expect(html).toContain('boom &lt;x&gt; &amp; fail');
     expect(html).not.toContain('<svg');
   });
+
+  it('shows a timeout exactly like any other error', () => {
+    const error = 'Render timed out after 100 ms.';
+    expect(previewDocument({ error, timedOut: true }, CSP)).toBe(previewDocument({ error }, CSP));
+  });
 });

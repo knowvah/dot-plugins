@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: MIT
 /**
  * VS Code extension entry: wires the DOT preview `PreviewManager` to commands
- * and document events, and contributes the DOT fence renderer to the built-in
+ * and document events, registers the explorer, and contributes the DOT fence renderer to the built-in
  * Markdown preview. Syntax highlighting and language association are declarative
  * (`package.json` `contributes`).
  */
 import type { MarkdownIt } from 'markdown-it';
 import * as vscode from 'vscode';
+import { registerExplorer, type ExplorerFeature } from './explorer-commands.js';
 import {
   PreviewManager,
   configuredDefaultEngine,
@@ -17,6 +18,8 @@ import { extendMarkdownIt } from './markdown.js';
 /** The API VS Code reads from `activate()` to extend the Markdown preview. */
 export interface DotExtensionApi {
   extendMarkdownIt(md: MarkdownIt): MarkdownIt;
+  /** Only when VS Code runs this extension's tests. */
+  explorer?: ExplorerFeature;
 }
 
 export function activate(context: vscode.ExtensionContext): DotExtensionApi {
@@ -25,11 +28,13 @@ export function activate(context: vscode.ExtensionContext): DotExtensionApi {
     'dist',
     'render-worker.js',
   ).fsPath;
-  const manager = new PreviewManager(context.workspaceState, workerPath);
+  const explorer = registerExplorer(context.extensionUri);
+  const manager = new PreviewManager(context.workspaceState, workerPath, explorer.previewTimedOut);
   vscode.workspace.textDocuments.forEach((doc) => manager.refreshDiagnostics(doc));
 
   context.subscriptions.push(
     manager,
+    explorer,
     vscode.commands.registerCommand('dot.showPreview', () => {
       const doc = vscode.window.activeTextEditor?.document;
       if (doc?.languageId === 'dot') manager.showPreview(doc);
@@ -53,6 +58,7 @@ export function activate(context: vscode.ExtensionContext): DotExtensionApi {
   return {
     extendMarkdownIt: (md) =>
       extendMarkdownIt(md, configuredDefaultEngine, configuredUseCurrentColor),
+    ...(context.extensionMode === vscode.ExtensionMode.Test && { explorer }),
   };
 }
 

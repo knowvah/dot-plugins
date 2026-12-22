@@ -6,6 +6,7 @@ packages/explorer/test/browser/failures/
 **/.vitepress/cache
 **/_site
 *.vsix
+packages/vscode/THIRD_PARTY_NOTICES.txt
 *.log
 .DS_Store
 

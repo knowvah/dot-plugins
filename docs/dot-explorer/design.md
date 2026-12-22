@@ -322,11 +322,11 @@ becomes HTML.
   not a separate package. dot-engine is already EPL-2.0, already ports Graphviz C
   with tests against the C output, and holds the Delaunay code.
 
-**Open item: license notices.** `dot-vscode` bundles dot-engine, which is
-EPL-2.0. Its README covers the EPL grammar file but not the bundled engine.
-Recommended: add a third-party notices file with the EPL text and a link to the
-engine's source, as its own small change, before M3 ships. The maintainer should
-confirm the wording.
+**License notices.** The `.vsix` ships `THIRD_PARTY_NOTICES.txt`, which the build
+writes from what was actually bundled. The maintainer approved the wording for
+dot-engine (EPL-2.0). The build fails if a package has no license file or one we
+have not allowed. Seven `@loaders.gl` and `@math.gl` packages leave their license out
+of npm, so `packages/vscode/build/licenses/` holds copies for those exact versions.
 
 ### 7. Switching from the SVG preview
 
@@ -341,8 +341,12 @@ switches by itself.
 
 - The offer is a normal VS Code notification with one button, shown at most once
   per file per session.
-- Node count would be a better signal, but needs a parse first. 500 KB is a
-  starting guess to tune in M3; `4elt.gv` is 1.3 MB.
+- The size offer appears when the file becomes the active editor. Both triggers share
+  the one offer.
+- Node count would be a better signal, but needs a parse first. 500 KB is still a
+  guess: M3 kept it, and user feedback can move it. `4elt.gv` is 1.3 MB.
+- VS Code does not share files over 50 MB with extensions, so the command shows a
+  message instead.
 
 ## VS Code webview
 
@@ -360,15 +364,21 @@ style-src 'nonce-<random>';
   with no `importScripts` or `import()`
   ([webview guide](https://code.visualstudio.com/api/extension-guides/webview)).
   Each worker is built as a single file and embedded in the main script as text,
-  so the policy needs no `connect-src`.
+  so the policy needs no `connect-src`. The main script is loaded from the
+  extension's `dist` folder, with the nonce.
 - **Sending the file.** The host posts the open document's text as an
   `ArrayBuffer`. VS Code's API docs say these are transferred efficiently for
-  extensions targeting 1.57 or later; ours targets 1.125.
+  extensions targeting 1.57 or later; ours targets 1.150.
 - **Edits.** Typing does not re-parse the file. The viewer shows "File changed"
   with a reload button.
 - **Hidden tabs.** We keep the panel's state when hidden, although VS Code warns
-  that this costs memory, because reopening `world.gv` would take seconds. M3
-  measures the cost.
+  that this costs memory, because reopening `world.gv` would take seconds. In M3 it
+  cost roughly 200 MB for either graph, in
+  [one run each](../../packages/vscode/bench/results/m3.md). An earlier trial of
+  `world.gv` gave about 440 MB, so treat this as an estimate.
+- **Logging.** The "DOT Explorer" output channel says how long sending took, and what
+  went wrong. It never gets file contents, so it leaves out the text of a syntax
+  error.
 
 ## Security and cleanup
 
@@ -387,8 +397,8 @@ style-src 'nonce-<random>';
 |---|---|---|
 | **Files without positions are slow to lay out** | Most users' first experience is a wait | Clear message from M2; cancel and warnings in M5; faster layout is a separate workstream |
 | **A webview cannot hold `world.gv`** | Crash on open | Did not happen in M0: all of VS Code peaked at 2.7 GB. Smaller machines are untested; fall back to parsing in the extension host |
-| **WebGL2 missing in some webviews** | No viewer | Worked in local VS Code in M0. Test remote in M3; show a clear message |
-| **Remote sessions send the file over the network** | Slow open | Not measured in M0; measure in M3 |
+| **WebGL2 missing in some webviews** | No viewer | Worked in local VS Code and from a Dev Container in M3. The viewer shows a clear message |
+| **Remote sessions send the file over the network** | Slow open | [Worked from a local Dev Container](../../packages/vscode/bench/results/m3-remote.md) in M3. Not tested over a real network |
 | **The fisheye's triangulation is too slow** | `world.gv` would take minutes to prepare | See below |
 | **deck.gl gets in the way later** | Rework in the viewer | Keep it behind a small interface; our own WebGL2 renderer met the same targets in M0 |
 

@@ -99,14 +99,23 @@ the explorer.
 
 Checks:
 
-- [ ] The command, the size-based offer and the offer after a timeout all work,
+- [x] The command, the size-based offer and the offer after a timeout all work,
       and the offer appears once per file per session.
-- [ ] The SVG preview's settings and policy are unchanged.
-- [ ] No policy violations appear in the webview console.
-- [ ] Both graphs meet the targets in VS Code, locally and in one remote session,
+      [Tests in VS Code](../../packages/vscode/test/vscode/suite.ts).
+- [x] The SVG preview's settings and policy are unchanged.
+      [Tests in VS Code](../../packages/vscode/test/vscode/suite.ts) check that its scripts are off and its policy.
+- [x] No policy violations appear in the webview console.
+      [Tests in VS Code](../../packages/vscode/test/vscode/suite.ts): any violation fails the run.
+- [x] Both graphs meet the targets in VS Code, locally and in one remote session,
       with the time to send the file recorded. M0 did not finish these runs.
-- [ ] Editing the file shows "File changed" and does not re-parse until asked.
-- [ ] License notices ship in the `.vsix`.
+      [Local](../../packages/vscode/bench/results/m3.md) and
+      [remote](../../packages/vscode/bench/results/m3-remote.md). The remote session
+      was a Dev Container on the same machine, so real network speed is untested.
+- [x] Editing the file shows "File changed" and does not re-parse until asked.
+      [Tests in VS Code](../../packages/vscode/test/vscode/suite.ts).
+- [x] License notices ship in the `.vsix`. The
+      [build](../../packages/vscode/build/notices.ts) writes them and fails if one is
+      missing.
 
 ## M4: search, selection and details
 

@@ -94,6 +94,7 @@ export class PreviewManager
   constructor(
     private readonly state: vscode.Memento,
     workerPath: string,
+    private readonly onTimeout: (file: vscode.Uri) => void,
   ) {
     this.renderer = new DotRenderService(workerPath, renderTimeoutMs);
   }
@@ -123,6 +124,7 @@ export class PreviewManager
     // Drop a stale render: the panel closed, or a newer edit superseded it.
     if (this.panels.get(doc.uri.toString()) !== panel || doc.version !== version) return;
     panel.webview.html = previewDocument(result, panel.webview.cspSource);
+    if (result.timedOut) this.onTimeout(doc.uri);
   }
 
   showPreview(doc: vscode.TextDocument): void {

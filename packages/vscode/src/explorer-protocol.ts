@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: MIT
+/** Messages between the extension and the explorer's webview. Types only, so both sides can import it. */
+
+export type ToWebview =
+  /** Show this file. Replaces the one being shown or parsed. */
+  | { type: 'open'; bytes: ArrayBuffer }
+  /** The document no longer matches what is shown. */
+  | { type: 'changed' };
+
+/** What the extension may log about an open. An error's message stays out, because it may quote the file. */
+export type OpenSummary =
+  | { status: 'ready'; nodes: number; edges: number }
+  | { status: 'needs-layout'; nodes: number; positioned: number }
+  | { status: 'cancelled' }
+  | { status: 'error'; line?: number; column?: number };
+
+export type FromWebview =
+  /** The page is listening. */
+  | { type: 'ready' }
+  /** The user asked for the current text. */
+  | { type: 'reload' }
+  /** The file has arrived, and parsing starts. Shows how long sending took, which matters in remote sessions. */
+  | { type: 'received'; byteLength: number }
+  | { type: 'result'; result: OpenSummary }
+  /** A failure after opening, such as a lost WebGL context, or one in the page itself. */
+  | { type: 'failed'; message: string }
+  /** The page's own content policy blocked something. */
+  | { type: 'violation'; directive: string; blocked: string };

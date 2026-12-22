@@ -24,9 +24,12 @@ binary. The `dot` layout is the closest match. The force-directed layouts,
   VS Code's built-in Markdown preview (build-time, no client scripts). Per-block
   directives work: ` ```dot engine=neato `, ` ```dot no-render ` (leave as a
   highlighted code block).
-- **Theme-aware** — diagrams inherit the editor's foreground color (black
-  strokes/text are remapped to `currentColor`), so they read correctly in light
-  and dark themes.
+- **Explorer for large graphs** — `DOT: Open in Explorer` pans and zooms smoothly
+  through graphs with tens of thousands of nodes. See
+  [Exploring large graphs](#exploring-large-graphs).
+- **Readable in every theme** — diagrams keep Graphviz's black on white by default.
+  The `dot.preview.useCurrentColor` setting makes them follow the editor's
+  foreground color instead.
 
 ## Usage
 
@@ -69,6 +72,28 @@ with a **Quick Fix** (`Ctrl+.`) to clear the remembered override so the declared
 engine takes effect. (The syntax grammar itself can't detect this — it's
 stateless; the check is a language diagnostic.)
 
+## Exploring large graphs
+
+The explorer shows graphs that are too large for the SVG preview. Run **DOT: Open in
+Explorer** from the Command Palette or the editor title menu. The extension also
+offers it, once per file per session, for files of 500 KB or more and when the
+preview runs out of time.
+
+- **The file needs positions.** The explorer does not lay out graphs yet. If nodes
+  have no `pos`, add them with Graphviz: `sfdp -Tdot in.gv > out.gv`.
+- **Move** by dragging or with the arrow keys. **Zoom** with the wheel, a pinch, or
+  `+` and `-`. `0` shows the whole graph. Labels appear as you zoom in.
+- **Edits are not followed live.** After an edit, a bar says "File changed". Choose
+  **Reload** to show the new version.
+- **Edges are straight lines,** and only basic styles are drawn. Use the preview to
+  see the graph exactly as Graphviz draws it.
+- **Files over 50 MB cannot be opened,** because VS Code does not share them with
+  extensions.
+- **It needs WebGL2,** which VS Code normally has.
+
+If something goes wrong, look at **DOT Explorer** in the Output panel. It never
+contains anything from your file.
+
 ## Building from source
 
 This package lives in the [`dot-plugins`](../..) pnpm workspace.
@@ -77,14 +102,34 @@ This package lives in the [`dot-plugins`](../..) pnpm workspace.
 pnpm install
 pnpm --filter dot-vscode build       # esbuild → dist/extension.js (bundled)
 pnpm --filter dot-vscode typecheck
-pnpm --filter dot-vscode test         # vitest — preview render unit tests
+pnpm --filter dot-vscode test         # vitest — unit tests
+pnpm --filter dot-vscode test:vscode  # tests in a real VS Code, oldest supported and latest
 pnpm --filter dot-vscode package      # vsce → dot-vscode-<version>.vsix
 ```
 
-`build` bundles the extension host (`dist/extension.js`) and the render worker
-(`dist/render-worker.js`) with esbuild, inlining `@knowvah/dot-core` and
-`@knowvah/dot-engine`, so the packaged `.vsix` ships with no `node_modules`. To debug,
+`build` bundles the extension host (`dist/extension.js`), the render worker
+(`dist/render-worker.js`) and the explorer's page (`dist/explorer.js`) with esbuild,
+inlining `@knowvah/dot-core`, `@knowvah/dot-engine` and `@knowvah/dot-explorer`, so the packaged `.vsix` ships with no `node_modules`. To debug,
 open this folder in VS Code and press **F5** (Run Extension) after a `build`.
+
+### Measuring speed
+
+The benchmark needs a GPU, a quiet machine, and `4elt.gv` and `world.gv` from the
+Graphviz source, in `share/examples`:
+
+```sh
+export DOT_EXPLORER_GRAPHS_DIR=~/graphviz/share/examples
+pnpm --filter dot-vscode bench --wait
+pnpm --filter dot-vscode bench:remote
+```
+
+- `bench` opens each graph five times in a new VS Code with a temporary profile, and
+  saves to `bench/results/m3.md`. Keep the window visible. It works like the
+  [explorer's own benchmark](../explorer/README.md#measuring-speed), with the same
+  limits and options.
+- `bench:remote` opens each graph from a local Dev Container. It needs Docker and
+  the Dev Containers extension. It shows that remote sessions work and how much is
+  sent, not the speed of a real network.
 
 ## Architecture
 
@@ -99,6 +144,11 @@ The file preview renders in a **worker thread** with a timeout: a non-terminatin
 graph is killed via `worker.terminate()` and reported as a timeout, so it can't
 freeze the extension host. Edits are debounced (200 ms) and stale renders are
 dropped (latest edit wins).
+
+The explorer is a separate webview that runs `@knowvah/dot-explorer` under its own
+content policy. `src/explorer-panel.ts` sends it the document's text, and
+`src/webview/` is the code inside it. The design is in
+[docs/dot-explorer](../../docs/dot-explorer/design.md#vs-code-webview).
 
 ## Settings
 
@@ -138,8 +188,14 @@ dropped (latest edit wins).
 
 ## Licensing
 
-The extension code is **MIT** (see [LICENSE](LICENSE)). One bundled asset —
-`syntaxes/dot.tmLanguage.json` (the `source.dot` TextMate grammar) — is reused
-from @knowvah/dot-engine and is licensed **EPL-2.0**; it retains that license rather
-than MIT. Both licenses permit redistribution; the marketplace listing notes
-this rather than claiming a blanket MIT license.
+The extension's own code is **MIT** (see [LICENSE](LICENSE)). Two parts are
+licensed under **EPL-2.0** instead, and keep that license:
+
+- the bundled layout engine,
+  [@knowvah/dot-engine](https://github.com/knowvah/dot-engine)
+- `syntaxes/dot.tmLanguage.json` (the `source.dot` TextMate grammar), which comes
+  from the same project
+
+`THIRD_PARTY_NOTICES.txt`, inside the extension, has the full license of every
+bundled package. The build writes it from what was actually bundled, and fails if
+a package has no license file or an unexpected license.

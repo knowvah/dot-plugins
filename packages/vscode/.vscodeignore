@@ -1,8 +1,11 @@
 # Source & tooling — the extension ships only the bundled dist/ output.
 src/**
+build/**
+test/**
+bench/**
 node_modules/**
 .vscode/**
-tsconfig.json
+tsconfig*.json
 esbuild.config.mjs
 **/*.test.ts
 **/*.map
