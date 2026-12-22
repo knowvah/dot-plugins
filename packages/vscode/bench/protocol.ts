@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import type { Run } from '../../explorer/bench/report.js';
+import type { Interaction, Run } from '../../explorer/bench/report.js';
 
 /** What `run.mts` asks the script inside VS Code to do. */
 export interface Graph {
@@ -16,6 +16,7 @@ export interface Job extends Graph {
 
 export interface Outcome {
   run: Omit<Run, 'load'>;
+  interaction: Interaction;
   /** From the page being ready until it has the whole file: encoding and sending. */
   sendMs: number;
   sentBytes: number;

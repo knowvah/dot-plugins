@@ -2,7 +2,8 @@
 /** The parts of a benchmark run that are the same in a local and a remote VS Code. */
 import * as vscode from 'vscode';
 import { describeDisplay, followPath } from '../../explorer/bench/drive.js';
-import { PATH_MS, STEPS } from '../../explorer/bench/path.js';
+import { searchAndPick } from '../../explorer/bench/interact.js';
+import { CLICKS, PATH_MS, SEARCHES, STEPS } from '../../explorer/bench/path.js';
 import { frameStats } from '../../explorer/bench/report.js';
 import type { FromWebview } from '../src/explorer-protocol.js';
 import type { DotExtensionApi } from '../src/extension.js';
@@ -64,8 +65,11 @@ export async function drive() {
   try {
     const display = await page.call(describeDisplay, undefined);
     if (/swiftshader|llvmpipe|software/i.test(display.gpu)) throw new Error(`VS Code is not using the GPU: ${display.gpu}`);
-    const times = await page.call(followPath, { steps: STEPS, durationMs: PATH_MS, focus: { x: 0.5, y: 0.5 } });
-    return { display, frames: frameStats(times) };
+    const path = { steps: STEPS, durationMs: PATH_MS, focus: { x: 0.5, y: 0.5 } };
+    const frames = frameStats(await page.call(followPath, path));
+    const answers = await page.call(searchAndPick, { texts: SEARCHES, clicks: CLICKS });
+    const highlighted = frameStats(await page.call(followPath, path));
+    return { display, frames, interaction: { ...answers, ...highlighted } };
   } finally {
     page.close();
   }

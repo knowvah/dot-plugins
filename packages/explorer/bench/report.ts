@@ -85,3 +85,39 @@ export function lastRecorded(markdown: string, graph: RealGraph): Best | undefin
   const [firstViewMs, fps, slowestMs, memoryMB, load] = row.split('|').slice(2, -1).map(Number);
   return { firstViewMs: firstViewMs!, fps: fps!, slowestMs: slowestMs!, memoryMB: memoryMB!, load: load! };
 }
+
+/** Searching and selecting. `fps` and `slowestMs` are for the usual path with every node highlighted. */
+export interface Interaction extends Pick<Run, 'fps' | 'slowestMs'> {
+  searchMs: number;
+  pickMs: number;
+}
+
+/** From docs/dot-explorer/roadmap.md, for both graphs. */
+export const MAX_ANSWER_MS = 100;
+
+export function bestInteraction(all: readonly Interaction[]): Interaction {
+  const values = (key: keyof Interaction) => all.map((each) => each[key]);
+  return {
+    searchMs: Math.min(...values('searchMs')),
+    pickMs: Math.min(...values('pickMs')),
+    fps: Math.max(...values('fps')),
+    slowestMs: Math.min(...values('slowestMs')),
+  };
+}
+
+export function findInteractionProblems(graph: RealGraph, { searchMs, pickMs, fps }: Interaction): string[] {
+  const slow = Object.entries({ search: searchMs, click: pickMs })
+    .filter(([, ms]) => ms > MAX_ANSWER_MS)
+    .map(([name, ms]) => `${graph}: a ${name} took ${ms.toFixed(0)} ms, over the target of ${MAX_ANSWER_MS} ms`);
+  const target = TARGETS[graph].fps;
+  if (fps >= target) return slow;
+  return [...slow, `${graph}: ${fps.toFixed(1)} fps with every node highlighted misses the target of ${target}`];
+}
+
+export const INTERACTION_HEAD = [
+  '| Graph | Slowest search (ms) | Slowest click (ms) | Average fps, all highlighted | Slowest 1% of frames (ms) |',
+  '|---|---:|---:|---:|---:|',
+].join('\n');
+
+export const formatInteraction = (graph: RealGraph, { searchMs, pickMs, fps, slowestMs }: Interaction): string =>
+  `| ${graph} | ${[searchMs.toFixed(0), pickMs.toFixed(0), fps.toFixed(1), slowestMs.toFixed(1)].join(' | ')} |`;

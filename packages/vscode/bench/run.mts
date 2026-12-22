@@ -5,7 +5,10 @@ import { cpus, loadavg } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { waitForLowLoad } from '../../explorer/bench/load.ts';
-import { bestOf, findProblems, formatRow, lastRecorded, type Run, TABLE_HEAD } from '../../explorer/bench/report.ts';
+import {
+  bestInteraction, bestOf, findInteractionProblems, findProblems, formatInteraction, formatRow, INTERACTION_HEAD,
+  lastRecorded, type Run, TABLE_HEAD,
+} from '../../explorer/bench/report.ts';
 import { GRAPHS_DIR_VARIABLE, REAL_GRAPHS, type RealGraph, realGraphPath } from '../../explorer/test/helpers/graphs.ts';
 import { buildScripts, launch, ROOT } from '../test/vscode/launch.mts';
 import type { Job, Outcome } from './protocol.ts';
@@ -56,22 +59,26 @@ async function main(): Promise<void> {
   if (!process.env[GRAPHS_DIR_VARIABLE]) throw new Error(`Set ${GRAPHS_DIR_VARIABLE} to the folder that holds 4elt.gv and world.gv`);
   await buildScripts({ measure: 'bench/measure.ts' }, OUTPUT);
   const recorded = readFileSync(RESULTS, 'utf8');
-  const [rows, costs, problems]: string[][] = [[], [], []];
+  const [rows, interactions, costs, problems]: string[][] = [[], [], [], []];
   let setup = '';
   for (const { name, nodes, edges } of REAL_GRAPHS) {
     const measured: Measured[] = [];
     while (measured.length < RUNS) {
       measured.push(await measureOnce({ file: realGraphPath(name)!, nodes, edges }, measured.length === 0));
       console.log(formatRow(name, measured.at(-1)!.run));
+      console.log(formatInteraction(name, measured.at(-1)!.interaction));
     }
     const best = bestOf(measured.map(({ run }) => run));
     rows!.push(formatRow(name, best));
+    const interaction = bestInteraction(measured.map((each) => each.interaction));
+    interactions!.push(formatInteraction(name, interaction));
+    problems!.push(...findInteractionProblems(name, interaction));
     costs!.push(costRow(name, measured));
     problems!.push(...findProblems(name, best, lastRecorded(recorded, name)));
     setup = describeSetup(measured[0]!);
   }
   const date = new Date().toISOString().slice(0, 10);
-  const entry = `## ${date}\n\n${setup}\n\n${TABLE_HEAD}\n${rows!.join('\n')}\n\n${COST_HEAD}\n${costs!.join('\n')}\n`;
+  const entry = `## ${date}\n\n${setup}\n\n${TABLE_HEAD}\n${rows!.join('\n')}\n\n${INTERACTION_HEAD}\n${interactions!.join('\n')}\n\n${COST_HEAD}\n${costs!.join('\n')}\n`;
   console.log(`\n${entry}`);
   if (options.trial) return console.log('This was a trial, so nothing was judged or saved.');
   if (problems!.length > 0) throw new Error(`Not saved:\n${problems!.join('\n')}`);

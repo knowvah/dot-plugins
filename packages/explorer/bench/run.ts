@@ -6,7 +6,10 @@ import { buildScript } from '../test-page/build-page.mjs';
 import { GRAPHS_DIR_VARIABLE, REAL_GRAPHS, type RealGraph, realGraphPath } from '../test/helpers/graphs.ts';
 import { waitForLowLoad } from './load.ts';
 import { measure, type Measured } from './measure.ts';
-import { bestOf, findProblems, formatRow, lastRecorded, TABLE_HEAD } from './report.ts';
+import {
+  bestInteraction, bestOf, findInteractionProblems, findProblems, formatInteraction, formatRow, INTERACTION_HEAD,
+  lastRecorded, TABLE_HEAD,
+} from './report.ts';
 
 const { values: options } = parseArgs({
   options: {
@@ -44,6 +47,7 @@ async function measureGraph(script: string, graph: RealGraph, file: string): Pro
     const load = options.trial ? loadavg()[0]! : await waitForLowLoad(patience);
     measured.push(await measure({ script, graph, file, load }));
     console.log(formatRow(graph, measured.at(-1)!.run));
+    console.log(formatInteraction(graph, measured.at(-1)!.interaction));
   }
   return measured;
 }
@@ -61,6 +65,7 @@ async function main(): Promise<void> {
   const recorded = readFileSync(RESULTS, 'utf8');
   console.log(TABLE_HEAD);
   const rows: string[] = [];
+  const interactionRows: string[] = [];
   const problems: string[] = [];
   let setup = '';
   for (const { name, file } of files) {
@@ -68,10 +73,13 @@ async function main(): Promise<void> {
     const best = bestOf(measured.map(({ run }) => run));
     rows.push(formatRow(name, best));
     problems.push(...findProblems(name, best, lastRecorded(recorded, name)));
+    const interaction = bestInteraction(measured.map((each) => each.interaction));
+    interactionRows.push(formatInteraction(name, interaction));
+    problems.push(...findInteractionProblems(name, interaction));
     setup = describeSetup(measured[0]!);
   }
   const date = new Date().toISOString().slice(0, 10);
-  const entry = `## ${date}\n\n${setup}\n\n${TABLE_HEAD}\n${rows.join('\n')}\n`;
+  const entry = `## ${date}\n\n${setup}\n\n${TABLE_HEAD}\n${rows.join('\n')}\n\n${INTERACTION_HEAD}\n${interactionRows.join('\n')}\n`;
   console.log(`\n${entry}`);
   if (options.trial) return console.log('This was a trial, so nothing was judged or saved.');
   if (problems.length > 0) throw new Error(`Not saved:\n${problems.join('\n')}`);
