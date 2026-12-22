@@ -34,7 +34,8 @@ async function connect(url: string) {
   const contexts: number[] = [];
   socket.onmessage = ({ data }) => {
     const message = JSON.parse(String(data)) as Message;
-    if (message.id !== undefined) waiting.get(message.id)?.(message);
+    const answer = message.id === undefined ? undefined : waiting.get(message.id);
+    if (typeof answer === 'function') answer(message);
     if (message.method === 'Runtime.executionContextCreated') contexts.push(message.params!.context!.id);
   };
   let nextId = 0;
