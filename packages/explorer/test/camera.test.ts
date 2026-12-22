@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitView, panBy, shiftClearOf, type Size, toScene, toScreen, type View, visibleBounds, zoomAt, zoomRange } from '../src/logic/camera.js';
+import { centreOn, fitView, panBy, shiftClearOf, type Size, toScene, toScreen, type View, visibleBounds, zoomAt, zoomRange } from '../src/logic/camera.js';
 import { seeded } from './helpers/generate.js';
 
 const SIZE: Size = { width: 1280, height: 800 };
@@ -103,4 +103,15 @@ it.each([
   ['under a panel that fills the width', { left: 8, bottom: 300 }, { x: 200, y: 100 }, 0],
 ])('moves a point clear of a panel: %s', (_, corner, point, expected) => {
   expect(shiftClearOf(corner, point, 40)).toBe(expected);
+});
+
+describe('bringing a node to the middle', () => {
+  const RANGE = { min: 1, max: 5_000 };
+  it.each([
+    ['zooms in until labels have room', 100, 400, 1_200],
+    ['stays as close as it was', 5_000, 400, 5_000],
+    ['does not go beyond the limit', 100, 1_000_000, 5_000],
+  ])('%s', (_, scale, nodes, expected) => {
+    expect(centreOn({ cx: 0, cy: 0, scale }, { x: 0.2, y: -0.1 }, nodes, RANGE)).toEqual({ cx: 0.2, cy: -0.1, scale: expected });
+  });
 });

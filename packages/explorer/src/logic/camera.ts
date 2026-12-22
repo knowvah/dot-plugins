@@ -113,3 +113,12 @@ export function shiftClearOf({ left, bottom }: Corner, { x, y }: Point, margin: 
   const isCovered = x > left - margin && y < bottom + margin;
   return isCovered && left > 2 * margin ? left - margin - x : 0;
 }
+
+/** Pixels between neighbours, if nodes were spread evenly, that leave room to read labels. */
+const READABLE_SPACING = 60;
+
+/** Moves a point to the middle, and zooms in if its neighbours would be too close to read. Never zooms out. */
+export function centreOn(view: View, { x, y }: Point, nodeCount: number, range: ZoomRange): View {
+  const readable = Math.min(READABLE_SPACING * Math.sqrt(nodeCount), range.max);
+  return { cx: x, cy: y, scale: Math.max(view.scale, readable) };
+}

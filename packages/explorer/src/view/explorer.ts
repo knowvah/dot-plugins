@@ -3,8 +3,9 @@ import { openIndex } from '../data/spatial.js';
 import type { CreateRenderer } from '../render/renderer.js';
 import { fillParent } from '../render/style.js';
 import type { Explorer, OpenResult } from '../types.js';
-import { showGraph } from './graph-view.js';
+import { type GraphView, showGraph } from './graph-view.js';
 import { createMessages, errorText, needsLayoutText } from './messages.js';
+import { createSearch } from './search.js';
 
 export interface ViewerParts {
   client: DataClient;
@@ -25,7 +26,7 @@ function createElements(container: HTMLElement) {
   stage.style.touchAction = 'none';
   stage.tabIndex = 0;
   stage.setAttribute('role', 'application');
-  stage.setAttribute('aria-label', 'Graph. Arrow keys move, plus and minus zoom, zero shows everything.');
+  stage.setAttribute('aria-label', 'Graph. Arrow keys move, plus and minus zoom, zero shows everything, slash searches.');
   root.append(stage);
   container.append(root);
   return { root, stage };
@@ -35,13 +36,15 @@ function createElements(container: HTMLElement) {
 export function createViewer(container: HTMLElement, { client, createRenderer, onError }: ViewerParts): Explorer {
   const { root, stage } = createElements(container);
   const messages = createMessages(root);
-  let graph: ReturnType<typeof showGraph> | undefined;
+  const search = createSearch({ root, stage, client });
+  let graph: GraphView | undefined;
   /** The open in progress. Compared after every wait, because another call may have replaced it. */
   let opening: symbol | undefined;
   let disposed = false;
 
   const closeGraph = () => {
     client.close();
+    search.detach();
     graph?.destroy();
     graph = undefined;
   };
@@ -71,6 +74,7 @@ export function createViewer(container: HTMLElement, { client, createRenderer, o
     }
     if (opening !== id) return CANCELLED;
     messages.clear();
+    search.attach(graph);
     return { status: 'ready', nodes: scene.nodeCount, edges: scene.edgeCount };
   };
   const finish = (id: symbol, result: LoadResult): OpenResult | Promise<OpenResult> => {
@@ -111,6 +115,7 @@ export function createViewer(container: HTMLElement, { client, createRenderer, o
       stopOpening();
       closeGraph();
       messages.destroy();
+      search.destroy();
       root.remove();
     },
   };
