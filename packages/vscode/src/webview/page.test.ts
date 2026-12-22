@@ -111,13 +111,26 @@ describe('startPage', () => {
       expect(document.activeElement).toBe(graph());
     });
 
-    it('stays where the user put it in the page', async () => {
+    it('stays where the user put it in the graph', async () => {
+      setFocus(true);
+      const search = document.createElement('input');
+      document.getElementById('stage')!.append(search);
+      search.focus();
+      await openFile();
+      dispatchEvent(new Event('focus'));
+      expect(document.activeElement).toBe(search);
+    });
+
+    it('goes from Reload to the graph, because Reload is hidden', async () => {
       setFocus(true);
       bar.hidden = false;
       reload.focus();
-      await openFile();
-      dispatchEvent(new Event('focus'));
-      expect(document.activeElement).toBe(reload);
+      receive({ type: 'open', bytes: new ArrayBuffer(1) });
+      // As browsers do, jsdom takes the focus from a hidden element at the next frame.
+      await vi.waitUntil(() => document.activeElement === document.body);
+      opened[0].finish(READY);
+      await settle();
+      expect(document.activeElement).toBe(graph());
     });
   });
 
