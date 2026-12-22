@@ -3,7 +3,7 @@ src/**
 build/**
 node_modules/**
 .vscode/**
-tsconfig.json
+tsconfig*.json
 esbuild.config.mjs
 **/*.test.ts
 **/*.map

@@ -5,8 +5,21 @@ import { dirname, join, resolve } from 'node:path';
 
 const EPL = 'EPL-2.0';
 /** Any other license fails the build until someone has checked it. */
-const ALLOWED_LICENSES = ['MIT', EPL];
+const ALLOWED_LICENSES = ['MIT', 'ISC', EPL];
 const LICENSE_FILE = /^(licen[cs]e|copying)(\.(md|txt))?$/i;
+/**
+ * Packages whose npm download leaves out its license file, with a copy from the project's tag for that version.
+ * Another version fails the build, so that its license is checked again. When upgrading, copy the new file.
+ */
+const COPIED_LICENSES: Record<string, { version: string; file: string }> = {
+  '@loaders.gl/core': { version: '4.5.5', file: 'loaders.gl-4.5.5.txt' },
+  '@loaders.gl/images': { version: '4.5.5', file: 'loaders.gl-4.5.5.txt' },
+  '@loaders.gl/loader-utils': { version: '4.5.5', file: 'loaders.gl-4.5.5.txt' },
+  '@loaders.gl/worker-utils': { version: '4.5.5', file: 'loaders.gl-4.5.5.txt' },
+  '@math.gl/core': { version: '4.1.1', file: 'math.gl-4.1.1.txt' },
+  '@math.gl/types': { version: '4.1.1', file: 'math.gl-4.1.1.txt' },
+  '@math.gl/web-mercator': { version: '4.1.1', file: 'math.gl-4.1.1.txt' },
+};
 const SEPARATOR = '='.repeat(80);
 
 /** The part of esbuild's metafile used here. */
@@ -47,19 +60,26 @@ function sourceOf({ repository }: Manifest): string | undefined {
   return url?.replace(/^git\+/, '').replace(/\.git$/, '');
 }
 
+function findLicense(folder: string, { name, version }: { name: string; version: string }): string | undefined {
+  const own = readdirSync(folder).find((entry) => LICENSE_FILE.test(entry));
+  if (own) return join(folder, own);
+  const copied = COPIED_LICENSES[name];
+  return copied?.version === version ? join(import.meta.dirname, 'licenses', copied.file) : undefined;
+}
+
 function describePackage(folder: string, manifest: Manifest & { name: string }): BundledPackage {
   const { name, version, license } = manifest;
   const id = `${name} ${version}`;
   if (!license || !ALLOWED_LICENSES.includes(license)) {
     throw new Error(`${id} is bundled under an unexpected license: ${license ?? 'none'}`);
   }
-  const file = readdirSync(folder).find((entry) => LICENSE_FILE.test(entry));
+  const file = findLicense(folder, { name, version });
   if (!file) throw new Error(`${id} is bundled but has no license file`);
   const source = sourceOf(manifest);
   if (license === EPL && !source) {
     throw new Error(`${id} is ${EPL}, so its package.json must name a repository`);
   }
-  return { name, version, license, source, text: readFileSync(join(folder, file), 'utf8').trim() };
+  return { name, version, license, source, text: readFileSync(file, 'utf8').trim() };
 }
 
 /** Every package with code in a bundle, except the one at `root`. Throws if a license needs attention. */

@@ -69,6 +69,30 @@ describe('bundledPackages', () => {
     );
   });
 
+  it('uses the copied license for a package that leaves it out', () => {
+    addPackage('node_modules/@math.gl/core', { name: '@math.gl/core', version: '4.1.1', license: 'MIT' });
+    const [mathGl] = bundledPackages(metafile({ 'node_modules/@math.gl/core/dist/a.js': 5 }), root);
+    expect(mathGl.text).toMatch(/^MIT License\n\nCopyright \(c\) 2017 Uber/);
+    expect(mathGl.text).toContain('gl-matrix');
+  });
+
+  it('refuses another version of that package until its license is checked', () => {
+    addPackage('node_modules/@math.gl/core', { name: '@math.gl/core', version: '4.1.2', license: 'MIT' });
+    expect(() => bundledPackages(metafile({ 'node_modules/@math.gl/core/dist/a.js': 5 }), root)).toThrow(
+      '@math.gl/core 4.1.2 is bundled but has no license file',
+    );
+  });
+
+  it('prefers the license in the package over the copied one', () => {
+    addPackage('node_modules/@math.gl/core', { name: '@math.gl/core', version: '4.1.1', license: 'MIT' }, 'its own');
+    expect(bundledPackages(metafile({ 'node_modules/@math.gl/core/dist/a.js': 5 }), root)[0].text).toBe('its own');
+  });
+
+  it('accepts ISC', () => {
+    addPackage('node_modules/flatbush', { name: 'flatbush', version: '4.10.0', license: 'ISC' }, 'isc text');
+    expect(bundledPackages(metafile({ 'node_modules/flatbush/index.js': 5 }), root)[0].license).toBe('ISC');
+  });
+
   it.each([['GPL-3.0'], [undefined]])('refuses the license %s', (license) => {
     addPackage('node_modules/odd', { name: 'odd', version: '1.0.0', license }, 'text');
     expect(() => bundledPackages(metafile({ 'node_modules/odd/dist/a.js': 5 }), root)).toThrow(

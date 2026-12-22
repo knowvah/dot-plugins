@@ -281,6 +281,9 @@ importers:
       '@knowvah/dot-engine':
         specifier: ^2.14.3
         version: 2.14.3
+      '@knowvah/dot-explorer':
+        specifier: workspace:*
+        version: link:../explorer
       '@knowvah/dot-markdown-it':
         specifier: workspace:*
         version: link:../markdown-it
@@ -296,6 +299,9 @@ importers:
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
+      jsdom:
+        specifier: ^31.3.0
+        version: 31.3.0
       markdown-it:
         specifier: ^15.1.0
         version: 15.1.0
