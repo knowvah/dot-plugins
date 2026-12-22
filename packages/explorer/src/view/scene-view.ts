@@ -1,8 +1,7 @@
-import type { SceneData } from '../data/extract.js';
-import type { SpatialIndex } from '../data/spatial.js';
 import { arrowsFor } from '../logic/arrows.js';
 import { fitView, panBy, type Size, zoomAt, zoomRange } from '../logic/camera.js';
 import { createLabelPlacer } from '../logic/labels.js';
+import { type Item, pick, type PickSource } from '../logic/pick.js';
 import { createTextMeasurer } from '../render/label-canvas.js';
 import type { Renderer } from '../render/renderer.js';
 import { attachInput } from './input.js';
@@ -32,9 +31,18 @@ function createFrame(draw: () => void) {
   };
 }
 
+export interface SceneParts {
+  stage: HTMLElement;
+  renderer: Renderer;
+  source: PickSource;
+  /** The user clicked an item, or empty space. */
+  onPick(item: Item | undefined): void;
+}
+
 /** Shows one graph and lets the user look around it. */
-export function showScene(stage: HTMLElement, renderer: Renderer, scene: SceneData, index: SpatialIndex): SceneView {
-  const placeLabels = createLabelPlacer({ scene, index, measure: createTextMeasurer() });
+export function showScene({ stage, renderer, source, onPick }: SceneParts): SceneView {
+  const { scene } = source;
+  const placeLabels = createLabelPlacer({ scene, index: source.nodes, measure: createTextMeasurer() });
   let size = sizeOf(stage);
   let fitted = fitView(scene.positions, size);
   let view = fitted;
@@ -59,6 +67,7 @@ export function showScene(stage: HTMLElement, renderer: Renderer, scene: SceneDa
     const detach = attachInput(stage, {
       pan: (dx, dy) => moveTo(panBy(view, dx, dy)),
       zoom: (cursor, factor) => moveTo(zoomAt(view, size, { cursor, factor, range: zoomRange(fitted) })),
+      click: (point) => onPick(pick(source, view, size, point)),
       fit: () => moveTo(fitted),
     });
     const observer = new ResizeObserver(onResize);

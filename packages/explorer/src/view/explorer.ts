@@ -56,14 +56,15 @@ export function createViewer(container: HTMLElement, { client, createRenderer, o
     messages.show(errorText(error));
     return { status: 'error', ...error };
   };
-  const draw = async (id: symbol, { scene, index }: LoadResult & { type: 'ready' }): Promise<OpenResult> => {
+  const draw = async (id: symbol, { scene, index, edgeIndex }: LoadResult & { type: 'ready' }): Promise<OpenResult> => {
     messages.progress('drawing');
     const renderer = createRenderer((error) => {
       messages.show(error.message);
       onError(error);
     });
     try {
-      sceneView = showScene(stage, renderer, scene, openIndex(index));
+      const source = { scene, nodes: openIndex(index), edges: openIndex(edgeIndex) };
+      sceneView = showScene({ stage, renderer, source, onPick: () => {} });
       await sceneView.ready;
     } catch (error) {
       return opening === id ? fail({ message: (error as Error).message }) : CANCELLED;
