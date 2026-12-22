@@ -1,12 +1,10 @@
 import type { DataClient, LoadResult } from '../data/client.js';
 import { openIndex } from '../data/spatial.js';
-import { NO_MARKS } from '../logic/marks.js';
-import type { Item } from '../logic/pick.js';
 import type { CreateRenderer } from '../render/renderer.js';
 import { fillParent } from '../render/style.js';
 import type { Explorer, OpenResult } from '../types.js';
+import { showGraph } from './graph-view.js';
 import { createMessages, errorText, needsLayoutText } from './messages.js';
-import { type SceneView, showScene } from './scene-view.js';
 
 export interface ViewerParts {
   client: DataClient;
@@ -37,24 +35,24 @@ function createElements(container: HTMLElement) {
 export function createViewer(container: HTMLElement, { client, createRenderer, onError }: ViewerParts): Explorer {
   const { root, stage } = createElements(container);
   const messages = createMessages(root);
-  let sceneView: SceneView | undefined;
+  let graph: ReturnType<typeof showGraph> | undefined;
   /** The open in progress. Compared after every wait, because another call may have replaced it. */
   let opening: symbol | undefined;
   let disposed = false;
 
-  const closeScene = () => {
+  const closeGraph = () => {
     client.close();
-    sceneView?.destroy();
-    sceneView = undefined;
+    graph?.destroy();
+    graph = undefined;
   };
   const stopOpening = () => {
     if (!opening) return;
     opening = undefined;
-    closeScene();
+    closeGraph();
     messages.clear();
   };
   const fail = (error: { message: string; line?: number; column?: number }): OpenResult => {
-    closeScene();
+    closeGraph();
     messages.show(errorText(error));
     return { status: 'error', ...error };
   };
@@ -65,10 +63,9 @@ export function createViewer(container: HTMLElement, { client, createRenderer, o
       onError(error);
     });
     try {
-      const onPick = (selected: Item | undefined) => sceneView?.setMarks({ ...NO_MARKS, selected });
       const source = { scene, nodes: openIndex(index), edges: openIndex(edgeIndex) };
-      sceneView = showScene({ stage, renderer, source, onPick });
-      await sceneView.ready;
+      graph = showGraph({ root, stage, renderer, source, client });
+      await graph.ready;
     } catch (error) {
       return opening === id ? fail({ message: (error as Error).message }) : CANCELLED;
     }
@@ -98,7 +95,7 @@ export function createViewer(container: HTMLElement, { client, createRenderer, o
     async open(source) {
       if (disposed) return CANCELLED;
       stopOpening();
-      closeScene();
+      closeGraph();
       const id = Symbol('open');
       opening = id;
       messages.progress('starting');
@@ -112,7 +109,7 @@ export function createViewer(container: HTMLElement, { client, createRenderer, o
     dispose() {
       disposed = true;
       stopOpening();
-      closeScene();
+      closeGraph();
       messages.destroy();
       root.remove();
     },

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDataClient } from '../src/data/client.js';
-import type { FinalReply } from '../src/data/protocol.js';
+import type { Details, FinalReply } from '../src/data/protocol.js';
 import { buildEdgeIndex, buildIndex } from '../src/data/spatial.js';
 import { createExplorer } from '../src/index.js';
 import { createViewer } from '../src/view/explorer.js';
@@ -56,6 +56,7 @@ function setUp(mount?: () => Promise<void>) {
   return { workers: workers.all, renderers: renderers.all, onError, explorer, open };
 }
 
+const message = () => container.querySelector('[role="status"]')!.textContent;
 const surface = () => container.querySelector<HTMLElement>('[tabindex="0"]')!;
 const zoomIn = () => surface().dispatchEvent(new KeyboardEvent('keydown', { key: '+', cancelable: true }));
 
@@ -68,7 +69,7 @@ describe('opening', () => {
     expect(container.textContent).toMatch(/^Parsing… \d+\.\d s$/);
     workers[0]!.reply(readyReply(PAIR));
     expect(await result).toEqual({ status: 'ready', nodes: 2, edges: 1 });
-    expect(container.textContent).toBe('');
+    expect(message()).toBe('');
     nextFrame();
     expect(renderers[0]!.scene!.nodeCount).toBe(2);
     expect(renderers[0]!.views[0]).toEqual({ cx: 0, cy: 0, scale: 900 });
@@ -201,16 +202,104 @@ function clickAt(clientX: number, clientY: number): void {
 
 describe('selecting', () => {
   // Fitted, a is at 50, 400 and b at 950, 400.
+  const [ON_A, ON_B, ON_EDGE, ON_NOTHING] = [[50, 400], [950, 402], [500, 401], [500, 100]] as const;
+  const panel = () => container.querySelector<HTMLElement>('section')!;
+
+  async function openPair(source = PAIR) {
+    const all = setUp();
+    await all.open(readyReply(source));
+    const worker = all.workers[0]!;
+    /** What the page asked its worker, oldest first. */
+    const asked = () => worker.received.slice(1).map(({ message }) => message as { id: number; query: unknown });
+    const answer = async (question: number, details: Details) => {
+      await vi.waitFor(() => expect(asked().length).toBeGreaterThan(question));
+      worker.reply({ type: 'answer', id: asked()[question]!.id, answer: details });
+      await new Promise((resolve) => setTimeout(resolve));
+    };
+    return { ...all, asked, answer, selected: () => all.renderers[0]!.marks.selected };
+  }
+
   it('selects a node, an edge or nothing with a click', async () => {
-    const { open, renderers } = setUp();
-    await open(readyReply(PAIR));
-    const selected = () => renderers[0]!.marks.selected;
-    clickAt(950, 402);
+    const { selected, asked, answer } = await openPair();
+    expect(panel().hidden).toBe(true);
+    clickAt(...ON_B);
     expect(selected()).toEqual({ kind: 'node', index: 1 });
-    clickAt(500, 401);
+    await answer(0, { names: ['b'], attributes: [{ key: 'pos', value: '10,0', html: false }] });
+    expect(panel().hidden).toBe(false);
+    expect([...panel().querySelectorAll('h2, dt, dd')].map((part) => part.textContent)).toEqual(['b', 'pos', '10,0']);
+
+    clickAt(...ON_EDGE);
     expect(selected()).toEqual({ kind: 'edge', index: 0 });
-    clickAt(500, 100);
+    await answer(1, { names: ['a', ''], attributes: [] });
+    expect(panel().textContent).toBe('a → ""×No attributes');
+    expect(asked().map(({ query }) => query)).toEqual([
+      { type: 'details', kind: 'node', index: 1, nodes: [1] }, { type: 'details', kind: 'edge', index: 0, nodes: [0, 1] },
+    ]);
+
+    clickAt(...ON_NOTHING);
     expect(selected()).toBeUndefined();
+    expect(panel().hidden).toBe(true);
+  });
+
+  it('joins the ends of an undirected edge without an arrow', async () => {
+    const { answer } = await openPair(PAIR.replace('digraph', 'graph').replace('->', '--'));
+    clickAt(...ON_EDGE);
+    await answer(0, { names: ['a', 'b'], attributes: [] });
+    expect(panel().querySelector('h2')!.textContent).toBe('a — b');
+  });
+
+  it('shows HTML, scripts and links from the file as text', async () => {
+    const { answer } = await openPair();
+    clickAt(...ON_A);
+    const attributes = [
+      { key: '<img src=x>', value: '<script>alert(1)</script>', html: false },
+      { key: 'label', value: MARKUP, html: true },
+      { key: 'URL', value: 'https://example.com', html: false },
+    ];
+    await answer(0, { names: [MARKUP], attributes });
+    expect(panel().querySelectorAll('b, img, script, a')).toHaveLength(0);
+    expect([...panel().querySelectorAll('h2, dt, dd')].map((part) => part.textContent)).toEqual([
+      MARKUP, '<img src=x>', '<script>alert(1)</script>', 'label (HTML)', MARKUP, 'URL', 'https://example.com',
+    ]);
+  });
+
+  it('ignores details that arrive after the selection changed', async () => {
+    const { answer } = await openPair();
+    clickAt(...ON_A);
+    clickAt(...ON_NOTHING);
+    await answer(0, { names: ['a'], attributes: [] });
+    expect(panel().hidden).toBe(true);
+    clickAt(...ON_A);
+    clickAt(...ON_B);
+    await answer(2, { names: ['b'], attributes: [] });
+    await answer(1, { names: ['a'], attributes: [] });
+    expect(panel().querySelector('h2')!.textContent).toBe('b');
+  });
+
+  it.each([
+    ['its button', () => panel().querySelector('button')!.click()],
+    ['Escape', () => panel().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))],
+  ])('closes the details with %s, and returns to the graph', async (_, close) => {
+    document.body.append(container);
+    const { answer, selected } = await openPair();
+    clickAt(...ON_A);
+    await answer(0, { names: ['a'], attributes: [] });
+    panel().focus();
+    panel().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    expect(panel().hidden).toBe(false);
+    close();
+    expect([panel().hidden, selected()]).toEqual([true, undefined]);
+    expect(document.activeElement).toBe(surface());
+    container.remove();
+  });
+
+  it('clears the selection when a file is opened again', async () => {
+    const { answer, open, renderers } = await openPair();
+    clickAt(...ON_A);
+    await answer(0, { names: ['a'], attributes: [] });
+    await open(readyReply(PAIR));
+    expect(container.querySelectorAll('section')).toHaveLength(1);
+    expect([panel().hidden, renderers[1]!.marks.selected]).toEqual([true, undefined]);
   });
 });
 
@@ -263,7 +352,7 @@ it('reports a rendering failure after opening, and says so on screen', async () 
   const failure = new Error('The context could not be rebuilt');
   renderers[0]!.fail(failure);
   expect(onError.mock.calls).toEqual([[failure]]);
-  expect(container.textContent).toBe('The context could not be rebuilt');
+  expect(message()).toBe('The context could not be rebuilt');
 });
 
 it('asks the host for a data worker', async () => {
