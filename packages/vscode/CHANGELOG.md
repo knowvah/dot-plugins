@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.0
+
+- **Explorer for large graphs.** `DOT: Open in Explorer` pans and zooms smoothly
+  through graphs with tens of thousands of nodes. The file needs stored positions,
+  as Graphviz writes with `-Tdot`. The extension offers it for files of 500 KB or
+  more and when a preview runs out of time, once per file per session.
+- **README fix.** Diagrams stay black on white unless `dot.preview.useCurrentColor`
+  is on. The README said they always follow the theme.
+
 ## 1.3.1
 
 - **Third-party notices.** The extension now includes `THIRD_PARTY_NOTICES.txt`,

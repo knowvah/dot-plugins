@@ -16,7 +16,7 @@ each generator gets a thin adapter package, and app frameworks get a component.
 | [`@knowvah/docusaurus-plugin-dot`](packages/docusaurus) | Docusaurus (MDX/remark) | ✅ build-time SSR + client mode |
 | [`@knowvah/dot-markdown-it`](packages/markdown-it) | any markdown-it host | ✅ build + client |
 | [`@knowvah/dot-react`](packages/react) | React apps (`<DotDiagram>`) | ✅ client component |
-| [`dot-vscode`](packages/vscode) | VS Code editor | ✅ `.dot`/`.gv` syntax + live preview |
+| [`dot-vscode`](packages/vscode) | VS Code editor | ✅ `.dot`/`.gv` syntax + live preview + explorer for large graphs |
 | [`@knowvah/dot-explorer`](packages/explorer) | browser viewer for large graphs with stored positions | 🚧 viewer published, more to come |
 
 **Angular · Svelte · Solid · plain HTML:** use the framework-neutral

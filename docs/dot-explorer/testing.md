@@ -71,9 +71,14 @@ memory. Results are committed with each milestone.
 
 ## VS Code
 
-From M3, tests run in a real VS Code and cover the commands, when the offer
-appears, the panel's policy, and closing the panel during a parse. A remote session
-is checked by hand at M3 and before each release that changes the panel.
+`packages/vscode/test/vscode` runs in a real VS Code, in CI, on the oldest supported
+version and the latest. It covers the command, both offers, reloading, closing the
+panel during a parse, and files that are too large. Any content policy violation
+fails the run. Extensions cannot click inside a webview, so the tests use Chromium's
+debugging port.
+
+Before each release that changes the panel, run `bench` and `bench:remote` by hand;
+see the [extension's README](../../packages/vscode/README.md#measuring-speed).
 
 ## Comparing the fisheye with C
 
