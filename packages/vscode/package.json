@@ -165,6 +165,7 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.webview.json && tsc --noEmit -p tsconfig.test.json",
     "test": "vitest run",
     "test:vscode": "node test/vscode/run.mts",
+    "bench": "node bench/run.mts",
     "package": "vsce package --no-dependencies"
   },
   "devDependencies": {

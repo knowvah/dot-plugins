@@ -3,6 +3,7 @@ import { REAL_GRAPHS, type RealGraph } from '../test/helpers/graphs.ts';
 import { openTestPage } from '../test/helpers/page.ts';
 import { countLabelPixels, describeDisplay, type Drive, followPath, watchFirstView } from './drive.ts';
 import { watchMemory } from './memory.ts';
+import { PATH_MS, STEPS } from './path.ts';
 import { frameStats, type Run } from './report.ts';
 
 const OPEN_TIMEOUT_MS = 60_000;
@@ -13,16 +14,6 @@ const CHROME_ARGS = [
   '--window-size=1280,930',
   '--window-position=40,40',
 ];
-/** Moves all the time, because the viewer draws only when something changes. */
-const STEPS: Drive['steps'] = [
-  { end: 0.1, pan: 300, zoom: 1 },
-  { end: 0.2, pan: 0, zoom: 1 },
-  { end: 0.5, pan: 0, zoom: 50 },
-  { end: 0.8, pan: 2_560, zoom: 50 },
-  { end: 1, pan: 2_560, zoom: 1 },
-];
-const PATH_MS = 10_000;
-
 export interface Display {
   gpu: string;
   hz: number;

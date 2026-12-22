@@ -2,6 +2,7 @@
 src/**
 build/**
 test/**
+bench/**
 node_modules/**
 .vscode/**
 tsconfig*.json
