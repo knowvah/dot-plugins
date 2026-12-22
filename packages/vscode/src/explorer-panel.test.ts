@@ -123,14 +123,20 @@ describe('createExplorerPanels', () => {
     const panel = await openReady();
     const messages: FromWebview[] = [
       { type: 'result', result: { status: 'ready', nodes: 3, edges: 2 } },
+      { type: 'result', result: { status: 'needs-layout', nodes: 3, positioned: 1 } },
+      { type: 'result', result: { status: 'cancelled' } },
       { type: 'result', result: { status: 'error', line: 4, column: 7 } },
+      { type: 'result', result: { status: 'error' } },
       { type: 'failed', message: 'WebGL context lost' },
       { type: 'violation', directive: 'img-src', blocked: 'data' },
     ];
     messages.forEach((message) => panel.receive(message));
     expect(logged).toEqual([
       'info big.gv: ready, 3 nodes, 2 edges',
+      'info big.gv: needs a layout, 1 of 3 nodes have positions',
+      'info big.gv: cancelled',
       'error big.gv: error, line 4, column 7',
+      'error big.gv: error, see the panel',
       'error big.gv: WebGL context lost',
       'error big.gv: the content policy blocked data (img-src)',
     ]);
