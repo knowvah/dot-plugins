@@ -7,9 +7,10 @@ export type { Explorer, ExplorerOptions, OpenResult } from './types.js';
 
 /** Fills `container`, which needs a size of its own, with a viewer for one graph at a time. */
 export function createExplorer(container: HTMLElement, options: ExplorerOptions): Explorer {
+  const onError = (error: Error) => options.onError?.(error);
   return createViewer(container, {
-    client: createDataClient(() => options.createWorker('data')),
+    client: createDataClient(() => options.createWorker('data'), onError),
     createRenderer: createDeckRenderer,
-    onError: (error) => options.onError?.(error),
+    onError,
   });
 }

@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
-import { buildIndex, openIndex } from '../src/data/spatial.js';
+import { buildEdgeIndex, buildIndex, openIndex } from '../src/data/spatial.js';
 import { seeded } from './helpers/generate.js';
 import { growsLinearly } from './helpers/scaling.js';
+import { sceneOf } from './helpers/scenes.js';
 
 function randomPoints(count: number, seed: number): Float32Array {
   const random = seeded(seed);
@@ -38,6 +39,16 @@ it('finds a point on the edge of the box', () => {
 it('has no index, and finds nothing, without points', () => {
   expect(buildIndex(new Float32Array())).toBeNull();
   expect(openIndex(null).search(-1, -1, 1, 1)).toEqual([]);
+});
+
+it('finds the edges whose boxes touch an area, whichever way they point', () => {
+  const scene = sceneOf('digraph { a [pos="0,0"]; b [pos="10,10"]; c [pos="10,0"]; a -> b; b -> a; b -> c; c -> c }');
+  const index = openIndex(buildEdgeIndex(scene));
+  const near = (x: number, y: number) => index.search(x - 0.01, y - 0.01, x + 0.01, y + 0.01).sort();
+  expect(near(0, 0)).toEqual([0, 1]);
+  expect(near(0.5, 0.2)).toEqual([0, 1, 2]);
+  expect(near(0.5, -0.5)).toEqual([0, 1, 2, 3]);
+  expect(buildEdgeIndex(sceneOf('graph { a [pos="0,0"] }'))).toBeNull();
 });
 
 it('takes time in proportion to the number of points', () => {

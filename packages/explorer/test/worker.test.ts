@@ -1,0 +1,40 @@
+import { beforeEach, expect, it, vi } from 'vitest';
+import type { WorkerReply, WorkerRequest } from '../src/data/protocol.js';
+
+/** Stands in for the worker's own global. */
+const scope = {
+  onmessage: undefined as unknown as (event: { data: WorkerRequest }) => void,
+  postMessage: vi.fn<(reply: WorkerReply, transfer: ArrayBuffer[]) => void>(),
+};
+const send = (data: WorkerRequest) => scope.onmessage({ data });
+const open = (source: string) => send({ type: 'open', bytes: new TextEncoder().encode(source).buffer });
+
+beforeEach(async () => {
+  vi.resetModules();
+  scope.postMessage.mockClear();
+  vi.stubGlobal('self', scope);
+  await import('../src/data/worker.js');
+  return () => vi.unstubAllGlobals();
+});
+
+it('opens a file, gives its buffers away, then answers questions about it', () => {
+  open('graph { a [pos="0,0"]; b [pos="1,1"]; a -- b }');
+  const [parsing, preparing, [ready, transfer]] = scope.postMessage.mock.calls as [unknown, unknown, [WorkerReply, unknown[]]];
+  expect([parsing, preparing]).toEqual([
+    [{ type: 'progress', step: 'parsing' }, []], [{ type: 'progress', step: 'preparing' }, []],
+  ]);
+  if (ready.type !== 'ready') throw new Error(`Unexpected reply: ${ready.type}`);
+  const { positions, edges, labels } = ready.scene;
+  expect(transfer).toEqual([positions.buffer, edges.buffer, labels.offsets.buffer, ready.index, ready.edgeIndex]);
+
+  send({ type: 'ask', id: 7, query: { type: 'search', text: 'b' } });
+  expect(scope.postMessage).toHaveBeenLastCalledWith(
+    { type: 'answer', id: 7, answer: { nodes: Uint32Array.of(1), names: ['b'] } }, []);
+});
+
+it('gives nothing away with an error, or for the missing indexes of an empty graph', () => {
+  open('graph {');
+  expect(scope.postMessage.mock.lastCall).toEqual([expect.objectContaining({ type: 'error' }), []]);
+  open('graph {}');
+  expect(scope.postMessage.mock.lastCall![1]).toHaveLength(3);
+});

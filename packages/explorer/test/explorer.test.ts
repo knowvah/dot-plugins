@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDataClient } from '../src/data/client.js';
 import type { FinalReply } from '../src/data/protocol.js';
-import { buildIndex } from '../src/data/spatial.js';
+import { buildEdgeIndex, buildIndex } from '../src/data/spatial.js';
 import { createExplorer } from '../src/index.js';
 import { createViewer } from '../src/view/explorer.js';
 import { setSize, stubCanvas } from './helpers/fake-canvas.js';
@@ -35,7 +35,7 @@ afterEach(() => {
 
 function readyReply(source: string): FinalReply {
   const scene = sceneOf(source);
-  return { type: 'ready', scene, index: buildIndex(scene.positions) };
+  return { type: 'ready', scene, index: buildIndex(scene.positions), edgeIndex: buildEdgeIndex(scene) };
 }
 const PAIR = 'digraph { a [pos="0,0"]; b [pos="10,0"]; a -> b }';
 
@@ -44,7 +44,7 @@ function setUp(mount?: () => Promise<void>) {
   const renderers = fakeRenderers(mount);
   const onError = vi.fn();
   const explorer = createViewer(container, {
-    client: createDataClient(workers.create),
+    client: createDataClient(workers.create, onError),
     createRenderer: renderers.create,
     onError,
   });
@@ -106,17 +106,20 @@ describe('opening', () => {
   });
 
   it('reports a graph that cannot be drawn', async () => {
-    const { open, renderers, onError } = setUp(() => Promise.reject(new Error('No WebGL2')));
+    const { open, renderers, onError, workers } = setUp(() => Promise.reject(new Error('No WebGL2')));
     expect(await open(readyReply(PAIR))).toEqual({ status: 'error', message: 'No WebGL2' });
     expect(container.textContent).toBe('No WebGL2');
+    expect(workers[0]!.terminated).toBe(true);
     expect(renderers[0]!.destroy).toHaveBeenCalledTimes(1);
     expect(onError).not.toHaveBeenCalled();
   });
 
   it('replaces an earlier graph', async () => {
-    const { open, renderers } = setUp();
+    const { open, renderers, workers } = setUp();
     await open(readyReply(PAIR));
+    expect(workers[0]!.terminated).toBe(false);
     await open(readyReply('graph { z [pos="0,0"] }'));
+    expect(workers.map(({ terminated }) => terminated)).toEqual([true, false]);
     expect(renderers.map(({ destroy }) => destroy.mock.calls.length)).toEqual([1, 0]);
     nextFrame();
     expect(renderers[1]!.labels.map(({ text }) => text)).toEqual(['z']);
@@ -169,6 +172,7 @@ describe('stopping', () => {
     const element = surface();
     explorer.dispose();
     expect(renderers[0]!.destroy).toHaveBeenCalledTimes(1);
+    expect(workers[0]!.terminated).toBe(true);
     expect(container.childElementCount).toBe(0);
     expect(canvas.observers.size).toBe(0);
     const drawn = renderers[0]!.views.length;

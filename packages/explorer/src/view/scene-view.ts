@@ -1,5 +1,5 @@
 import type { SceneData } from '../data/extract.js';
-import type { NodeIndex } from '../data/spatial.js';
+import type { SpatialIndex } from '../data/spatial.js';
 import { arrowsFor } from '../logic/arrows.js';
 import { fitView, panBy, type Size, zoomAt, zoomRange } from '../logic/camera.js';
 import { createLabelPlacer } from '../logic/labels.js';
@@ -33,7 +33,7 @@ function createFrame(draw: () => void) {
 }
 
 /** Shows one graph and lets the user look around it. */
-export function showScene(stage: HTMLElement, renderer: Renderer, scene: SceneData, index: NodeIndex): SceneView {
+export function showScene(stage: HTMLElement, renderer: Renderer, scene: SceneData, index: SpatialIndex): SceneView {
   const placeLabels = createLabelPlacer({ scene, index, measure: createTextMeasurer() });
   let size = sizeOf(stage);
   let fitted = fitView(scene.positions, size);
