@@ -1,5 +1,5 @@
 import { arrowsFor } from '../logic/arrows.js';
-import { fitView, panBy, type Size, zoomAt, zoomRange } from '../logic/camera.js';
+import { fitView, panBy, type Point, type Size, zoomAt, zoomRange } from '../logic/camera.js';
 import { createLabelPlacer } from '../logic/labels.js';
 import { type Marks, NO_MARKS, rankNodes } from '../logic/marks.js';
 import { type Item, pick, type PickSource } from '../logic/pick.js';
@@ -11,6 +11,8 @@ export interface SceneView {
   /** Settles when the graph is first drawn, or cannot be. */
   readonly ready: Promise<void>;
   setMarks(marks: Marks): void;
+  /** Moves the graph by this many pixels. */
+  pan(dx: number, dy: number): void;
   destroy(): void;
 }
 
@@ -37,8 +39,8 @@ export interface SceneParts {
   stage: HTMLElement;
   renderer: Renderer;
   source: PickSource;
-  /** The user clicked an item, or empty space. */
-  onPick(item: Item | undefined): void;
+  /** The user clicked an item, or empty space, at this point of the stage. */
+  onPick(item: Item | undefined, point: Point): void;
 }
 
 /** Shows one graph and lets the user look around it. */
@@ -70,7 +72,7 @@ export function showScene({ stage, renderer, source, onPick }: SceneParts): Scen
     const detach = attachInput(stage, {
       pan: (dx, dy) => moveTo(panBy(view, dx, dy)),
       zoom: (cursor, factor) => moveTo(zoomAt(view, size, { cursor, factor, range: zoomRange(fitted) })),
-      click: (point) => onPick(pick(source, view, size, point)),
+      click: (point) => onPick(pick(source, view, size, point), point),
       fit: () => moveTo(fitted),
     });
     const observer = new ResizeObserver(onResize);
@@ -86,6 +88,7 @@ export function showScene({ stage, renderer, source, onPick }: SceneParts): Scen
     ready: renderer.mount(stage, scene, view).then(() => {
       if (!destroyed) start();
     }),
+    pan: (dx, dy) => moveTo(panBy(view, dx, dy)),
     setMarks(marks) {
       ranks = rankNodes(scene, marks);
       renderer.setMarks(marks);

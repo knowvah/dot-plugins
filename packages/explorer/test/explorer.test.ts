@@ -241,6 +241,21 @@ describe('selecting', () => {
     expect(panel().hidden).toBe(true);
   });
 
+  it('moves the graph if the details would cover what was clicked', async () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockReturnValue(700);
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(500);
+    const { answer, renderers } = await openPair();
+    clickAt(...ON_A);
+    await answer(0, { names: ['a'], attributes: [] });
+    nextFrame();
+    expect(renderers[0]!.views.at(-1)!.cx).toBe(0);
+    clickAt(...ON_B);
+    await answer(1, { names: ['b'], attributes: [] });
+    nextFrame();
+    // From 950 to 660, at 900 pixels per unit.
+    expect(renderers[0]!.views.at(-1)!.cx).toBeCloseTo(290 / 900, 10);
+  });
+
   it('joins the ends of an undirected edge without an arrow', async () => {
     const { answer } = await openPair(PAIR.replace('digraph', 'graph').replace('->', '--'));
     clickAt(...ON_EDGE);

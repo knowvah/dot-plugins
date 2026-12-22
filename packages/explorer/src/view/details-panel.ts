@@ -1,8 +1,11 @@
 import type { Details } from '../data/protocol.js';
+import type { Corner } from '../logic/camera.js';
 
 export interface DetailsPanel {
   show(title: string, attributes: Details['attributes']): void;
   hide(): void;
+  /** Where it is, while shown. */
+  corner(): Corner;
   destroy(): void;
 }
 
@@ -71,6 +74,7 @@ export function createDetailsPanel(parent: HTMLElement, onClose: () => void): De
       title.textContent = '';
       body.replaceChildren();
     },
+    corner: () => ({ left: panel.offsetLeft, bottom: panel.offsetTop + panel.offsetHeight }),
     destroy: () => panel.remove(),
   };
 }
