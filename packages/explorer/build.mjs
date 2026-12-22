@@ -11,10 +11,12 @@ const root = fileURLToPath(new URL('.', import.meta.url));
 rmSync(new URL('dist', import.meta.url), { recursive: true, force: true });
 await esbuild.build({
   absWorkingDir: root,
-  entryPoints: { index: 'src/index.ts', 'data/worker': 'src/data/worker.ts' },
+  entryPoints: { index: 'src/index.ts', element: 'src/element.ts', 'data/worker': 'src/data/worker.ts' },
   outdir: 'dist',
   bundle: true,
   packages: 'external',
+  // The element loads the viewer only when it is needed, so the viewer stays a file of its own.
+  external: ['./index.js'],
   format: 'esm',
   platform: 'browser',
   target: 'es2022',

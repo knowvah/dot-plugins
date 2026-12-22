@@ -13,7 +13,67 @@ npm i @knowvah/dot-explorer @knowvah/dot-engine
 `@knowvah/dot-engine` (`>=2.14.0`) is a peer dependency. What comes next is in
 the [roadmap](https://github.com/knowvah/dot-plugins/blob/main/docs/dot-explorer/roadmap.md).
 
-## Use it
+## In a web page
+
+Register the element once, in your site's browser script:
+
+```js
+import { defineDotExplorer } from '@knowvah/dot-explorer/element';
+
+defineDotExplorer();
+```
+
+Then use it anywhere:
+
+```html
+<dot-explorer src="/graphs/network.gv" style="height: 600px">
+  <a href="/graphs/network.gv">Download the graph</a>
+</dot-explorer>
+```
+
+- The nodes need positions. Add them once, before you publish:
+  `sfdp -Tdot in.gv > network.gv`.
+- It loads when it is about to scroll into view. The viewer and its worker are about
+  310 KB compressed, plus your file.
+- What you put inside shows until the graph is ready. If the graph cannot be shown, it
+  stays, below a short message.
+- The wheel and touch scroll the page until the reader clicks the graph.
+- It is 500 px high unless you set a height. Your page's styles do not reach inside it.
+- Removing it stops the download, ends the worker and frees the GPU memory. Changing
+  `src` opens the other file.
+
+| Event | `event.detail` |
+|---|---|
+| `ready` | `nodes` and `edges`: how many there are |
+| `error` | `reason`: `no-src`, `no-webgl`, `download`, `needs-layout` or `failed`. A syntax error also has `line` and `column` |
+
+Neither ever holds text from the file. They do not bubble, so listen on the element.
+
+### The element's worker
+
+webpack 5 and Vite's production build find the worker by themselves. In other cases,
+pass `createWorker`:
+
+- **Vite and VitePress**, because the dev server does not find it:
+
+  ```js
+  import DotWorker from '@knowvah/dot-explorer/worker?worker';
+
+  defineDotExplorer({ createWorker: () => new DotWorker() });
+  ```
+
+- **esbuild and others**: build `@knowvah/dot-explorer/worker` as a file of its own,
+  then give its address:
+
+  ```js
+  defineDotExplorer({
+    createWorker: () => new Worker('/assets/dot-worker.js', { type: 'module' }),
+  });
+  ```
+
+A content policy needs `worker-src 'self'`, and `connect-src` for the graph file.
+
+## Use it from code
 
 ```ts
 import { createExplorer } from '@knowvah/dot-explorer';

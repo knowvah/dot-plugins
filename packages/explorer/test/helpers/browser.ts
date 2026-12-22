@@ -15,7 +15,7 @@ export const REMOTE_BROWSER = process.env['EXPLORER_BROWSER_SERVER'];
 /** CI must never pass by skipping, so there a missing browser fails when it is launched. */
 export const missingBrowser = !process.env['CI'] && !REMOTE_BROWSER && !existsSync(chromium.executablePath());
 
-function launchBrowser(): Promise<Browser> {
+export function launchBrowser(): Promise<Browser> {
   if (!REMOTE_BROWSER) return chromium.launch({ args: LAUNCH_ARGS });
   const headers = { 'x-playwright-launch-options': JSON.stringify({ args: LAUNCH_ARGS }) };
   return chromium.connect(REMOTE_BROWSER, { headers });
