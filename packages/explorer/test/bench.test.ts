@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { waitForLowLoad } from '../bench/load.js';
 import { treeMemoryMB } from '../bench/memory.js';
-import { type Best, bestOf, findProblems, formatRow, frameStats, lastRecorded, type Run } from '../bench/report.js';
+import {
+  type Best, bestInteraction, bestOf, findInteractionProblems, findProblems, formatInteraction, formatRow, frameStats,
+  lastRecorded, type Run,
+} from '../bench/report.js';
 
 const MINUTE = 60_000;
 const HALF_HOUR = 30 * MINUTE;
@@ -95,4 +98,24 @@ it('reads back the newest recorded row for a graph', () => {
   const text = ['# Title', formatRow('world', best), formatRow('4elt', run()), formatRow('world', run())].join('\n');
   expect(lastRecorded(text, 'world')).toEqual(best);
   expect(lastRecorded('# Nothing yet\n', 'world')).toBeUndefined();
+});
+
+describe('searching and selecting', () => {
+  const GOOD = { searchMs: 40, pickMs: 30, fps: 60, slowestMs: 18 };
+
+  it('takes the best of each and formats it', () => {
+    const best = bestInteraction([{ ...GOOD, searchMs: 90 }, { ...GOOD, fps: 50, slowestMs: 30 }]);
+    expect(best).toEqual(GOOD);
+    expect(formatInteraction('world', best)).toBe('| world | 40 | 30 | 60.0 | 18.0 |');
+  });
+
+  it('names each missed target', () => {
+    expect(findInteractionProblems('4elt', GOOD)).toEqual([]);
+    expect(findInteractionProblems('4elt', { ...GOOD, searchMs: 101, pickMs: 250, fps: 41 })).toEqual([
+      '4elt: a search took 101 ms, over the target of 100 ms',
+      '4elt: a click took 250 ms, over the target of 100 ms',
+      '4elt: 41.0 fps with every node highlighted misses the target of 59.5',
+    ]);
+    expect(findInteractionProblems('world', { ...GOOD, fps: 41 })).toEqual([]);
+  });
 });

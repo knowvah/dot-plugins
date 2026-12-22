@@ -9,6 +9,10 @@ interface Target {
   url: string;
   webSocketDebuggerUrl: string;
 }
+interface Command {
+  method: string;
+  params: object;
+}
 interface Reply {
   id?: number;
   result?: { result?: { value?: unknown }; exceptionDetails?: { exception?: { description?: string }; text: string } };
@@ -19,13 +23,14 @@ async function targets(): Promise<Target[]> {
   return (await response.json()) as Target[];
 }
 
-function evaluate(target: Target, expression: string): Promise<unknown> {
+/** Sends one command, and returns what it evaluates to, if anything. */
+function send(target: Target, command: Command): Promise<unknown> {
   return new Promise((resolve, reject) => {
     const socket = new WebSocket(target.webSocketDebuggerUrl);
     socket.onerror = () => reject(new Error(`Could not connect to ${target.type}`));
     socket.onclose = () => reject(new Error(`${target.type} closed before it answered`));
     socket.onopen = () =>
-      socket.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression, returnByValue: true } }));
+      socket.send(JSON.stringify({ id: 1, ...command }));
     socket.onmessage = ({ data }) => {
       const { id, result } = JSON.parse(String(data)) as Reply;
       if (id !== 1) return;
@@ -36,6 +41,9 @@ function evaluate(target: Target, expression: string): Promise<unknown> {
     };
   });
 }
+
+const evaluate = (target: Target, expression: string) =>
+  send(target, { method: 'Runtime.evaluate', params: { expression, returnByValue: true } });
 
 export async function until<T>(what: string, attempt: () => Promise<T | undefined> | T | undefined): Promise<T> {
   const deadline = Date.now() + WAIT_MS;
@@ -66,10 +74,43 @@ export function inWebview<T>(what: string, body: string): Promise<T> {
   });
 }
 
+const workbench = async () => (await targets()).find(({ type, url }) => type === 'page' && url.includes('workbench'));
+
+interface Key {
+  key: string;
+  code: string;
+  windowsVirtualKeyCode: number;
+  modifiers?: number;
+}
+/** Goes wherever the focus is, as a real key would. */
+async function press(key: Key): Promise<void> {
+  const window = (await workbench())!;
+  await send(window, { method: 'Input.dispatchKeyEvent', params: { type: 'rawKeyDown', ...key } });
+  await send(window, { method: 'Input.dispatchKeyEvent', params: { type: 'keyUp', ...key } });
+}
+
+/** Presses a letter with Cmd on a Mac and Ctrl elsewhere. */
+export const pressShortcut = (letter: string) =>
+  press({
+    key: letter,
+    code: `Key${letter.toUpperCase()}`,
+    windowsVirtualKeyCode: letter.toUpperCase().charCodeAt(0),
+    modifiers: process.platform === 'darwin' ? 4 : 2,
+  });
+
+/**
+ * Gives VS Code's window the focus, as if the user were typing in it. While another program has it,
+ * VS Code does not focus the panels it opens. Any simulated key does this; `Page.bringToFront` does not.
+ */
+export async function focusWindow(): Promise<void> {
+  await press({ key: 'Shift', code: 'ShiftLeft', windowsVirtualKeyCode: 16 });
+  await inWorkbench('the window to have the focus', 'return document.hasFocus() || undefined;');
+}
+
 /** Runs `body` in the main window. */
 export function inWorkbench<T>(what: string, body: string): Promise<T> {
   return until(what, async () => {
-    const page = (await targets()).find(({ type, url }) => type === 'page' && url.includes('workbench'));
+    const page = await workbench();
     const value = page && (await evaluate(page, `(() => { ${body} })()`));
     return value === null ? undefined : (value as T | undefined);
   });

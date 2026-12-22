@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { ExplorerOptions, OpenResult } from '@knowvah/dot-explorer';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FromWebview } from '../explorer-protocol.js';
 import { startPage } from './page.js';
 
@@ -80,6 +80,58 @@ describe('startPage', () => {
     opened[0].finish(READY);
     await settle();
     expect(bar.hidden).toBe(false);
+  });
+
+  describe('the focus', () => {
+    const graph = () => document.getElementById('graph')!;
+    const setFocus = (hasFocus: boolean) => vi.spyOn(document, 'hasFocus').mockReturnValue(hasFocus);
+    beforeEach(() => {
+      document.getElementById('stage')!.innerHTML = '<div id="graph" role="application" tabindex="0"></div>';
+    });
+    afterEach(() => void vi.restoreAllMocks());
+
+    const openFile = async () => {
+      receive({ type: 'open', bytes: new ArrayBuffer(1) });
+      opened[0].finish(READY);
+      await settle();
+    };
+
+    it('goes to the graph once it is open', async () => {
+      setFocus(true);
+      await openFile();
+      expect(document.activeElement).toBe(graph());
+    });
+
+    it('is never taken from another part of VS Code, but follows when the panel gets it', async () => {
+      setFocus(false);
+      await openFile();
+      expect(document.activeElement).toBe(document.body);
+      setFocus(true);
+      dispatchEvent(new Event('focus'));
+      expect(document.activeElement).toBe(graph());
+    });
+
+    it('stays where the user put it in the graph', async () => {
+      setFocus(true);
+      const search = document.createElement('input');
+      document.getElementById('stage')!.append(search);
+      search.focus();
+      await openFile();
+      dispatchEvent(new Event('focus'));
+      expect(document.activeElement).toBe(search);
+    });
+
+    it('goes from Reload to the graph, because Reload is hidden', async () => {
+      setFocus(true);
+      bar.hidden = false;
+      reload.focus();
+      receive({ type: 'open', bytes: new ArrayBuffer(1) });
+      // As browsers do, jsdom takes the focus from a hidden element at the next frame.
+      await vi.waitUntil(() => document.activeElement === document.body);
+      opened[0].finish(READY);
+      await settle();
+      expect(document.activeElement).toBe(graph());
+    });
   });
 
   it('reports failures after opening', () => {

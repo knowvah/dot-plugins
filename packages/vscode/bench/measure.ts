@@ -32,12 +32,13 @@ export async function run(): Promise<void> {
   const onMessage = await explorerMessages();
   const stopMemory = watchMemory(MAIN_PID);
   const { document, problems, firstViewMs, sendMs, sentBytes } = await openGraph(job, onMessage);
-  const { display, frames } = await drive();
+  const { display, frames, interaction } = await drive();
   const memoryMB = await stopMemory();
   const keptMB = job.measureHidden ? await measureHidden(document) : undefined;
   if (problems.length > 0) throw new Error(`The page reported problems: ${problems.join('; ')}`);
   const outcome: Outcome = {
-    run: { firstViewMs, ...frames, memoryMB }, sendMs, sentBytes, keptMB, display, vscode: vscode.version,
+    run: { firstViewMs, ...frames, memoryMB }, interaction, sendMs, sentBytes, keptMB, display,
+    vscode: vscode.version,
   };
   writeFileSync(job.outFile, JSON.stringify(outcome));
 }

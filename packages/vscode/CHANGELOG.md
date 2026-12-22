@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.0
+
+- **Search in the explorer.** Press `Ctrl+F` (`Cmd+F` on macOS) or `/` to find nodes
+  by name or by any attribute value. `HOST=example` searches one attribute. Every match
+  is highlighted, and `Enter` steps through them.
+- **Select and read details.** Click a node or an edge to see all of its attributes.
+- **Fix:** closing a preview right after an edit no longer causes an error.
+
 ## 1.4.0
 
 - **Explorer for large graphs.** `DOT: Open in Explorer` pans and zooms smoothly

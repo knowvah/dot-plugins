@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
 import assert from 'node:assert/strict';
-import { closeSync, ftruncateSync, openSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { closeSync, ftruncateSync, openSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { after, afterEach, before, describe, it } from 'mocha';
 import * as vscode from 'vscode';
 import { generateMesh } from '../../../explorer/test/helpers/generate.js';
 import type { FromWebview } from '../../src/explorer-protocol.js';
 import type { DotExtensionApi } from '../../src/extension.js';
-import { inWebview, inWorkbench, until } from './devtools.js';
+import { focusWindow, inWebview, inWorkbench, pressShortcut, until } from './devtools.js';
 
 const FOLDER = process.env.DOT_TEST_FILES!;
 const COMMAND = 'dot.openInExplorer';
@@ -49,6 +49,13 @@ const acceptOffer = () =>
     const button = buttons.find((item) => item.textContent === 'Open in Explorer');
     button?.click();
     return button ? true : undefined;`);
+
+/** What the DOT Explorer output channel has written in this session. */
+function readExplorerLog(): string {
+  const folder = join(FOLDER, 'u/logs'); // `launch.mts` puts VS Code's own files in `u`.
+  const files = readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((path) => path.endsWith('DOT Explorer.log'));
+  return files.map((path) => readFileSync(join(folder, path), 'utf8')).join('');
+}
 
 async function explore(text: string): Promise<vscode.Uri> {
   const file = writeGraph(text);
@@ -99,9 +106,12 @@ describe('preview in VS Code', () => {
     const [warning] = await until('the warning', () => (warnings().length > 0 ? warnings() : undefined));
     await title('.gv');
 
-    const fixes = await vscode.commands.executeCommand<vscode.CodeAction[]>(
-      'vscode.executeCodeActionProvider', document.uri, warning.range);
-    const { command } = fixes.find((fix) => fix.title === 'Clear remembered engine override')!;
+    // VS Code answers with nothing if any extension registers fixes while it asks, as they do after a start.
+    const { command } = await until('the fix', async () => {
+      const fixes = await vscode.commands.executeCommand<vscode.CodeAction[]>(
+        'vscode.executeCodeActionProvider', document.uri, warning!.range);
+      return fixes.find((fix) => fix.title === 'Clear remembered engine override');
+    });
     await vscode.commands.executeCommand(command!.command, ...command!.arguments!);
     await until('no warning', () => warnings().length === 0 || undefined);
     await title('(neato)');
@@ -158,6 +168,50 @@ describe('explorer in VS Code', () => {
     await inWebview('Reload', `page.getElementById('reload').click(); return true;`);
     assert.deepEqual(await nextResult(2), { status: 'ready', nodes: 3, edges: 1 });
     await inWebview('no bar', `return page.getElementById('changed').hidden || undefined;`);
+  });
+
+  it('opens its own search with the usual shortcut', async () => {
+    await focusWindow();
+    await explore(SMALL);
+    await nextResult();
+    await pressShortcut('f');
+    const focused = await inWebview<string>('the search box', `
+      return page.querySelector('[role="search"]').hidden ? undefined : page.activeElement.getAttribute('aria-label');`);
+    assert.equal(focused, 'Search nodes');
+  });
+
+  it('repeats the search on Reload, and logs nothing searched or shown', async () => {
+    const [secret, added] = ['secret-host', 'secret-added'];
+    const file = await explore(`graph { a [pos="0,0", HOST="${secret}"]; b [pos="50,50"] }`);
+    await nextResult();
+    const matches = (count: number) => inWebview<string>(`${count} matches`, `
+      const rows = page.querySelectorAll('[role="option"]');
+      return rows.length === ${count} ? [...rows].map((row) => row.textContent).join(' ') : undefined;`);
+    await inWebview('the box', `
+      page.querySelector('#stage button').click();
+      const input = page.querySelector('#stage input');
+      input.value = 'secret';
+      input.dispatchEvent(new InputEvent('input'));
+      return true;`);
+    assert.equal(await matches(1), 'a');
+    await inWebview('a match', `page.querySelector('[role="option"]').click(); return true;`);
+    await inWebview('its details', `return page.querySelector('dl')?.textContent.includes('${secret}') || undefined;`);
+
+    const edit = new vscode.WorkspaceEdit();
+    edit.insert(file, new vscode.Position(0, 8), `c [pos="9,9", HOST="${added}"]; `);
+    await vscode.workspace.applyEdit(edit);
+    await inWebview('Reload', `
+      if (page.getElementById('changed').hidden) return undefined;
+      page.getElementById('reload').click();
+      return true;`);
+    assert.equal((await nextResult(2)).status, 'ready');
+    assert.equal(await matches(2), 'c a');
+
+    const log = await until('the log', () => {
+      const text = readExplorerLog();
+      return text.includes(`${basename(file.path)}: ready, 3 nodes`) ? text : undefined;
+    });
+    assert.doesNotMatch(log + JSON.stringify(messages), /secret/);
   });
 
   it('offers a large file once', async () => {

@@ -133,14 +133,15 @@ view -> User : whole graph, fitted
 User -> view : search "verizon"
 view -> data : query
 data -> view : matching node indices
-view -> User : highlight, jump to first
+view -> User : highlight all, jump on Enter
 @enduml
 ```
 
 ### Viewer API
 
-As built in M2. `search`, `select` and `focus` come with M4, and a `'layout'` worker
-with M5.
+As built. The search box and the details panel are part of the viewer, so M4 added
+nothing here. `search`, `select` and `focus` will be added when a host needs them. A
+`'layout'` worker comes with M5.
 
 ```ts
 function createExplorer(container: HTMLElement, options: ExplorerOptions): Explorer;
@@ -242,7 +243,8 @@ parsed graph.
   the viewer.
 - Attributes stay in the worker, one column per attribute: a single joined string
   plus an array of offsets. Search scans a lowercase copy. The details panel asks
-  for one item at a time.
+  for one item at a time. One worker does all of this. Its heap falls back to 11 MB
+  within 30 seconds of loading `world.gv`, so a second one would save nothing.
 - For `world.gv` this leaves 17 MB of heap instead of 329 MB.
 - Positions are centred and scaled before conversion to 32-bit floats, so deep
   zoom stays steady. The details panel shows the file's original `pos` text.
@@ -296,10 +298,10 @@ a file are ignored. Directed graphs show an arrowhead only when zoomed in.
 
 ### 5. Picking and labels
 
-**Picking.** A Flatbush spatial index (4.9.0, ISC, 3 KB gzipped), built in the
+**Picking.** A Flatbush spatial index (4.10.0, ISC, 3 KB gzipped), built in the
 worker and transferred.
 
-- Nodes: nearest neighbour within a few pixels of the cursor.
+- Nodes: the nearest one within a few pixels of the cursor. A node wins over an edge.
 - Edges: a second index of edge bounding boxes, then exact distance to each line.
 - Rejected: reading back a GPU picking buffer, which stalls the GPU and cannot be
   tested without one.
@@ -309,7 +311,7 @@ becomes HTML.
 
 1. Query the index for nodes on screen. Draw nothing if there are too many to
    read.
-2. Rank them: selected and hovered, then search results, then by edge count.
+2. Rank them: selected, then search results, then by edge count.
 3. Place labels in that order, skipping any that would overlap.
 
 ### 6. Where the code lives
@@ -386,7 +388,8 @@ style-src 'nonce-<random>';
 - `image` and `URL` values are shown but never fetched or opened automatically.
 - No `unsafe-eval` and no network access.
 - Parsing and layout never run on the UI thread, and both can be cancelled.
-- `dispose()` ends both workers, releases GPU buffers and the WebGL context, and
+- What the user searches for, and what the details panel shows, is never logged.
+- `dispose()` ends the workers, releases GPU buffers and the WebGL context, and
   removes listeners.
 - If the WebGL context is lost, the viewer rebuilds it from the arrays it holds.
   If WebGL2 is unavailable, it says so and suggests the SVG preview.

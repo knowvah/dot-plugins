@@ -1,7 +1,8 @@
 # @knowvah/dot-explorer
 
 A browser viewer for large Graphviz DOT graphs that already have positions. It
-draws with WebGL, pans and zooms smoothly, and labels nodes when zoomed in.
+draws with WebGL, pans and zooms smoothly, labels nodes when zoomed in, and has a
+search box and a details panel built in.
 
 ## Install
 
@@ -48,6 +49,24 @@ const result = await explorer.open(await file.arrayBuffer());
 - Call `dispose()` when you are done. It ends the worker and frees the GPU memory.
 - Drag or use the arrow keys to pan, scroll or press `+` and `-` to zoom, and press
   `0` to see the whole graph.
+
+### Search and details
+
+| To | Do this |
+|---|---|
+| Open the search | Press `Ctrl+F`, `Cmd+F` or `/`, or use the Search button |
+| Search names and all attribute values, ignoring case | Type some text |
+| Search one attribute | Type `HOST=example` |
+| Step through the matches | `Enter` and `Shift+Enter`, or the arrow keys |
+| Close the search | `Escape` |
+| See the attributes of a node or an edge | Click it. Click an empty spot to clear |
+
+- Every match is highlighted. The list shows the first 100, with the full count.
+- The shortcuts work while the viewer has the focus, so your page keeps its own
+  `Ctrl+F` elsewhere. To make them work at once, focus the element with
+  `role="application"` inside the container.
+- Opening another file keeps the search text and searches again.
+- There are no functions for searching or selecting from code yet.
 
 ### The worker
 
@@ -111,7 +130,8 @@ DOT_EXPLORER_GRAPHS_DIR=~/graphviz/share/examples pnpm --filter @knowvah/dot-exp
 ```
 
 It opens each graph five times and follows a fixed 10-second path of panning and
-zooming. Keep the window visible.
+zooming. Then it times searches and clicks, and follows the path again with every node
+highlighted. Keep the window visible.
 
 - It refuses to start at a system load of 4 or more. `--wait` waits up to 30
   minutes for the load to drop.

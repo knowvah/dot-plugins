@@ -2,9 +2,10 @@ import { type Browser, chromium, type Page } from 'playwright';
 import { REAL_GRAPHS, type RealGraph } from '../test/helpers/graphs.ts';
 import { openTestPage } from '../test/helpers/page.ts';
 import { countLabelPixels, describeDisplay, type Drive, followPath, watchFirstView } from './drive.ts';
+import { searchAndPick } from './interact.ts';
 import { watchMemory } from './memory.ts';
-import { PATH_MS, STEPS } from './path.ts';
-import { frameStats, type Run } from './report.ts';
+import { CLICKS, PATH_MS, SEARCHES, STEPS } from './path.ts';
+import { frameStats, type Interaction, type Run } from './report.ts';
 
 const OPEN_TIMEOUT_MS = 60_000;
 /** Browsers slow down windows that are covered or in the background. */
@@ -22,6 +23,7 @@ export interface Display {
 }
 export interface Measured {
   run: Run;
+  interaction: Interaction;
   display: Display;
   chrome: string;
 }
@@ -67,10 +69,17 @@ async function measureIn(browser: Browser, { script, graph, file, load }: Job, s
   await assertComplete(page, graph);
   const focus = { x: 0.5, y: 0.5 };
   const times = await page.evaluate(followPath, { steps: STEPS, durationMs: PATH_MS, focus });
+  const answers = await page.evaluate(searchAndPick, { texts: SEARCHES, clicks: CLICKS });
+  const highlighted = await page.evaluate(followPath, { steps: STEPS, durationMs: PATH_MS, focus });
   const memoryMB = await stopMemory();
   await assertLabelled(page, focus);
   if (problems.length > 0) throw new Error(`The page reported problems: ${problems.join('; ')}`);
-  return { run: { firstViewMs, ...frameStats(times), memoryMB, load }, display, chrome: browser.version() };
+  return {
+    run: { firstViewMs, ...frameStats(times), memoryMB, load },
+    interaction: { ...answers, ...frameStats(highlighted) },
+    display,
+    chrome: browser.version(),
+  };
 }
 
 /** One run in a new Chrome, so memory and caches never carry over. */
