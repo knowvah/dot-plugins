@@ -98,3 +98,18 @@ export function zoomAt(view: View, size: Size, { cursor, factor, range }: Zoom):
     scale,
   };
 }
+
+/** A panel in the top right corner, by its left and bottom edges in pixels. */
+export interface Corner {
+  left: number;
+  bottom: number;
+}
+
+/**
+ * How far to move the graph sideways so that a panel does not cover `point`. Zero if it does not,
+ * or if there is no room beside the panel.
+ */
+export function shiftClearOf({ left, bottom }: Corner, { x, y }: Point, margin: number): number {
+  const isCovered = x > left - margin && y < bottom + margin;
+  return isCovered && left > 2 * margin ? left - margin - x : 0;
+}

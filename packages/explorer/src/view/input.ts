@@ -5,6 +5,8 @@ export interface InputHandlers {
   pan(dx: number, dy: number): void;
   /** `cursor` is in pixels from the top left of the element. */
   zoom(cursor: Point, factor: number): void;
+  /** A press that did not become a drag or a pinch. */
+  click(point: Point): void;
   /** Show the whole graph. */
   fit(): void;
 }
@@ -14,6 +16,8 @@ const WHEEL_SPEED = 0.002;
 const PINCH_SPEED = 0.01;
 const PIXELS_PER_LINE = 16;
 const PIXELS_PER_PAGE = 800;
+/** A hand is never quite still. A press that moves less than this is a click. */
+const CLICK_SLOP = 4;
 const KEY_PAN = 60;
 const KEY_ZOOM = 1.25;
 
@@ -41,15 +45,23 @@ const spreadOf = ([a, b]: Point[]) => (a && b ? Math.hypot(a.x - b.x, a.y - b.y)
 /** One pointer drags. Two also zoom, about the point between them. */
 function pointerListeners(element: HTMLElement, place: (event: MouseEvent) => Point, handlers: InputHandlers) {
   const down = new Map<number, Point>();
-  const release = ({ pointerId }: PointerEvent) => void down.delete(pointerId);
+  /** Where a press began, while it may still be a click. */
+  let pressed: Point | undefined;
+  const release = ({ pointerId }: PointerEvent) => {
+    pressed = undefined;
+    down.delete(pointerId);
+  };
   return {
     pointerdown(event: PointerEvent) {
       if (event.button !== 0) return;
       element.setPointerCapture(event.pointerId);
       down.set(event.pointerId, place(event));
+      pressed = down.size === 1 ? place(event) : undefined;
     },
     pointermove(event: PointerEvent) {
       if (!down.has(event.pointerId)) return;
+      if (pressed && spreadOf([pressed, place(event)]) < CLICK_SLOP) return;
+      pressed = undefined;
       const before = [...down.values()];
       down.set(event.pointerId, place(event));
       const after = [...down.values()];
@@ -58,7 +70,11 @@ function pointerListeners(element: HTMLElement, place: (event: MouseEvent) => Po
       const [oldSpread, newSpread] = [spreadOf(before), spreadOf(after)];
       if (oldSpread > 0 && newSpread > 0) handlers.zoom(to, newSpread / oldSpread);
     },
-    pointerup: release,
+    pointerup(event: PointerEvent) {
+      const clicked = down.has(event.pointerId) ? pressed : undefined;
+      release(event);
+      if (clicked) handlers.click(clicked);
+    },
     pointercancel: release,
   };
 }

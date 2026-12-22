@@ -4,11 +4,14 @@ import { LineLayer, ScatterplotLayer } from '@deck.gl/layers';
 import type { Device } from '@luma.gl/core';
 import type { SceneData } from '../data/extract.js';
 import type { View } from '../logic/camera.js';
-import { MIN_NODE_RADIUS, NODE_RADIUS, sceneNodeRadius } from '../logic/sizes.js';
-import { edgeEndPoints } from './draw-list.js';
+import { type Marks, selectedNodes } from '../logic/marks.js';
+import { MIN_NODE_RADIUS, NODE_RADIUS, sceneNodeRadius, SELECTED_RADIUS, SELECTED_WIDTH } from '../logic/sizes.js';
+import { edgeEndPoints, pointsOf } from './draw-list.js';
 import { createLabelCanvas, type LabelCanvas } from './label-canvas.js';
 import type { CreateRenderer } from './renderer.js';
-import { EDGE_COLOR, EDGE_WIDTH, fillParent, NODE_COLOR } from './style.js';
+import {
+  EDGE_COLOR, EDGE_WIDTH, fillParent, MATCH_COLOR, MATCH_RADIUS, MIN_MATCH_RADIUS, NODE_COLOR, SELECTED_COLOR,
+} from './style.js';
 import { keepSurface, type StartSurface } from './surface.js';
 import { assertWebGL2, releaseContext } from './webgl.js';
 
@@ -61,9 +64,50 @@ function createLayers({ nodeCount, edgeCount, positions }: SceneData, ends: Floa
   ];
 }
 
+/** Drawn over the graph. Nothing is added when nothing stands out. */
+function createMarkLayers(scene: SceneData, ends: Float32Array, marks: Marks) {
+  const { matches, selected } = marks;
+  const points = (nodes: ArrayLike<number>) => ({
+    length: nodes.length, attributes: { getPosition: { value: pointsOf(scene, nodes), size: 2 } },
+  });
+  const edge = selected?.kind === 'edge' ? [ends.subarray(selected.index * 4, selected.index * 4 + 4)] : [];
+  return [
+    edge.length > 0 && new LineLayer<Float32Array>({
+      id: 'selected-edge',
+      data: edge,
+      getSourcePosition: ([x, y]) => [x!, y!],
+      getTargetPosition: ([, , x, y]) => [x!, y!],
+      getColor: SELECTED_COLOR,
+      getWidth: SELECTED_WIDTH,
+      widthUnits: 'pixels',
+    }),
+    matches.length > 0 && new ScatterplotLayer({
+      id: 'matches',
+      data: points(matches),
+      getFillColor: MATCH_COLOR,
+      getRadius: sceneNodeRadius(scene.nodeCount) * 2,
+      radiusUnits: 'common',
+      radiusMinPixels: MIN_MATCH_RADIUS,
+      radiusMaxPixels: MATCH_RADIUS,
+    }),
+    selected?.kind === 'node' && new ScatterplotLayer({
+      id: 'selected-node',
+      data: points(selectedNodes(scene, marks)),
+      filled: false,
+      stroked: true,
+      getLineColor: SELECTED_COLOR,
+      getLineWidth: SELECTED_WIDTH,
+      lineWidthUnits: 'pixels',
+      getRadius: SELECTED_RADIUS,
+      radiusUnits: 'pixels',
+    }),
+  ];
+}
+
 function deckSurface(parent: HTMLDivElement, scene: SceneData): StartSurface {
   const ends = edgeEndPoints(scene);
-  return (view, { onLost, onError }) => {
+  return ({ view, marks }, { onLost, onError }) => {
+    const layers = createLayers(scene, ends);
     let failStart: (error: Error) => void;
     let hasDrawn = false;
     let deck!: Deck<OrthographicView>;
@@ -75,7 +119,7 @@ function deckSurface(parent: HTMLDivElement, scene: SceneData): StartSurface {
       deck = new Deck({
         parent,
         controller: false,
-        layers: createLayers(scene, ends),
+        layers: [...layers, ...createMarkLayers(scene, ends, marks)],
         views: new OrthographicView({ flipY: false }),
         viewState: viewState(view),
         getCursor: () => 'inherit',
@@ -104,6 +148,9 @@ function deckSurface(parent: HTMLDivElement, scene: SceneData): StartSurface {
         // Draw now rather than on deck.gl's next frame, so nodes and labels move together.
         deck.redraw('view changed');
       },
+      setMarks(next) {
+        deck.setProps({ layers: [...layers, ...createMarkLayers(scene, ends, next)] });
+      },
       destroy() {
         isEnded = true;
         // While deck.gl is still starting there is nothing to free yet, so `onLoad` does it.
@@ -128,6 +175,7 @@ export const createDeckRenderer: CreateRenderer = (onError) => {
       await surface.mount(view);
     },
     setView: (view) => surface?.setView(view),
+    setMarks: (marks) => surface?.setMarks(marks),
     setLabels: (labels) => labelCanvas?.setLabels(labels),
     setArrows: (arrows) => labelCanvas?.setArrows(arrows),
     destroy() {

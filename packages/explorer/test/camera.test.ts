@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitView, panBy, type Size, toScene, toScreen, type View, visibleBounds, zoomAt, zoomRange } from '../src/logic/camera.js';
+import { fitView, panBy, shiftClearOf, type Size, toScene, toScreen, type View, visibleBounds, zoomAt, zoomRange } from '../src/logic/camera.js';
 import { seeded } from './helpers/generate.js';
 
 const SIZE: Size = { width: 1280, height: 800 };
@@ -93,4 +93,14 @@ describe('moving', () => {
     expect(zoomAt(out, SIZE, { cursor, factor: 0.5, range })).toEqual(out);
     expect(zoomAt(VIEW, SIZE, { cursor, factor: Infinity, range }).scale).toBe(range.max);
   });
+});
+
+it.each([
+  ['under the panel', { left: 700, bottom: 300 }, { x: 900, y: 100 }, -240],
+  ['just beside it', { left: 700, bottom: 300 }, { x: 680, y: 100 }, -20],
+  ['clear to its left', { left: 700, bottom: 300 }, { x: 600, y: 100 }, 0],
+  ['clear below it', { left: 700, bottom: 300 }, { x: 900, y: 350 }, 0],
+  ['under a panel that fills the width', { left: 8, bottom: 300 }, { x: 200, y: 100 }, 0],
+])('moves a point clear of a panel: %s', (_, corner, point, expected) => {
+  expect(shiftClearOf(corner, point, 40)).toBe(expected);
 });

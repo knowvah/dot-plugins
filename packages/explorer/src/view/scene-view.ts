@@ -1,8 +1,8 @@
-import type { SceneData } from '../data/extract.js';
-import type { SpatialIndex } from '../data/spatial.js';
 import { arrowsFor } from '../logic/arrows.js';
-import { fitView, panBy, type Size, zoomAt, zoomRange } from '../logic/camera.js';
+import { fitView, panBy, type Point, type Size, zoomAt, zoomRange } from '../logic/camera.js';
 import { createLabelPlacer } from '../logic/labels.js';
+import { type Marks, NO_MARKS, rankNodes } from '../logic/marks.js';
+import { type Item, pick, type PickSource } from '../logic/pick.js';
 import { createTextMeasurer } from '../render/label-canvas.js';
 import type { Renderer } from '../render/renderer.js';
 import { attachInput } from './input.js';
@@ -10,6 +10,9 @@ import { attachInput } from './input.js';
 export interface SceneView {
   /** Settles when the graph is first drawn, or cannot be. */
   readonly ready: Promise<void>;
+  setMarks(marks: Marks): void;
+  /** Moves the graph by this many pixels. */
+  pan(dx: number, dy: number): void;
   destroy(): void;
 }
 
@@ -32,16 +35,26 @@ function createFrame(draw: () => void) {
   };
 }
 
+export interface SceneParts {
+  stage: HTMLElement;
+  renderer: Renderer;
+  source: PickSource;
+  /** The user clicked an item, or empty space, at this point of the stage. */
+  onPick(item: Item | undefined, point: Point): void;
+}
+
 /** Shows one graph and lets the user look around it. */
-export function showScene(stage: HTMLElement, renderer: Renderer, scene: SceneData, index: SpatialIndex): SceneView {
-  const placeLabels = createLabelPlacer({ scene, index, measure: createTextMeasurer() });
+export function showScene({ stage, renderer, source, onPick }: SceneParts): SceneView {
+  const { scene } = source;
+  const placeLabels = createLabelPlacer({ scene, index: source.nodes, measure: createTextMeasurer() });
   let size = sizeOf(stage);
   let fitted = fitView(scene.positions, size);
   let view = fitted;
+  let ranks = rankNodes(scene, NO_MARKS);
   const frame = createFrame(() => {
     renderer.setView(view);
     renderer.setArrows(arrowsFor(scene, view, size));
-    renderer.setLabels(placeLabels(view, size));
+    renderer.setLabels(placeLabels(view, size, ranks));
   });
   const moveTo = (next: typeof view) => {
     view = next;
@@ -59,6 +72,7 @@ export function showScene(stage: HTMLElement, renderer: Renderer, scene: SceneDa
     const detach = attachInput(stage, {
       pan: (dx, dy) => moveTo(panBy(view, dx, dy)),
       zoom: (cursor, factor) => moveTo(zoomAt(view, size, { cursor, factor, range: zoomRange(fitted) })),
+      click: (point) => onPick(pick(source, view, size, point), point),
       fit: () => moveTo(fitted),
     });
     const observer = new ResizeObserver(onResize);
@@ -74,6 +88,12 @@ export function showScene(stage: HTMLElement, renderer: Renderer, scene: SceneDa
     ready: renderer.mount(stage, scene, view).then(() => {
       if (!destroyed) start();
     }),
+    pan: (dx, dy) => moveTo(panBy(view, dx, dy)),
+    setMarks(marks) {
+      ranks = rankNodes(scene, marks);
+      renderer.setMarks(marks);
+      frame.request();
+    },
     destroy() {
       destroyed = true;
       stop();

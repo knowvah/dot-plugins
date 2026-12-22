@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { edgeEndPoints } from '../src/render/draw-list.js';
+import { edgeEndPoints, pointsOf } from '../src/render/draw-list.js';
 import { generateTree, seeded } from './helpers/generate.js';
 import { sceneOf } from './helpers/scenes.js';
 
@@ -26,4 +26,10 @@ it('matches a lookup of each end on a larger graph', () => {
 
 it('is empty without edges', () => {
   expect(edgeEndPoints(sceneOf('graph { a [pos="0,0"] }'))).toHaveLength(0);
+});
+
+it('gives the positions of chosen nodes, in the order asked', () => {
+  const scene = sceneOf('graph { a [pos="0,0"]; b [pos="4,0"]; c [pos="4,2"] }');
+  expect([...pointsOf(scene, [2, 0])]).toEqual([0.5, 0.25, -0.5, -0.25]);
+  expect(pointsOf(scene, new Uint32Array())).toHaveLength(0);
 });

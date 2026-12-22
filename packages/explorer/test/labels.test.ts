@@ -3,7 +3,8 @@ import type { SceneData } from '../src/data/extract.js';
 import { buildIndex, openIndex } from '../src/data/spatial.js';
 import { fitView, type Size, type View } from '../src/logic/camera.js';
 import { createLabelPlacer, MAX_NODES_LABELLED, type PlacedLabel } from '../src/logic/labels.js';
-import { LABEL_HEIGHT } from '../src/logic/sizes.js';
+import { type Marks, NO_MARKS, rankNodes } from '../src/logic/marks.js';
+import { LABEL_HEIGHT, NODE_RADIUS, SELECTED_RADIUS } from '../src/logic/sizes.js';
 import { generateMesh, generateTree } from './helpers/generate.js';
 import { growsLinearly } from './helpers/scaling.js';
 import { sceneOf } from './helpers/scenes.js';
@@ -12,9 +13,12 @@ const SIZE: Size = { width: 1000, height: 800 };
 const CHARACTER_WIDTH = 6;
 const measure = (text: string) => text.length * CHARACTER_WIDTH;
 
-const placerFor = (scene: SceneData) =>
-  createLabelPlacer({ scene, index: openIndex(buildIndex(scene.positions)), measure });
-const placeFitted = (scene: SceneData) => placerFor(scene)(fitView(scene.positions, SIZE), SIZE);
+function placerFor(scene: SceneData, marks = NO_MARKS) {
+  const place = createLabelPlacer({ scene, index: openIndex(buildIndex(scene.positions)), measure });
+  const ranks = rankNodes(scene, marks);
+  return (view: View, size: Size) => place(view, size, ranks);
+}
+const placeFitted = (scene: SceneData, marks?: Marks) => placerFor(scene, marks)(fitView(scene.positions, SIZE), SIZE);
 const texts = (labels: PlacedLabel[]) => labels.map(({ text }) => text);
 
 function overlap(a: PlacedLabel, b: PlacedLabel): boolean {
@@ -38,6 +42,13 @@ describe('placement', () => {
     expect(label!.x).toBeGreaterThan(500);
     expect(label!.x).toBeLessThan(510);
     expect(label!.y).toBe(400);
+  });
+
+  it('moves the label of a selected node clear of its ring', () => {
+    const scene = sceneOf('graph { a [pos="0,0"] }');
+    const [usual] = placeFitted(scene);
+    const [selected] = placeFitted(scene, { ...NO_MARKS, selected: { kind: 'node', index: 0 } });
+    expect(selected!.x - usual!.x).toBe(SELECTED_RADIUS - NODE_RADIUS);
   });
 
   it('prefers the node with more edges, then the earlier node', () => {
@@ -81,6 +92,24 @@ describe('when to label', () => {
     const place = placerFor(scene);
     const view = fitView(scene.positions, SIZE);
     expect(place(view, SIZE)).toEqual(place(view, SIZE));
+  });
+
+  it('labels the selected node first, then matches, then the rest', () => {
+    const near = 'a [pos="0,0"]; b [pos="0.1,0"]; c [pos="0.2,0"]; far [pos="500,500"]; far -- a; far -- a';
+    const scene = sceneOf(`graph { ${near} }`);
+    const matches = Uint32Array.of(1, 2);
+    expect(texts(placeFitted(scene))).toEqual(['a', 'far']);
+    expect(texts(placeFitted(scene, { matches }))).toEqual(['b', 'far']);
+    expect(texts(placeFitted(scene, { matches, selected: { kind: 'node', index: 2 } }))).toEqual(['c', 'far']);
+  });
+
+  it('labels only what stands out in a crowd, and only the selection if too much does', () => {
+    const scene = sceneOf(generateMesh(MAX_NODES_LABELLED + 50, 1));
+    const selected = { kind: 'node', index: 7 } as const;
+    const name = scene.labels.text.slice(scene.labels.offsets[7], scene.labels.offsets[8]);
+    expect(placeFitted(scene, { matches: Uint32Array.of(3), selected })).toHaveLength(2);
+    const matches = Uint32Array.from({ length: scene.nodeCount }, (_, i) => i);
+    expect(texts(placeFitted(scene, { matches, selected }))).toEqual([name]);
   });
 
   it('has nothing to label in an empty graph', () => {

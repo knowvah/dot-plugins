@@ -4,7 +4,7 @@ import { attachInput } from '../src/view/input.js';
 
 let element: HTMLElement;
 let detach: () => void;
-const handlers = { pan: vi.fn(), zoom: vi.fn(), fit: vi.fn() };
+const handlers = { pan: vi.fn(), zoom: vi.fn(), click: vi.fn(), fit: vi.fn() };
 
 beforeEach(() => {
   element = document.createElement('div');
@@ -50,6 +50,38 @@ describe('dragging', () => {
     pointer('pointercancel', 1, 200, 200);
     pointer('pointermove', 1, 210, 200);
     expect(handlers.pan).not.toHaveBeenCalled();
+  });
+});
+
+describe('clicking', () => {
+  it('reports where a press began, if it hardly moved, and does not pan', () => {
+    pointer('pointerdown', 1, 200, 200);
+    pointer('pointermove', 1, 202, 201);
+    pointer('pointerup', 1, 202, 201);
+    expect(handlers.click.mock.calls).toEqual([[{ x: 100, y: 150 }]]);
+    expect(handlers.pan).not.toHaveBeenCalled();
+  });
+
+  it('is not a drag, even one that ends where it began', () => {
+    pointer('pointerdown', 1, 200, 200);
+    pointer('pointermove', 1, 220, 200);
+    pointer('pointermove', 1, 200, 200);
+    pointer('pointerup', 1, 200, 200);
+    expect(handlers.click).not.toHaveBeenCalled();
+    expect(handlers.pan.mock.calls).toEqual([[20, 0], [-20, 0]]);
+  });
+
+  it('is not a pinch, another button or a cancelled press', () => {
+    pointer('pointerdown', 1, 200, 200);
+    pointer('pointerdown', 2, 300, 200);
+    pointer('pointerup', 2, 300, 200);
+    pointer('pointerup', 1, 200, 200);
+    pointer('pointerdown', 1, 200, 200, 2);
+    pointer('pointerup', 1, 200, 200, 2);
+    pointer('pointerdown', 1, 200, 200);
+    pointer('pointercancel', 1, 200, 200);
+    pointer('pointerup', 1, 200, 200);
+    expect(handlers.click).not.toHaveBeenCalled();
   });
 });
 
