@@ -49,14 +49,14 @@ describe('startPage', () => {
     expect(opened[0].bytes).toBe(bytes);
     opened[0].finish(READY);
     await settle();
-    expect(sent.slice(1)).toEqual([{ type: 'result', result: READY }]);
+    expect(sent.slice(1)).toEqual([{ type: 'received', byteLength: 4 }, { type: 'result', result: READY }]);
   });
 
   it('leaves the message out of an error, because it may quote the file', async () => {
     receive({ type: 'open', bytes: new ArrayBuffer(1) });
     opened[0].finish({ status: 'error', message: 'syntax error near secret', line: 4, column: 7 });
     await settle();
-    expect(sent.slice(1)).toEqual([{ type: 'result', result: { status: 'error', line: 4, column: 7 } }]);
+    expect(sent.slice(2)).toEqual([{ type: 'result', result: { status: 'error', line: 4, column: 7 } }]);
   });
 
   it('shows the bar for a change, and parses nothing', () => {
@@ -91,6 +91,6 @@ describe('startPage', () => {
     receive({ type: 'open', bytes: new ArrayBuffer(1) });
     opened[0].crash(new Error('Out of memory'));
     await settle();
-    expect(sent.slice(1)).toEqual([{ type: 'failed', message: 'Out of memory' }]);
+    expect(sent.slice(2)).toEqual([{ type: 'failed', message: 'Out of memory' }]);
   });
 });

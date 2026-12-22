@@ -143,6 +143,12 @@ describe('createExplorerPanels', () => {
     expect(seen.slice(1)).toEqual(messages);
   });
 
+  it('logs how long sending the file took', async () => {
+    const panel = await openReady();
+    panel.receive({ type: 'received', byteLength: 2_500_000 });
+    expect(logged).toEqual([expect.stringMatching(/^info big\.gv: sent 2\.5 MB in \d+ ms$/)]);
+  });
+
   it('logs a file that cannot be read', async () => {
     read = async () => { throw new Error('No such file'); };
     const panel = await openReady();
