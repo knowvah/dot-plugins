@@ -49,6 +49,32 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # The explorer in a real VS Code: the oldest version supported, and the latest.
+  # Own job, so it runs beside the other tests. A new VS Code release can fail it
+  # without a change here.
+  vscode:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ['1.125.0', 'stable']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm --filter 'dot-vscode...' build
+
+      - name: Test in VS Code ${{ matrix.version }}
+        run: xvfb-run -a pnpm --filter dot-vscode test:vscode ${{ matrix.version }}
+
   # Publishes line coverage to GitHub Code Quality (PR comment + main baseline).
   # Own job so code-quality:write never reaches the job that runs pnpm
   # install scripts. Fork PRs cannot get a write token and are skipped.

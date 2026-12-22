@@ -162,8 +162,9 @@
   "scripts": {
     "build": "node esbuild.config.mjs",
     "dev": "node esbuild.config.mjs --watch",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.webview.json",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.webview.json && tsc --noEmit -p tsconfig.test.json",
     "test": "vitest run",
+    "test:vscode": "node test/vscode/run.mts",
     "package": "vsce package --no-dependencies"
   },
   "devDependencies": {
@@ -171,12 +172,15 @@
     "@knowvah/dot-engine": "^2.14.3",
     "@knowvah/dot-explorer": "workspace:*",
     "@knowvah/dot-markdown-it": "workspace:*",
+    "@types/mocha": "^10.0.10",
     "@types/node": "^26.6.12",
     "@types/vscode": "^1.125.0",
+    "@vscode/test-electron": "^4.0.0",
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
     "jsdom": "^31.3.0",
     "markdown-it": "^15.1.0",
+    "mocha": "^12.0.3",
     "ovsx": "^1.5.0",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
