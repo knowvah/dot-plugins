@@ -14,10 +14,10 @@ export default defineConfig({
       reporter: ['text', 'json-summary', ['cobertura', { projectRoot }]],
       // Ratchet (D5): measured coverage floored to integers. Never lower.
       thresholds: {
-        lines: 57,
-        branches: 62,
-        functions: 53,
-        statements: 55,
+        lines: 94,
+        branches: 92,
+        functions: 90,
+        statements: 93,
       },
     },
   },

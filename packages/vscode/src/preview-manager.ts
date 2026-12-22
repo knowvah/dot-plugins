@@ -100,8 +100,15 @@ export class PreviewManager
   }
 
   dispose(): void {
+    for (const key of this.debounces.keys()) this.cancelPending(key);
     this.renderer.disposeAll();
     this.diagnostics.dispose();
+  }
+
+  /** Drops a render that is waiting for typing to pause. */
+  private cancelPending(key: string): void {
+    clearTimeout(this.debounces.get(key));
+    this.debounces.delete(key);
   }
 
   private engineOf(doc: vscode.TextDocument): BuiltinEngine {
@@ -137,7 +144,11 @@ export class PreviewManager
         { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true },
         { enableScripts: false, retainContextWhenHidden: true },
       );
-      panel.onDidDispose(() => this.panels.delete(key));
+      panel.onDidDispose(() => {
+        this.panels.delete(key);
+        // Rendering into a closed panel throws.
+        this.cancelPending(key);
+      });
       this.panels.set(key, panel);
     }
     void this.render(panel, doc);

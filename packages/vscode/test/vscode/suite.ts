@@ -57,6 +57,57 @@ async function explore(text: string): Promise<vscode.Uri> {
   return file;
 }
 
+/** Restores the usual state after each test. */
+async function closeEverything(): Promise<void> {
+  await vscode.commands.executeCommand('notifications.clearAll');
+  await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor');
+  await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+}
+
+describe('preview in VS Code', () => {
+  /** The names of the nodes drawn. */
+  const drawn = (name: string) =>
+    inWebview<string>(`a preview with ${name}`, `
+      const names = [...page.querySelectorAll('svg .node text')].map((node) => node.textContent).join(' ');
+      return names.includes('${name}') ? names : undefined;`);
+  const typeAtEnd = async (document: vscode.TextDocument, text: string) => {
+    const edit = new vscode.WorkspaceEdit();
+    edit.insert(document.uri, document.positionAt(document.getText().lastIndexOf('}')), text);
+    await vscode.workspace.applyEdit(edit);
+  };
+  afterEach(closeEverything);
+
+  it('draws the file beside it, and follows edits', async () => {
+    const { document } = await vscode.window.showTextDocument(writeGraph('graph { first }'));
+    await vscode.commands.executeCommand('dot.showPreview');
+    assert.equal(await drawn('first'), 'first');
+    assert.equal(vscode.window.tabGroups.all.length, 2);
+    await typeAtEnd(document, '; second ');
+    assert.equal(await drawn('second'), 'first second');
+  });
+
+  it('warns when the picked engine overrides the one in the file, and can undo it', async () => {
+    const { document } = await vscode.window.showTextDocument(writeGraph('// engine: neato\ngraph { a }'));
+    const warnings = () => vscode.languages.getDiagnostics(document.uri).filter(({ source }) => source === 'dot');
+    const title = (text: string) =>
+      until(`the title ${text}`, () => tabs('dot.preview').find(({ label }) => label.endsWith(text)));
+    await vscode.commands.executeCommand('dot.showPreview');
+    await title('(neato)');
+
+    await vscode.commands.executeCommand('dot.selectEngine');
+    await vscode.commands.executeCommand('workbench.action.acceptSelectedQuickOpenItem'); // The first: dot.
+    const [warning] = await until('the warning', () => (warnings().length > 0 ? warnings() : undefined));
+    await title('.gv');
+
+    const fixes = await vscode.commands.executeCommand<vscode.CodeAction[]>(
+      'vscode.executeCodeActionProvider', document.uri, warning.range);
+    const { command } = fixes.find((fix) => fix.title === 'Clear remembered engine override')!;
+    await vscode.commands.executeCommand(command!.command, ...command!.arguments!);
+    await until('no warning', () => warnings().length === 0 || undefined);
+    await title('(neato)');
+  });
+});
+
 describe('explorer in VS Code', () => {
   before(async () => {
     const extension = vscode.extensions.getExtension<DotExtensionApi>('knowvah.dot-vscode')!;
@@ -67,9 +118,7 @@ describe('explorer in VS Code', () => {
   afterEach(async () => {
     const problems = messages.filter(({ type }) => type === 'violation' || type === 'failed');
     messages = [];
-    await vscode.commands.executeCommand('notifications.clearAll');
-    await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor');
-    await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+    await closeEverything();
     assert.deepEqual(problems, []);
   });
 
