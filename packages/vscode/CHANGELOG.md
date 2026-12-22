@@ -7,6 +7,8 @@
   is highlighted, and `Enter` steps through them.
 - **Select and read details.** Click a node or an edge to see all of its attributes.
 - **Fix:** closing a preview right after an edit no longer causes an error.
+- **Bundles `@knowvah/dot-engine` 2.14.4** (was 2.14.3). It fixes `neato` layouts that
+  use `model=circuit` with `mode=KK`.
 
 ## 1.4.0
 
