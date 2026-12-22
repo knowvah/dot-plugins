@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Runs the tests in a real VS Code: node test/vscode/run.mts [version ...]
-// Without a version: the oldest one supported, then the latest.
+// A version is a number, `stable` for the latest, or `oldest` for the oldest one package.json supports.
+// Without a version: `oldest`, then `stable`.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildScripts, launch, ROOT } from './launch.mts';
@@ -14,7 +15,8 @@ function oldestSupported(): string {
 
 await buildScripts({ index: 'test/vscode/index.ts', suite: 'test/vscode/suite.ts' }, OUTPUT);
 const versions = process.argv.slice(2);
-for (const version of versions.length > 0 ? versions : [oldestSupported(), 'stable']) {
+for (const name of versions.length > 0 ? versions : ['oldest', 'stable']) {
+  const version = name === 'oldest' ? oldestSupported() : name;
   console.log(`\n=== VS Code ${version} ===`);
   await launch({ version, script: join(OUTPUT, 'index.js') });
 }

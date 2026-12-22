@@ -368,7 +368,7 @@ style-src 'nonce-<random>';
   extension's `dist` folder, with the nonce.
 - **Sending the file.** The host posts the open document's text as an
   `ArrayBuffer`. VS Code's API docs say these are transferred efficiently for
-  extensions targeting 1.57 or later; ours targets 1.125.
+  extensions targeting 1.57 or later; ours targets 1.150.
 - **Edits.** Typing does not re-parse the file. The viewer shows "File changed"
   with a reload button.
 - **Hidden tabs.** We keep the panel's state when hidden, although VS Code warns

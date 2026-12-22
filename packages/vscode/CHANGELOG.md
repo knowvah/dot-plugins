@@ -6,6 +6,7 @@
   through graphs with tens of thousands of nodes. The file needs stored positions,
   as Graphviz writes with `-Tdot`. The extension offers it for files of 500 KB or
   more and when a preview runs out of time, once per file per session.
+- **Raised the minimum supported VS Code version to 1.150.0** (was 1.125.0).
 - **README fix.** Diagrams stay black on white unless `dot.preview.useCurrentColor`
   is on. The README said they always follow the theme.
 
