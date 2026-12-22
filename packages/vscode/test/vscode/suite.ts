@@ -106,9 +106,12 @@ describe('preview in VS Code', () => {
     const [warning] = await until('the warning', () => (warnings().length > 0 ? warnings() : undefined));
     await title('.gv');
 
-    const fixes = await vscode.commands.executeCommand<vscode.CodeAction[]>(
-      'vscode.executeCodeActionProvider', document.uri, warning.range);
-    const { command } = fixes.find((fix) => fix.title === 'Clear remembered engine override')!;
+    // VS Code answers with nothing if any extension registers fixes while it asks, as they do after a start.
+    const { command } = await until('the fix', async () => {
+      const fixes = await vscode.commands.executeCommand<vscode.CodeAction[]>(
+        'vscode.executeCodeActionProvider', document.uri, warning!.range);
+      return fixes.find((fix) => fix.title === 'Clear remembered engine override');
+    });
     await vscode.commands.executeCommand(command!.command, ...command!.arguments!);
     await until('no warning', () => warnings().length === 0 || undefined);
     await title('(neato)');
