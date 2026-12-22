@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.2.1](https://github.com/knowvah/dot-plugins/compare/dot-explorer-v4.2.0...dot-explorer-v4.2.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **explorer:** wait for the final search in the browser tests ([3cf026e](https://github.com/knowvah/dot-plugins/commit/3cf026e3e109c828051498dd08c0452d60180794))
+* **explorer:** wait for the final search in the browser tests ([a55af79](https://github.com/knowvah/dot-plugins/commit/a55af791542865fee1bb3b01f82dfcbd8ff1b677))
+
 ## [4.2.0](https://github.com/knowvah/dot-plugins/compare/dot-explorer-v4.1.0...dot-explorer-v4.2.0) (2026-12-22)
 
 
