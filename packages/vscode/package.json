@@ -99,6 +99,11 @@
         "icon": "$(open-preview)"
       },
       {
+        "command": "dot.openInExplorer",
+        "title": "Open in Explorer",
+        "category": "DOT"
+      },
+      {
         "command": "dot.selectEngine",
         "title": "Select Layout Engine",
         "category": "DOT",
@@ -119,12 +124,20 @@
         },
         {
           "when": "resourceLangId == dot",
+          "command": "dot.openInExplorer"
+        },
+        {
+          "when": "resourceLangId == dot",
           "command": "dot.selectEngine"
         }
       ],
       "commandPalette": [
         {
           "command": "dot.showPreview",
+          "when": "resourceLangId == dot"
+        },
+        {
+          "command": "dot.openInExplorer",
           "when": "resourceLangId == dot"
         },
         {
