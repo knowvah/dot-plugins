@@ -166,6 +166,7 @@
     "test": "vitest run",
     "test:vscode": "node test/vscode/run.mts",
     "bench": "node bench/run.mts",
+    "bench:remote": "node bench/remote.mts",
     "package": "vsce package --no-dependencies"
   },
   "devDependencies": {
