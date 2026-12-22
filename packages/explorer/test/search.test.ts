@@ -108,7 +108,8 @@ it('searches in time proportional to the size of the graph', () => {
     search(columns, 'warm up');
     return () => search(columns, 'o');
   };
-  expect(growsLinearly(5_000, prepare)).toBe(true);
+  // Reading the larger graph takes far longer than searching it, so keep it small.
+  expect(growsLinearly(1_000, prepare)).toBe(true);
 });
 
 const LIMIT_MS = 100;
