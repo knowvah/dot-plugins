@@ -4,6 +4,7 @@ import { browserTests, openGraph, settle } from '../helpers/browser.js';
 
 const GRAPH = 'graph { a [pos="0,0"]; b [pos="100,60"]; a -- b }';
 const SWIPE = 200;
+const STEP = 20;
 const test = browserTests();
 
 /** Opens a graph in a page that is long enough to scroll. */
@@ -33,12 +34,21 @@ async function turnWheel(page: Page): Promise<{ page: boolean; graph: boolean }>
   return { page: scrolled, graph: !before.equals(await picture()) };
 }
 
+/** Moves a finger up over the graph. Returns how far the page scrolled, and scrolls it back. */
 async function swipe(page: Page): Promise<number> {
   const session = await page.context().newCDPSession(page);
-  await session.send('Input.synthesizeScrollGesture', {
-    x: 450, y: 350, yDistance: -SWIPE, gestureSourceType: 'touch', preventFling: true,
-  });
+  // One event at a time, because Chromium's ready-made swipe does not scroll on Linux.
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: { x: number; y: number }[]) =>
+    session.send('Input.dispatchTouchEvent', { type, touchPoints });
+  const finger = (moved: number) => [{ x: 450, y: 350 - moved }];
+  await touch('touchStart', finger(0));
+  for (let moved = STEP; moved <= SWIPE; moved += STEP) await touch('touchMove', finger(moved));
+  // Rest before lifting the finger, or the page glides on.
+  await page.waitForTimeout(200);
+  await touch('touchMove', finger(SWIPE));
+  await touch('touchEnd', []);
   await session.detach();
+  await settle(page);
   return page.evaluate(() => {
     const scrolled = scrollY;
     scrollTo(0, 0);
