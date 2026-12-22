@@ -190,6 +190,30 @@ describe('stopping', () => {
   });
 });
 
+/** Presses and lets go at a point, 1000 by 800. */
+function clickAt(clientX: number, clientY: number): void {
+  const element = surface();
+  element.setPointerCapture = () => {};
+  for (const type of ['pointerdown', 'pointerup']) {
+    element.dispatchEvent(new PointerEvent(type, { pointerId: 1, clientX, clientY }));
+  }
+}
+
+describe('selecting', () => {
+  // Fitted, a is at 50, 400 and b at 950, 400.
+  it('selects a node, an edge or nothing with a click', async () => {
+    const { open, renderers } = setUp();
+    await open(readyReply(PAIR));
+    const selected = () => renderers[0]!.marks.selected;
+    clickAt(950, 402);
+    expect(selected()).toEqual({ kind: 'node', index: 1 });
+    clickAt(500, 401);
+    expect(selected()).toEqual({ kind: 'edge', index: 0 });
+    clickAt(500, 100);
+    expect(selected()).toBeUndefined();
+  });
+});
+
 describe('looking around', () => {
   it('draws once per frame, however many events arrive', async () => {
     const { open, renderers } = setUp();

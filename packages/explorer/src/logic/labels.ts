@@ -1,7 +1,8 @@
 import type { SceneData } from '../data/extract.js';
 import type { SpatialIndex } from '../data/spatial.js';
 import { type Point, type Size, toScreen, type View, visibleBounds } from './camera.js';
-import { LABEL_HEIGHT, NODE_RADIUS } from './sizes.js';
+import { RANK } from './marks.js';
+import { LABEL_HEIGHT, NODE_RADIUS, SELECTED_RADIUS } from './sizes.js';
 
 /** Pixels, y down. x is the left edge of the text and y its middle. */
 export interface PlacedLabel {
@@ -10,7 +11,7 @@ export interface PlacedLabel {
   y: number;
 }
 
-/** With more nodes than this on screen, labels could not be read, so none are drawn. */
+/** With more nodes than this on screen, labels could not be read, so only nodes that stand out get one. */
 export const MAX_NODES_LABELLED = 1_000;
 const GAP = 3;
 /** Labels are checked only against others in the same cells, so the work does not grow with every pair. */
@@ -66,7 +67,10 @@ export interface LabelSource {
   measure(text: string): number;
 }
 
-/** Prepares a scene once, then places labels for any view of it. The busiest nodes come first. */
+/**
+ * Prepares a scene once, then places labels for any view of it. `ranks` has a RANK for each node:
+ * higher ranks come first, then nodes with more edges.
+ */
 export function createLabelPlacer({ scene, index, measure }: LabelSource) {
   const { positions, labels } = scene;
   const edgeCounts = countEdges(scene);
@@ -78,22 +82,30 @@ export function createLabelPlacer({ scene, index, measure }: LabelSource) {
     widths.set(node, width);
     return width;
   };
-  const labelAt = (node: number, { x, y }: Point): PlacedLabel => ({
+  const labelAt = (node: number, { x, y }: Point, radius: number): PlacedLabel => ({
     text: labels.text.slice(labels.offsets[node], labels.offsets[node + 1]),
-    x: x + NODE_RADIUS + GAP,
+    x: x + radius + GAP,
     y,
   });
 
-  return (view: View, size: Size): PlacedLabel[] => {
+  const nodesToLabel = (visible: number[], ranks: Uint8Array): number[] => {
+    if (visible.length <= MAX_NODES_LABELLED) return visible;
+    const standOut = visible.filter((node) => ranks[node]! > RANK.usual);
+    if (standOut.length <= MAX_NODES_LABELLED) return standOut;
+    return standOut.filter((node) => ranks[node] === RANK.selected);
+  };
+
+  return (view: View, size: Size, ranks: Uint8Array): PlacedLabel[] => {
     const { minX, minY, maxX, maxY } = visibleBounds(view, size, 0);
-    const nodes = index.search(minX, minY, maxX, maxY);
-    if (nodes.length > MAX_NODES_LABELLED) return [];
-    nodes.sort((a, b) => edgeCounts[b]! - edgeCounts[a]! || a - b);
+    const nodes = nodesToLabel(index.search(minX, minY, maxX, maxY), ranks);
+    nodes.sort((a, b) => ranks[b]! - ranks[a]! || edgeCounts[b]! - edgeCounts[a]! || a - b);
     const space = createSpace(size);
     const placed: PlacedLabel[] = [];
     for (const node of nodes) {
       const point = { x: positions[node * 2]!, y: positions[node * 2 + 1]! };
-      const label = labelAt(node, toScreen(view, size, point));
+      // Clear of the ring around a selected node.
+      const radius = ranks[node] === RANK.selected ? SELECTED_RADIUS : NODE_RADIUS;
+      const label = labelAt(node, toScreen(view, size, point), radius);
       if (label.text === '') continue;
       const right = label.x + widthOf(node, label.text);
       if (space.claim({ left: label.x, right, top: label.y - LABEL_HEIGHT / 2 })) placed.push(label);

@@ -3,11 +3,13 @@ import type { SceneData } from '../../src/data/extract.js';
 import type { PlacedArrow } from '../../src/logic/arrows.js';
 import type { View } from '../../src/logic/camera.js';
 import type { PlacedLabel } from '../../src/logic/labels.js';
+import { type Marks, NO_MARKS } from '../../src/logic/marks.js';
 import type { CreateRenderer, Renderer } from '../../src/render/renderer.js';
 
 export interface FakeRenderer extends Renderer {
   scene?: SceneData;
   views: View[];
+  marks: Marks;
   labels: readonly PlacedLabel[];
   arrows: readonly PlacedArrow[];
   destroy: Mock<() => void>;
@@ -21,6 +23,7 @@ export function fakeRenderers(mount: () => Promise<void> = async () => {}) {
   const create: CreateRenderer = (onError) => {
     const renderer: FakeRenderer = {
       views: [],
+      marks: NO_MARKS,
       labels: [],
       arrows: [],
       mount(_, scene, view) {
@@ -29,6 +32,7 @@ export function fakeRenderers(mount: () => Promise<void> = async () => {}) {
         return mount();
       },
       setView: (view) => void renderer.views.push(view),
+      setMarks: (marks) => void (renderer.marks = marks),
       setLabels: (labels) => void (renderer.labels = labels),
       setArrows: (arrows) => void (renderer.arrows = arrows),
       destroy: vi.fn<() => void>(),

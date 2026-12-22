@@ -1,6 +1,7 @@
 import { arrowsFor } from '../logic/arrows.js';
 import { fitView, panBy, type Size, zoomAt, zoomRange } from '../logic/camera.js';
 import { createLabelPlacer } from '../logic/labels.js';
+import { type Marks, NO_MARKS, rankNodes } from '../logic/marks.js';
 import { type Item, pick, type PickSource } from '../logic/pick.js';
 import { createTextMeasurer } from '../render/label-canvas.js';
 import type { Renderer } from '../render/renderer.js';
@@ -9,6 +10,7 @@ import { attachInput } from './input.js';
 export interface SceneView {
   /** Settles when the graph is first drawn, or cannot be. */
   readonly ready: Promise<void>;
+  setMarks(marks: Marks): void;
   destroy(): void;
 }
 
@@ -46,10 +48,11 @@ export function showScene({ stage, renderer, source, onPick }: SceneParts): Scen
   let size = sizeOf(stage);
   let fitted = fitView(scene.positions, size);
   let view = fitted;
+  let ranks = rankNodes(scene, NO_MARKS);
   const frame = createFrame(() => {
     renderer.setView(view);
     renderer.setArrows(arrowsFor(scene, view, size));
-    renderer.setLabels(placeLabels(view, size));
+    renderer.setLabels(placeLabels(view, size, ranks));
   });
   const moveTo = (next: typeof view) => {
     view = next;
@@ -83,6 +86,11 @@ export function showScene({ stage, renderer, source, onPick }: SceneParts): Scen
     ready: renderer.mount(stage, scene, view).then(() => {
       if (!destroyed) start();
     }),
+    setMarks(marks) {
+      ranks = rankNodes(scene, marks);
+      renderer.setMarks(marks);
+      frame.request();
+    },
     destroy() {
       destroyed = true;
       stop();

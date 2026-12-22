@@ -1,24 +1,26 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { View } from '../src/logic/camera.js';
-import { keepSurface, type Surface, type SurfaceEvents } from '../src/render/surface.js';
+import { type Marks, NO_MARKS } from '../src/logic/marks.js';
+import { keepSurface, type Surface, type SurfaceEvents, type SurfaceState } from '../src/render/surface.js';
 import { assertWebGL2 } from '../src/render/webgl.js';
 
 const VIEW: View = { cx: 0, cy: 0, scale: 1 };
 const MOVED: View = { cx: 0.3, cy: 0.2, scale: 50 };
+const MARKS: Marks = { matches: Uint32Array.of(1, 2), selected: { kind: 'edge', index: 0 } };
 
 /** Surfaces whose events the test fires by hand. */
 function fakeSurfaces() {
   const all: {
-    view: View; events: SurfaceEvents; surface: Surface; draw(): void; fail(error: Error): void;
+    state: SurfaceState; events: SurfaceEvents; surface: Surface; draw(): void; fail(error: Error): void;
   }[] = [];
-  const start = (view: View, events: SurfaceEvents): Surface => {
+  const start = (state: SurfaceState, events: SurfaceEvents): Surface => {
     let draw!: () => void;
     let fail!: (error: Error) => void;
     const ready = new Promise<void>((resolve, reject) => ([draw, fail] = [resolve, reject]));
     // Like deck.gl, ending a surface can itself report a lost context.
-    const surface = { ready, setView: vi.fn(), destroy: vi.fn(() => events.onLost()) };
-    all.push({ view, events, surface, draw, fail });
+    const surface = { ready, setView: vi.fn(), setMarks: vi.fn(), destroy: vi.fn(() => events.onLost()) };
+    all.push({ state, events, surface, draw, fail });
     return surface;
   };
   return { all, start };
@@ -35,13 +37,16 @@ async function mounted() {
 }
 
 describe('a lost context', () => {
-  it('is rebuilt once, with the current camera', async () => {
+  it('is rebuilt once, with the current camera and marks', async () => {
     const { all, keeper, onError } = await mounted();
     keeper.setView(MOVED);
     expect(all[0]!.surface.setView).toHaveBeenCalledWith(MOVED);
+    expect(all[0]!.state).toEqual({ view: VIEW, marks: NO_MARKS });
+    keeper.setMarks(MARKS);
+    expect(all[0]!.surface.setMarks).toHaveBeenCalledWith(MARKS);
     all[0]!.events.onLost();
     expect(all).toHaveLength(2);
-    expect(all[1]!.view).toEqual(MOVED);
+    expect(all[1]!.state).toEqual({ view: MOVED, marks: MARKS });
     expect(all[0]!.surface.destroy).toHaveBeenCalledTimes(1);
     all[0]!.events.onLost();
     expect(all).toHaveLength(2);
@@ -96,9 +101,9 @@ describe('a failed rebuild', () => {
     const { start, all } = fakeSurfaces();
     const onError = vi.fn();
     let calls = 0;
-    const keeper = keepSurface((view, events) => {
+    const keeper = keepSurface((state, events) => {
       if (++calls > 1) throw new Error('Cannot create');
-      return start(view, events);
+      return start(state, events);
     }, onError);
     const ready = keeper.mount(VIEW);
     all[0]!.draw();

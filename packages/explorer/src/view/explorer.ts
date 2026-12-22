@@ -1,5 +1,7 @@
 import type { DataClient, LoadResult } from '../data/client.js';
 import { openIndex } from '../data/spatial.js';
+import { NO_MARKS } from '../logic/marks.js';
+import type { Item } from '../logic/pick.js';
 import type { CreateRenderer } from '../render/renderer.js';
 import { fillParent } from '../render/style.js';
 import type { Explorer, OpenResult } from '../types.js';
@@ -63,8 +65,9 @@ export function createViewer(container: HTMLElement, { client, createRenderer, o
       onError(error);
     });
     try {
+      const onPick = (selected: Item | undefined) => sceneView?.setMarks({ ...NO_MARKS, selected });
       const source = { scene, nodes: openIndex(index), edges: openIndex(edgeIndex) };
-      sceneView = showScene({ stage, renderer, source, onPick: () => {} });
+      sceneView = showScene({ stage, renderer, source, onPick });
       await sceneView.ready;
     } catch (error) {
       return opening === id ? fail({ message: (error as Error).message }) : CANCELLED;

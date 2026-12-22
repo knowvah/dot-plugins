@@ -9,3 +9,10 @@ export function edgeEndPoints({ edges, positions }: SceneData): Float32Array {
   });
   return ends;
 }
+
+/** x, y for each of these nodes. */
+export function pointsOf({ positions }: SceneData, nodes: ArrayLike<number>): Float32Array {
+  const points = new Float32Array(nodes.length * 2);
+  for (let i = 0; i < nodes.length; i++) points.set(positions.subarray(nodes[i]! * 2, nodes[i]! * 2 + 2), i * 2);
+  return points;
+}

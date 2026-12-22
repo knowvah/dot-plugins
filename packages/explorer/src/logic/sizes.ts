@@ -1,6 +1,9 @@
 /** Sizes in CSS pixels that placement and drawing must agree on. */
 export const NODE_RADIUS = 2.5;
 export const MIN_NODE_RADIUS = 0.5;
+/** The ring around the selected node, and how thick it and a selected edge are drawn. */
+export const SELECTED_RADIUS = 7;
+export const SELECTED_WIDTH = 2.5;
 export const LABEL_FONT_SIZE = 11;
 export const LABEL_HEIGHT = 14;
 export const ARROW_LENGTH = 8;
