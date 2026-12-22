@@ -38,10 +38,11 @@ const tabs = (kind: string) =>
   vscode.window.tabGroups.all.flatMap((group) => group.tabs).filter(({ input }) =>
     input instanceof vscode.TabInputWebview && input.viewType.endsWith(kind));
 /** Offers and errors show as notifications. */
+const notifications = () =>
+  inWorkbench<string[]>('the window', `
+    return [...document.querySelectorAll('.notification-list-item')].map((item) => item.textContent);`);
 const notification = (text: string) =>
-  inWorkbench<string>(`the notification "${text}"`, `
-    const all = [...document.querySelectorAll('.notification-list-item')];
-    return all.find((item) => item.textContent.includes(${JSON.stringify(text)}))?.textContent;`);
+  until(`the notification "${text}"`, async () => (await notifications()).find((shown) => shown.includes(text)));
 const acceptOffer = () =>
   inWorkbench<boolean>('the offer', `
     const buttons = [...document.querySelectorAll('.notification-list-item .monaco-button')];
@@ -119,9 +120,7 @@ describe('explorer in VS Code', () => {
     await vscode.window.showTextDocument(file);
     await settle(1000);
     // Only ours: VS Code may show notifications of its own.
-    const offers = await inWorkbench<string[]>('the window', `
-      const all = [...document.querySelectorAll('.notification-list-item')].map((item) => item.textContent);
-      return all.filter((text) => text.includes('Open in Explorer'));`);
+    const offers = (await notifications()).filter((text) => text.includes('Open in Explorer'));
     assert.deepEqual(offers, []);
   });
 
