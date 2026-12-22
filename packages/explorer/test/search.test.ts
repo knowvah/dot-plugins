@@ -86,6 +86,12 @@ describe('attributes', () => {
     expect(attributesOf(columns.nodes, 1)).toContainEqual({ key: 'shape', value: 'oval', html: false });
   });
 
+  it('finds the right value when only some nodes have the attribute', () => {
+    const columns = read('graph { a [k=1]; b; c [k=3]; d [k=4]; e }');
+    const values = [0, 1, 2, 3, 4].map((node) => attributesOf(columns.nodes, node).map(({ value }) => value));
+    expect(values).toEqual([['1'], [], ['3'], ['4'], []]);
+  });
+
   it('gives back the values of an edge', () => {
     const columns = read('digraph { a -> b [color=red]; b -> a }');
     expect(attributesOf(columns.edges, 0)).toEqual([{ key: 'color', value: 'red', html: false }]);
