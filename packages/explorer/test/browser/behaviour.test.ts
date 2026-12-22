@@ -1,7 +1,7 @@
 import type { Page } from 'playwright';
 import { expect, it, vi } from 'vitest';
 import { MAX_NODES_LABELLED } from '../../src/logic/labels.js';
-import { browserTests, chooseFile, noWorkers, openGraph, pressKeys, waitForStatus } from '../helpers/browser.js';
+import { browserTests, chooseFile, goToMatch, messageOf, noWorkers, openGraph, pressKeys, searchFor, waitForStatus } from '../helpers/browser.js';
 import { generateMesh } from '../helpers/generate.js';
 
 const test = browserTests();
@@ -31,27 +31,28 @@ test('keeps answering while a large file is parsed, and stops when cancelled', a
     }, 10);
     dispatchEvent(new DragEvent('drop', { dataTransfer: transfer, cancelable: true }));
   }, generateMesh(120_000, 1));
-  const stage = page.locator('#stage');
-  await vi.waitFor(async () => expect(await stage.textContent()).toMatch(/^Parsing… 0\.[4-9] s$/), {
+  await vi.waitFor(async () => expect(await messageOf(page)).toMatch(/^Parsing… 0\.[4-9] s$/), {
     timeout: 20_000, interval: 20,
   });
   expect(page.workers()).toHaveLength(1);
   await page.click('#cancel');
   await waitForStatus(page, 'cancelled');
   expect(await page.textContent('#status')).toBe('Cancelled graph.gv');
-  expect(await stage.textContent()).toBe('');
+  expect(await messageOf(page)).toBe('');
   await noWorkers(page);
   const longestGap = await page.evaluate(() => (globalThis as unknown as { longestGap: number }).longestGap);
   // A parse on the page itself would leave one gap as long as the parse so far.
   expect(longestGap).toBeLessThan(300);
 });
 
-test('brings back the same picture after losing the WebGL context', async ({ page }) => {
+test('brings back the same picture, with the selection and matches, after losing the WebGL context', async ({ page }) => {
   const stage = page.locator('#stage');
   await openGraph(page, 'graph { a [pos="0,0"] }');
   const other = await stage.screenshot();
   await openGraph(page, generateMesh(300, 1));
   await pressKeys(page, '+', 3);
+  await searchFor(page, 'n1');
+  await goToMatch(page, 'n1');
   const before = await stage.screenshot();
   expect(before.equals(other)).toBe(false);
   const lost = await page.evaluate(() => {
@@ -78,7 +79,7 @@ test('labels nodes only once zoomed in', async ({ page }) => {
 test('shows where a syntax error is, and markup from the file as text', async ({ page }) => {
   await chooseFile(page, 'graph {\n  a [label="<img src=x>" "<img src=y>"];\n}\n');
   await waitForStatus(page, 'error');
-  expect(await page.textContent('#stage')).toMatch(/^Line 2, column \d+: /);
+  expect(await messageOf(page)).toMatch(/^Line 2, column \d+: /);
   expect(await page.locator('#stage img').count()).toBe(0);
 });
 
@@ -91,7 +92,7 @@ test('suggests the SVG preview when WebGL2 is unavailable', async ({ page }) => 
   });
   await chooseFile(page, 'graph { a [pos="0,0"] }');
   await waitForStatus(page, 'error');
-  expect(await page.textContent('#stage')).toMatch(/WebGL2 is not available here\. Try the SVG preview/);
+  expect(await messageOf(page)).toMatch(/WebGL2 is not available here\. Try the SVG preview/);
 });
 
 test('collects a policy violation, which would fail any of these tests', async ({ page, problems }) => {

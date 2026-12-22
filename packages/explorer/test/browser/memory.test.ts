@@ -1,6 +1,6 @@
 import type { CDPSession } from 'playwright';
 import { expect, vi } from 'vitest';
-import { browserTests, chooseFile, noWorkers, openGraph, settle } from '../helpers/browser.js';
+import { browserTests, chooseFile, goToMatch, noWorkers, openGraph, searchFor, settle } from '../helpers/browser.js';
 import { generateTree } from '../helpers/generate.js';
 
 const test = browserTests();
@@ -28,13 +28,15 @@ function growth(usage: Usage[], key: keyof Usage): number {
   return lowest(usage.slice(-5)) - lowest(usage.slice(3, 8));
 }
 
-test('leaves no workers behind and stops using more memory after 20 opens and closes', async ({ page }) => {
+test('leaves no workers behind and stops using more memory after 20 rounds of opening, searching and closing', async ({ page }) => {
   const session = await page.context().newCDPSession(page);
   const nodes = 3_000;
   const source = generateTree(nodes, 1);
   const usage: Usage[] = [];
   for (let i = 0; i < 20; i++) {
     await openGraph(page, source);
+    await searchFor(page, 'host 1');
+    await goToMatch(page, 'n1');
     await page.click('#close');
     await settle(page);
     usage.push(await readUsage(session));
