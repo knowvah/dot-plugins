@@ -46,6 +46,8 @@ const result = await explorer.open(await file.arrayBuffer());
   | `cancelled` | `cancel()`, `dispose()` or a newer `open` stopped it |
   | `error` | The file could not be shown. Syntax errors have a `line` and `column` |
 
+- If your page scrolls, set `clickToActivate: true`. The wheel and touch then move the
+  page until someone clicks the graph, and again after they click elsewhere.
 - Call `dispose()` when you are done. It ends the worker and frees the GPU memory.
 - Drag or use the arrow keys to pan, scroll or press `+` and `-` to zoom, and press
   `0` to see the whole graph.

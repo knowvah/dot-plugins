@@ -46,7 +46,11 @@ async function open(file: File): Promise<void> {
   const id = ++latest;
   setStatus('opening', `Opening ${file.name}`);
   cancelButton.disabled = closeButton.disabled = false;
-  explorer ??= createExplorer(stage, { createWorker, onError: (error) => setStatus('failed', error.message) });
+  explorer ??= createExplorer(stage, {
+    createWorker,
+    clickToActivate: 'clickToActivate' in document.body.dataset,
+    onError: (error) => setStatus('failed', error.message),
+  });
   const result = await explorer.open(await file.arrayBuffer());
   if (id !== latest) return;
   cancelButton.disabled = true;
