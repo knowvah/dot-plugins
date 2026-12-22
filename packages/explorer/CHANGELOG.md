@@ -1,5 +1,26 @@
 # Changelog
 
+## [4.2.0](https://github.com/knowvah/dot-plugins/compare/dot-explorer-v4.1.0...dot-explorer-v4.2.0) (2026-12-22)
+
+
+### Features
+
+* search data for the explorer (M4, 1 of 4) ([d91596f](https://github.com/knowvah/dot-plugins/commit/d91596f78a211a2957177e80510f1fd36f14442d))
+* search the explorer (M4, 3 of 4) ([fb5de54](https://github.com/knowvah/dot-plugins/commit/fb5de54312607e466192e0dd95c3bab3c75636af))
+* select nodes and edges in the explorer (M4, 2 of 4) ([2d9ff80](https://github.com/knowvah/dot-plugins/commit/2d9ff80f76179cd6173b3954124564a24c7b7995))
+* **T1:** search nodes by name and attribute ([89c9435](https://github.com/knowvah/dot-plugins/commit/89c9435b44e745931f9365e1d534e2b45d7c763a))
+* **T2:** keep the worker alive to answer questions ([aa275f2](https://github.com/knowvah/dot-plugins/commit/aa275f2a25c2bd3c540524bb1a009c1b0fc3f0d5))
+* **T3:** find the item nearest to a click ([e200368](https://github.com/knowvah/dot-plugins/commit/e2003686c3af32e7574ce63805f1a421780acd0a))
+* **T4:** show the selection and matches on the graph ([6c7d53e](https://github.com/knowvah/dot-plugins/commit/6c7d53e2746297c6486534b4a2d4adc1e73d1a42))
+* **T5:** show the attributes of the selected item ([ee620fd](https://github.com/knowvah/dot-plugins/commit/ee620fdfc7ebee92c7b948939f8c1d306ac762e1))
+* **T6:** add the search box ([b9f52d9](https://github.com/knowvah/dot-plugins/commit/b9f52d923e88f2db7dc48f4177603842384f1ac5))
+* **vscode:** search and details in VS Code, 1.5.0 (M4, 4 of 4) ([0dd3685](https://github.com/knowvah/dot-plugins/commit/0dd368537729b8f489efc635fe9b850d967f1ad7))
+
+
+### Bug Fixes
+
+* **T5:** keep the clicked item clear of its details ([39fc060](https://github.com/knowvah/dot-plugins/commit/39fc0603178856aca0f767e9ec5db5fa364d5e9d))
+
 ## [4.1.0](https://github.com/knowvah/dot-plugins/compare/dot-explorer-v4.0.0...dot-explorer-v4.1.0) (2026-12-21)
 
 
