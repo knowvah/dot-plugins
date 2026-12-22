@@ -12,5 +12,6 @@ export function createExplorer(container: HTMLElement, options: ExplorerOptions)
     client: createDataClient(() => options.createWorker('data'), onError),
     createRenderer: createDeckRenderer,
     onError,
+    clickToActivate: options.clickToActivate ?? false,
   });
 }

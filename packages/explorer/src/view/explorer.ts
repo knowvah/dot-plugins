@@ -3,6 +3,7 @@ import { openIndex } from '../data/spatial.js';
 import type { CreateRenderer } from '../render/renderer.js';
 import { fillParent } from '../render/style.js';
 import type { Explorer, OpenResult } from '../types.js';
+import { activateOnFocus } from './activation.js';
 import { type GraphView, showGraph } from './graph-view.js';
 import { createMessages, errorText, needsLayoutText } from './messages.js';
 import { createSearch } from './search.js';
@@ -11,6 +12,7 @@ export interface ViewerParts {
   client: DataClient;
   createRenderer: CreateRenderer;
   onError(error: Error): void;
+  clickToActivate?: boolean;
 }
 
 const CANCELLED: OpenResult = { status: 'cancelled' };
@@ -33,8 +35,10 @@ function createElements(container: HTMLElement) {
 }
 
 /** The viewer, with its worker client and renderer passed in so tests can replace them. */
-export function createViewer(container: HTMLElement, { client, createRenderer, onError }: ViewerParts): Explorer {
+export function createViewer(container: HTMLElement, parts: ViewerParts): Explorer {
+  const { client, createRenderer, onError } = parts;
   const { root, stage } = createElements(container);
+  if (parts.clickToActivate) activateOnFocus(root, stage);
   const messages = createMessages(root);
   const search = createSearch({ root, stage, client });
   let graph: GraphView | undefined;

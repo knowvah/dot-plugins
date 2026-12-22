@@ -408,3 +408,12 @@ it('asks the host for a data worker', async () => {
   explorer.dispose();
   expect(await result).toEqual({ status: 'cancelled' });
 });
+
+it.each([
+  [true, 'manipulation'],
+  [false, 'none'],
+])('with clickToActivate %s, touch-action starts as %s', (clickToActivate, touchAction) => {
+  const explorer = createExplorer(container, { createWorker: fakeWorkers().create, clickToActivate });
+  expect(surface().style.touchAction).toBe(touchAction);
+  explorer.dispose();
+});

@@ -119,6 +119,8 @@ function deckSurface(parent: HTMLDivElement, scene: SceneData): StartSurface {
       deck = new Deck({
         parent,
         controller: false,
+        // The parent decides: a browser allows only what an element and those around it all allow.
+        touchAction: 'manipulation',
         layers: [...layers, ...createMarkLayers(scene, ends, marks)],
         views: new OrthographicView({ flipY: false }),
         viewState: viewState(view),
