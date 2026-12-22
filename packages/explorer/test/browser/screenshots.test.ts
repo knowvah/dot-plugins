@@ -1,6 +1,6 @@
 import type { Page } from 'playwright';
 import { expect } from 'vitest';
-import { browserTests, chooseFile, openGraph, pressKeys, REMOTE_BROWSER, waitForStatus } from '../helpers/browser.js';
+import { browserTests, chooseFile, goToMatch, openGraph, pressKeys, REMOTE_BROWSER, searchFor, settle, waitForStatus } from '../helpers/browser.js';
 import { checkBaseline, compareImages, MAX_CHANGED_PIXELS } from '../helpers/compare-images.js';
 import { generateMesh, generateTree } from '../helpers/generate.js';
 
@@ -30,6 +30,23 @@ screenshotTest('draws arrowheads on a directed graph', async ({ page }) => {
     a -> b -> c -> d -> a; a -> c; d -> b
   }`);
   await checkBaseline('arrowheads', await stageImage(page), update);
+});
+
+screenshotTest('draws matches, the selected node and its details', async ({ page }) => {
+  await openGraph(page, generateTree(400, 1));
+  await searchFor(page, 'host 1');
+  await goToMatch(page, 'n1');
+  await checkBaseline('search', await stageImage(page), update);
+});
+
+screenshotTest('draws a selected edge', async ({ page }) => {
+  await openGraph(page, 'digraph { a [pos="0,0"]; b [pos="100,80"]; c [pos="200,0"]; a -> b -> c; a -> c [weight=3] }');
+  const { x, y, width, height } = (await page.locator('#stage').boundingBox())!;
+  // The bottom edge. The graph fills 90% of the width, and is 0.4 times as high as it is wide.
+  await page.mouse.click(x + width / 2, y + height / 2 + 0.9 * width * 0.2);
+  await page.locator('#stage h2', { hasText: 'a → c' }).waitFor();
+  await settle(page);
+  await checkBaseline('selected-edge', await stageImage(page), update);
 });
 
 screenshotTest('explains what to do when a graph has no positions', async ({ page }) => {

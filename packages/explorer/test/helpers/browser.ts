@@ -72,6 +72,26 @@ export async function openGraph(page: Page, source: string): Promise<void> {
   await settle(page);
 }
 
+/** What the explorer says over the graph, such as progress or an error. */
+export const messageOf = (page: Page) => page.locator('#stage [role="status"]').first().textContent();
+
+/** Searches with the keyboard, and waits for the count. */
+export async function searchFor(page: Page, text: string): Promise<void> {
+  await page.focus('#stage [tabindex="0"]');
+  await page.keyboard.press('/');
+  await page.keyboard.type(text);
+  // Not waitForSelector: that returns a handle, which keeps the box in memory after it closes.
+  await page.locator('#stage [role="search"] [role="status"]:not(:empty)').waitFor();
+  await settle(page);
+}
+
+/** Goes to the next match, and waits for its details. */
+export async function goToMatch(page: Page, name: string): Promise<void> {
+  await page.keyboard.press('Enter');
+  await page.locator('#stage h2', { hasText: name }).waitFor();
+  await settle(page);
+}
+
 export async function pressKeys(page: Page, key: string, times: number): Promise<void> {
   await page.focus('#stage [tabindex="0"]');
   for (let i = 0; i < times; i++) await page.keyboard.press(key);

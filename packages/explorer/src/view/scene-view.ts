@@ -1,5 +1,5 @@
 import { arrowsFor } from '../logic/arrows.js';
-import { fitView, panBy, type Point, type Size, zoomAt, zoomRange } from '../logic/camera.js';
+import { centreOn, fitView, panBy, type Point, type Size, zoomAt, zoomRange } from '../logic/camera.js';
 import { createLabelPlacer } from '../logic/labels.js';
 import { type Marks, NO_MARKS, rankNodes } from '../logic/marks.js';
 import { type Item, pick, type PickSource } from '../logic/pick.js';
@@ -11,6 +11,8 @@ export interface SceneView {
   /** Settles when the graph is first drawn, or cannot be. */
   readonly ready: Promise<void>;
   setMarks(marks: Marks): void;
+  /** Moves a node to the middle, zoomed in enough to read labels. Returns where it now is on the stage. */
+  centre(node: number): Point;
   /** Moves the graph by this many pixels. */
   pan(dx: number, dy: number): void;
   destroy(): void;
@@ -88,6 +90,11 @@ export function showScene({ stage, renderer, source, onPick }: SceneParts): Scen
     ready: renderer.mount(stage, scene, view).then(() => {
       if (!destroyed) start();
     }),
+    centre(node) {
+      const point = { x: scene.positions[node * 2]!, y: scene.positions[node * 2 + 1]! };
+      moveTo(centreOn(view, point, scene.nodeCount, zoomRange(fitted)));
+      return { x: size.width / 2, y: size.height / 2 };
+    },
     pan: (dx, dy) => moveTo(panBy(view, dx, dy)),
     setMarks(marks) {
       ranks = rankNodes(scene, marks);

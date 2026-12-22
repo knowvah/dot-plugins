@@ -64,9 +64,9 @@ describe('opening', () => {
   it('shows progress, then the fitted graph with its labels', async () => {
     const { workers, renderers, explorer } = setUp();
     const result = explorer.open(FILE());
-    expect(container.textContent).toMatch(/^Starting… \d+\.\d s$/);
+    expect(message()).toMatch(/^Starting… \d+\.\d s$/);
     workers[0]!.reply({ type: 'progress', step: 'parsing' });
-    expect(container.textContent).toMatch(/^Parsing… \d+\.\d s$/);
+    expect(message()).toMatch(/^Parsing… \d+\.\d s$/);
     workers[0]!.reply(readyReply(PAIR));
     expect(await result).toEqual({ status: 'ready', nodes: 2, edges: 1 });
     expect(message()).toBe('');
@@ -94,7 +94,7 @@ describe('opening', () => {
     const { open } = setUp();
     const reply = { type: 'error', message: `near ${MARKUP}`, line: 4, column: 7 } as const;
     expect(await open(reply)).toEqual({ status: 'error', message: `near ${MARKUP}`, line: 4, column: 7 });
-    expect(container.textContent).toBe(`Line 4, column 7: near ${MARKUP}`);
+    expect(message()).toBe(`Line 4, column 7: near ${MARKUP}`);
     expect(container.querySelector('b')).toBeNull();
   });
 
@@ -109,7 +109,7 @@ describe('opening', () => {
   it('reports a graph that cannot be drawn', async () => {
     const { open, renderers, onError, workers } = setUp(() => Promise.reject(new Error('No WebGL2')));
     expect(await open(readyReply(PAIR))).toEqual({ status: 'error', message: 'No WebGL2' });
-    expect(container.textContent).toBe('No WebGL2');
+    expect(message()).toBe('No WebGL2');
     expect(workers[0]!.terminated).toBe(true);
     expect(renderers[0]!.destroy).toHaveBeenCalledTimes(1);
     expect(onError).not.toHaveBeenCalled();
@@ -134,7 +134,7 @@ describe('stopping', () => {
     explorer.cancel();
     expect(await result).toEqual({ status: 'cancelled' });
     expect(workers[0]!.terminated).toBe(true);
-    expect(container.textContent).toBe('');
+    expect(message()).toBe('');
   });
 
   it('cancels while the graph is first being drawn', async () => {
@@ -147,7 +147,7 @@ describe('stopping', () => {
     finish();
     expect(await result).toEqual({ status: 'cancelled' });
     expect(renderers[0]!.destroy).toHaveBeenCalledTimes(1);
-    expect(container.textContent).toBe('');
+    expect(message()).toBe('');
   });
 
   it('leaves an open graph alone when there is nothing to cancel', async () => {
@@ -203,7 +203,7 @@ function clickAt(clientX: number, clientY: number): void {
 describe('selecting', () => {
   // Fitted, a is at 50, 400 and b at 950, 400.
   const [ON_A, ON_B, ON_EDGE, ON_NOTHING] = [[50, 400], [950, 402], [500, 401], [500, 100]] as const;
-  const panel = () => container.querySelector<HTMLElement>('section')!;
+  const panel = () => container.querySelector<HTMLElement>('section[aria-label="Details"]')!;
 
   async function openPair(source = PAIR) {
     const all = setUp();
@@ -313,8 +313,37 @@ describe('selecting', () => {
     clickAt(...ON_A);
     await answer(0, { names: ['a'], attributes: [] });
     await open(readyReply(PAIR));
-    expect(container.querySelectorAll('section')).toHaveLength(1);
+    expect(container.querySelectorAll('section[aria-label="Details"]')).toHaveLength(1);
     expect([panel().hidden, renderers[1]!.marks.selected]).toEqual([true, undefined]);
+  });
+});
+
+describe('searching', () => {
+  it('jumps to a match, and searches again when the file is reopened', async () => {
+    Element.prototype.scrollIntoView = () => {};
+    const { open, renderers, workers } = setUp();
+    const answerSearch = async (nodes: number[], names: string[]) => {
+      const worker = workers.at(-1)!;
+      const last = () => worker.received.at(-1)!.message as { id: number; query?: { type: string; text: string } };
+      await vi.waitFor(() => expect(last().query).toEqual({ type: 'search', text: 'b' }));
+      worker.reply({ type: 'answer', id: last().id, answer: { nodes: Uint32Array.from(nodes), names } });
+      await new Promise((resolve) => setTimeout(resolve));
+    };
+    await open(readyReply(PAIR));
+    surface().dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true }));
+    const input = container.querySelector('input')!;
+    input.value = 'b';
+    input.dispatchEvent(new InputEvent('input'));
+    await answerSearch([1], ['b']);
+    expect(renderers[0]!.marks).toEqual({ matches: Uint32Array.of(1) });
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    await vi.waitFor(() => expect(renderers[0]!.marks.selected).toEqual({ kind: 'node', index: 1 }));
+    nextFrame();
+    expect(renderers[0]!.views.at(-1)).toMatchObject({ cx: 0.5, cy: 0 });
+
+    await open(readyReply('graph { x [pos="0,0"]; y [pos="1,1"]; b [pos="2,2"] }'));
+    await answerSearch([2], ['b']);
+    expect(renderers[1]!.marks).toEqual({ matches: Uint32Array.of(2) });
   });
 });
 

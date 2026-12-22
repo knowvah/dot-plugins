@@ -1,5 +1,6 @@
 import type { Details } from '../data/protocol.js';
 import type { Corner } from '../logic/camera.js';
+import { element, PANEL_STYLE } from './elements.js';
 
 export interface DetailsPanel {
   show(title: string, attributes: Details['attributes']): void;
@@ -7,21 +8,6 @@ export interface DetailsPanel {
   /** Where it is, while shown. */
   corner(): Corner;
   destroy(): void;
-}
-
-const STYLE = {
-  position: 'absolute', right: '8px', top: '8px', width: '280px', maxWidth: 'calc(100% - 16px)',
-  maxHeight: 'calc(100% - 16px)', boxSizing: 'border-box', overflow: 'auto', padding: '8px 12px',
-  font: '13px sans-serif', color: '#222', background: '#fff', border: '1px solid #bbb', borderRadius: '4px',
-  overflowWrap: 'anywhere', whiteSpace: 'pre-wrap', userSelect: 'text',
-};
-
-/** Text from the file is only ever set through `textContent`, so it cannot become HTML or a link. */
-function element<K extends keyof HTMLElementTagNameMap>(tag: K, text: string, style: Partial<CSSStyleDeclaration> = {}) {
-  const created = document.createElement(tag);
-  created.textContent = text;
-  Object.assign(created.style, style);
-  return created;
 }
 
 function attributeList(attributes: Details['attributes']): HTMLElement {
@@ -38,11 +24,13 @@ function attributeList(attributes: Details['attributes']): HTMLElement {
 
 /** A panel over the graph with the attributes of one item. `onClose` is called when the user closes it. */
 export function createDetailsPanel(parent: HTMLElement, onClose: () => void): DetailsPanel {
-  const panel = document.createElement('section');
+  const panel = element('section', '', {
+    ...PANEL_STYLE, right: '8px', maxHeight: 'calc(100% - 16px)', overflow: 'auto', padding: '8px 12px',
+    overflowWrap: 'anywhere', whiteSpace: 'pre-wrap', userSelect: 'text',
+  });
   panel.setAttribute('aria-label', 'Details');
   // Focusable, so that the arrow keys can scroll it.
   panel.tabIndex = 0;
-  Object.assign(panel.style, STYLE);
   panel.hidden = true;
   const title = element('h2', '', { margin: '0 24px 0 0', font: 'bold 14px sans-serif' });
   // A screen reader announces what was selected, but not every attribute.
