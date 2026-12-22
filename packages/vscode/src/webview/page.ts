@@ -34,6 +34,8 @@ export function startPage(parts: PageParts): (message: ToWebview) => void {
       return;
     }
     bar.hidden = true;
+    // Before opening, which gives the buffer away.
+    post({ type: 'received', byteLength: message.bytes.byteLength });
     explorer.open(message.bytes).then((result) => post({ type: 'result', result: summarize(result) }), fail);
   };
 }

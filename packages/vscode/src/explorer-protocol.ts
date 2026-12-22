@@ -19,6 +19,8 @@ export type FromWebview =
   | { type: 'ready' }
   /** The user asked for the current text. */
   | { type: 'reload' }
+  /** The file has arrived, and parsing starts. Shows how long sending took, which matters in remote sessions. */
+  | { type: 'received'; byteLength: number }
   | { type: 'result'; result: OpenSummary }
   /** A failure after opening, such as a lost WebGL context, or one in the page itself. */
   | { type: 'failed'; message: string }

@@ -35,7 +35,9 @@ function describeResult(result: OpenSummary): string {
   }
 }
 
-function logMessage(log: ExplorerHost['log'], name: string, message: FromWebview): void {
+type Report = Exclude<FromWebview, { type: 'ready' | 'reload' | 'received' }>;
+
+function logMessage(log: ExplorerHost['log'], name: string, message: Report): void {
   switch (message.type) {
     case 'result': {
       const line = `${name}: ${describeResult(message.result)}`;
@@ -50,6 +52,7 @@ function logMessage(log: ExplorerHost['log'], name: string, message: FromWebview
 
 export function createExplorerPanels({ createPanel, read, log, observe }: ExplorerHost): ExplorerPanels {
   const panels = new Map<string, vscode.WebviewPanel>();
+  const sentAt = new WeakMap<vscode.WebviewPanel, number>();
   const isOpen = (file: vscode.Uri, panel: vscode.WebviewPanel) => panels.get(file.toString()) === panel;
   const post = (panel: vscode.WebviewPanel, message: ToWebview) => void panel.webview.postMessage(message);
 
@@ -62,7 +65,15 @@ export function createExplorerPanels({ createPanel, read, log, observe }: Explor
       return;
     }
     // The panel may have closed while the file was read.
-    if (isOpen(file, panel)) post(panel, { type: 'open', bytes: new TextEncoder().encode(text).buffer });
+    if (!isOpen(file, panel)) return;
+    const { buffer: bytes } = new TextEncoder().encode(text);
+    sentAt.set(panel, performance.now());
+    post(panel, { type: 'open', bytes });
+  };
+
+  const logSending = (file: vscode.Uri, panel: vscode.WebviewPanel, byteLength: number): void => {
+    const ms = performance.now() - sentAt.get(panel)!;
+    log.info(`${nameOf(file)}: sent ${(byteLength / 1e6).toFixed(1)} MB in ${ms.toFixed(0)} ms`);
   };
 
   const receive = (file: vscode.Uri, panel: vscode.WebviewPanel, message: FromWebview): void => {
@@ -70,6 +81,7 @@ export function createExplorerPanels({ createPanel, read, log, observe }: Explor
     observe?.(message);
     // `ready` comes again if VS Code reloads the page, such as when the panel moves to a new window.
     if (message.type === 'ready' || message.type === 'reload') void send(file, panel);
+    else if (message.type === 'received') logSending(file, panel, message.byteLength);
     else logMessage(log, nameOf(file), message);
   };
 
