@@ -9,6 +9,10 @@ interface Target {
   url: string;
   webSocketDebuggerUrl: string;
 }
+interface Command {
+  method: string;
+  params: object;
+}
 interface Reply {
   id?: number;
   result?: { result?: { value?: unknown }; exceptionDetails?: { exception?: { description?: string }; text: string } };
@@ -19,13 +23,14 @@ async function targets(): Promise<Target[]> {
   return (await response.json()) as Target[];
 }
 
-function evaluate(target: Target, expression: string): Promise<unknown> {
+/** Sends one command, and returns what it evaluates to, if anything. */
+function send(target: Target, command: Command): Promise<unknown> {
   return new Promise((resolve, reject) => {
     const socket = new WebSocket(target.webSocketDebuggerUrl);
     socket.onerror = () => reject(new Error(`Could not connect to ${target.type}`));
     socket.onclose = () => reject(new Error(`${target.type} closed before it answered`));
     socket.onopen = () =>
-      socket.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression, returnByValue: true } }));
+      socket.send(JSON.stringify({ id: 1, ...command }));
     socket.onmessage = ({ data }) => {
       const { id, result } = JSON.parse(String(data)) as Reply;
       if (id !== 1) return;
@@ -36,6 +41,9 @@ function evaluate(target: Target, expression: string): Promise<unknown> {
     };
   });
 }
+
+const evaluate = (target: Target, expression: string) =>
+  send(target, { method: 'Runtime.evaluate', params: { expression, returnByValue: true } });
 
 export async function until<T>(what: string, attempt: () => Promise<T | undefined> | T | undefined): Promise<T> {
   const deadline = Date.now() + WAIT_MS;
@@ -66,10 +74,24 @@ export function inWebview<T>(what: string, body: string): Promise<T> {
   });
 }
 
+const workbench = async () => (await targets()).find(({ type, url }) => type === 'page' && url.includes('workbench'));
+
+/** Presses a letter with Cmd on a Mac and Ctrl elsewhere, as the user would: it goes wherever the focus is. */
+export async function pressShortcut(letter: string): Promise<void> {
+  const window = (await workbench())!;
+  const isMac = process.platform === 'darwin';
+  const key = {
+    key: letter, code: `Key${letter.toUpperCase()}`, windowsVirtualKeyCode: letter.toUpperCase().charCodeAt(0),
+    modifiers: isMac ? 4 : 2,
+  };
+  await send(window, { method: 'Input.dispatchKeyEvent', params: { type: 'rawKeyDown', ...key } });
+  await send(window, { method: 'Input.dispatchKeyEvent', params: { type: 'keyUp', ...key } });
+}
+
 /** Runs `body` in the main window. */
 export function inWorkbench<T>(what: string, body: string): Promise<T> {
   return until(what, async () => {
-    const page = (await targets()).find(({ type, url }) => type === 'page' && url.includes('workbench'));
+    const page = await workbench();
     const value = page && (await evaluate(page, `(() => { ${body} })()`));
     return value === null ? undefined : (value as T | undefined);
   });

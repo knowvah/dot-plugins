@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { ExplorerOptions, OpenResult } from '@knowvah/dot-explorer';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FromWebview } from '../explorer-protocol.js';
 import { startPage } from './page.js';
 
@@ -80,6 +80,45 @@ describe('startPage', () => {
     opened[0].finish(READY);
     await settle();
     expect(bar.hidden).toBe(false);
+  });
+
+  describe('the focus', () => {
+    const graph = () => document.getElementById('graph')!;
+    const setFocus = (hasFocus: boolean) => vi.spyOn(document, 'hasFocus').mockReturnValue(hasFocus);
+    beforeEach(() => {
+      document.getElementById('stage')!.innerHTML = '<div id="graph" role="application" tabindex="0"></div>';
+    });
+    afterEach(() => void vi.restoreAllMocks());
+
+    const openFile = async () => {
+      receive({ type: 'open', bytes: new ArrayBuffer(1) });
+      opened[0].finish(READY);
+      await settle();
+    };
+
+    it('goes to the graph once it is open', async () => {
+      setFocus(true);
+      await openFile();
+      expect(document.activeElement).toBe(graph());
+    });
+
+    it('is never taken from another part of VS Code, but follows when the panel gets it', async () => {
+      setFocus(false);
+      await openFile();
+      expect(document.activeElement).toBe(document.body);
+      setFocus(true);
+      dispatchEvent(new Event('focus'));
+      expect(document.activeElement).toBe(graph());
+    });
+
+    it('stays where the user put it in the page', async () => {
+      setFocus(true);
+      bar.hidden = false;
+      reload.focus();
+      await openFile();
+      dispatchEvent(new Event('focus'));
+      expect(document.activeElement).toBe(reload);
+    });
   });
 
   it('reports failures after opening', () => {
