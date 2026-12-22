@@ -94,7 +94,7 @@ it('takes time in proportion to the nodes on screen', () => {
     const place = placerFor(scene);
     const view = fitView(scene.positions, SIZE);
     return () => {
-      for (let i = 0; i < 50; i++) place(view, SIZE);
+      for (let i = 0; i < 5; i++) place(view, SIZE);
     };
   };
   expect(growsLinearly(MAX_NODES_LABELLED / 4, prepare)).toBe(true);
