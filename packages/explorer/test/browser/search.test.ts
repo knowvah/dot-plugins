@@ -30,8 +30,8 @@ test('can be used with the keyboard alone', async ({ page }) => {
   await page.keyboard.press('Control+f');
   expect(await focused(page)).toBe('Search nodes');
   await page.keyboard.type('HOST=example');
-  await page.locator('#stage li').first().waitFor();
-  expect(await rows(page)).toEqual(['web', 'db']);
+  // The list shows the matches for each letter on the way: only "other" for the first one.
+  await expect.poll(() => rows(page)).toEqual(['web', 'db']);
   await goToMatch(page, 'web');
   await goToMatch(page, 'db');
   await page.keyboard.press('Shift+Enter');
