@@ -1,9 +1,11 @@
+import { answer } from './answer.js';
+import type { GraphColumns } from './columns.js';
 import { handleFile } from './handle-file.js';
-import type { WorkerReply } from './protocol.js';
+import type { WorkerReply, WorkerRequest } from './protocol.js';
 
 /** The DOM library types `self` as a window; this is the worker's own view. */
 interface WorkerScope {
-  onmessage: ((event: MessageEvent<ArrayBuffer>) => void) | null;
+  onmessage: ((event: MessageEvent<WorkerRequest>) => void) | null;
   postMessage(message: WorkerReply, transfer: ArrayBufferLike[]): void;
 }
 const scope = self as unknown as WorkerScope;
@@ -11,10 +13,19 @@ const scope = self as unknown as WorkerScope;
 function buffersOf(reply: WorkerReply): ArrayBufferLike[] {
   if (reply.type !== 'ready') return [];
   const { positions, edges, labels } = reply.scene;
-  return [positions.buffer, edges.buffer, labels.offsets.buffer, ...(reply.index ? [reply.index] : [])];
+  const indexes = [reply.index, reply.edgeIndex].filter((index) => index !== null);
+  return [positions.buffer, edges.buffer, labels.offsets.buffer, ...indexes];
 }
 
+let columns: GraphColumns | undefined;
+
 scope.onmessage = ({ data }) => {
-  const reply = handleFile(data, (step) => scope.postMessage({ type: 'progress', step }, []));
-  scope.postMessage(reply, buffersOf(reply));
+  if (data.type === 'open') {
+    const { reply, columns: kept } = handleFile(data.bytes, (step) => scope.postMessage({ type: 'progress', step }, []));
+    columns = kept;
+    scope.postMessage(reply, buffersOf(reply));
+  } else {
+    // The page asks only after a `ready` reply, which comes with columns.
+    scope.postMessage({ type: 'answer', id: data.id, answer: answer(columns!, data.query) }, []);
+  }
 };

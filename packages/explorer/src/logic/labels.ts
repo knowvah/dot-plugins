@@ -1,5 +1,5 @@
 import type { SceneData } from '../data/extract.js';
-import type { NodeIndex } from '../data/spatial.js';
+import type { SpatialIndex } from '../data/spatial.js';
 import { type Point, type Size, toScreen, type View, visibleBounds } from './camera.js';
 import { LABEL_HEIGHT, NODE_RADIUS } from './sizes.js';
 
@@ -61,7 +61,7 @@ function countEdges({ nodeCount, edges }: SceneData): Uint32Array {
 
 export interface LabelSource {
   scene: SceneData;
-  index: NodeIndex;
+  index: SpatialIndex;
   /** Width of a text in pixels, in the font it will be drawn with. */
   measure(text: string): number;
 }

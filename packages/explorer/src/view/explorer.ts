@@ -41,13 +41,13 @@ export function createViewer(container: HTMLElement, { client, createRenderer, o
   let disposed = false;
 
   const closeScene = () => {
+    client.close();
     sceneView?.destroy();
     sceneView = undefined;
   };
   const stopOpening = () => {
     if (!opening) return;
     opening = undefined;
-    client.cancel();
     closeScene();
     messages.clear();
   };

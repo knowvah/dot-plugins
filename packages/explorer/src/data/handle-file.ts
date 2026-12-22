@@ -1,8 +1,9 @@
 import { agseterrf, isGvError, parse } from '@knowvah/dot-engine';
 import { readGraph } from '@knowvah/dot-engine/api';
+import { createColumns, type GraphColumns } from './columns.js';
 import { extract } from './extract.js';
 import type { FinalReply, LoadStep } from './protocol.js';
-import { buildIndex } from './spatial.js';
+import { buildEdgeIndex, buildIndex } from './spatial.js';
 
 /** The engine also prints its messages, which quote the file. Errors reach the page in the reply instead. */
 function parseQuietly(bytes: ArrayBuffer) {
@@ -21,16 +22,25 @@ function errorReply(error: unknown): FinalReply {
   return { type: 'error', message, line, column };
 }
 
-/** Everything the worker does with a file. The parsed graph is local, so it is dropped on return. */
-export function handleFile(bytes: ArrayBuffer, onProgress: (step: LoadStep) => void): FinalReply {
+export interface Handled {
+  reply: FinalReply;
+  /** Only with a `ready` reply. Stays in the worker, to answer questions. */
+  columns?: GraphColumns;
+}
+
+/** Reads a file. The parsed graph is local, so it is dropped on return. */
+export function handleFile(bytes: ArrayBuffer, onProgress: (step: LoadStep) => void): Handled {
   try {
     onProgress('parsing');
     const reader = readGraph(parseQuietly(bytes));
     onProgress('preparing');
     const { scene, positioned } = extract(reader);
-    if (positioned < scene.nodeCount) return { type: 'needs-layout', nodes: scene.nodeCount, positioned };
-    return { type: 'ready', scene, index: buildIndex(scene.positions) };
+    if (positioned < scene.nodeCount) {
+      return { reply: { type: 'needs-layout', nodes: scene.nodeCount, positioned } };
+    }
+    const [index, edgeIndex] = [buildIndex(scene.positions), buildEdgeIndex(scene)];
+    return { reply: { type: 'ready', scene, index, edgeIndex }, columns: createColumns(reader) };
   } catch (error) {
-    return errorReply(error);
+    return { reply: errorReply(error) };
   }
 }
