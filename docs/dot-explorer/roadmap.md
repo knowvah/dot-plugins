@@ -124,11 +124,18 @@ attributes.
 
 Checks:
 
-- [ ] Search by name and by attribute value returns within 100 ms on both graphs.
-- [ ] A simple filter such as `HOST=verizon` limits the search to one attribute.
-- [ ] Clicking selects the nearest node or edge within 100 ms.
-- [ ] A label or attribute containing HTML or a script is shown as plain text.
-- [ ] Search, results and details work with the keyboard alone.
+- [x] Search by name and by attribute value returns within 100 ms on both graphs.
+      Measured in [Chrome](../../packages/explorer/bench/results/m2.md) and
+      [VS Code](../../packages/vscode/bench/results/m3.md).
+- [x] A simple filter such as `HOST=verizon` limits the search to one attribute.
+      [Tests](../../packages/explorer/test/search.test.ts).
+- [x] Clicking selects the nearest node or edge within 100 ms.
+      [Tests](../../packages/explorer/test/pick.test.ts), and the same two benchmarks.
+- [x] A label or attribute containing HTML or a script is shown as plain text.
+      [Browser test](../../packages/explorer/test/browser/search.test.ts).
+- [x] Search, results and details work with the keyboard alone.
+      [Browser test](../../packages/explorer/test/browser/search.test.ts). Only nodes: an
+      edge can be selected only by clicking it.
 
 **Version 1 for files that have positions is complete here.**
 

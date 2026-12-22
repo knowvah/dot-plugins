@@ -25,7 +25,7 @@ binary. The `dot` layout is the closest match. The force-directed layouts,
   directives work: ` ```dot engine=neato `, ` ```dot no-render ` (leave as a
   highlighted code block).
 - **Explorer for large graphs** — `DOT: Open in Explorer` pans and zooms smoothly
-  through graphs with tens of thousands of nodes. See
+  through graphs with tens of thousands of nodes, and finds and inspects them. See
   [Exploring large graphs](#exploring-large-graphs).
 - **Readable in every theme** — diagrams keep Graphviz's black on white by default.
   The `dot.preview.useCurrentColor` setting makes them follow the editor's
@@ -83,8 +83,12 @@ preview runs out of time.
   have no `pos`, add them with Graphviz: `sfdp -Tdot in.gv > out.gv`.
 - **Move** by dragging or with the arrow keys. **Zoom** with the wheel, a pinch, or
   `+` and `-`. `0` shows the whole graph. Labels appear as you zoom in.
+- **Search** with `Ctrl+F` (`Cmd+F` on macOS) or `/`. It looks in names and attribute
+  values, ignoring case. `HOST=example` looks in one attribute. `Enter` and
+  `Shift+Enter` step through the matches, and `Escape` closes the search.
+- **Click a node or an edge** to see its attributes. Click an empty spot to clear.
 - **Edits are not followed live.** After an edit, a bar says "File changed". Choose
-  **Reload** to show the new version.
+  **Reload** to show the new version. An open search is repeated.
 - **Edges are straight lines,** and only basic styles are drawn. Use the preview to
   see the graph exactly as Graphviz draws it.
 - **Files over 50 MB cannot be opened,** because VS Code does not share them with
