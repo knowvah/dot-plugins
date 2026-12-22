@@ -7,7 +7,7 @@ import * as vscode from 'vscode';
 import { generateMesh } from '../../../explorer/test/helpers/generate.js';
 import type { FromWebview } from '../../src/explorer-protocol.js';
 import type { DotExtensionApi } from '../../src/extension.js';
-import { inWebview, inWorkbench, pressShortcut, until } from './devtools.js';
+import { focusWindow, inWebview, inWorkbench, pressShortcut, until } from './devtools.js';
 
 const FOLDER = process.env.DOT_TEST_FILES!;
 const COMMAND = 'dot.openInExplorer';
@@ -168,6 +168,7 @@ describe('explorer in VS Code', () => {
   });
 
   it('opens its own search with the usual shortcut', async () => {
+    await focusWindow();
     await explore(SMALL);
     await nextResult();
     await pressShortcut('f');

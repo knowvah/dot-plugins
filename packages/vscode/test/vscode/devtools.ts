@@ -76,16 +76,35 @@ export function inWebview<T>(what: string, body: string): Promise<T> {
 
 const workbench = async () => (await targets()).find(({ type, url }) => type === 'page' && url.includes('workbench'));
 
-/** Presses a letter with Cmd on a Mac and Ctrl elsewhere, as the user would: it goes wherever the focus is. */
-export async function pressShortcut(letter: string): Promise<void> {
+interface Key {
+  key: string;
+  code: string;
+  windowsVirtualKeyCode: number;
+  modifiers?: number;
+}
+/** Goes wherever the focus is, as a real key would. */
+async function press(key: Key): Promise<void> {
   const window = (await workbench())!;
-  const isMac = process.platform === 'darwin';
-  const key = {
-    key: letter, code: `Key${letter.toUpperCase()}`, windowsVirtualKeyCode: letter.toUpperCase().charCodeAt(0),
-    modifiers: isMac ? 4 : 2,
-  };
   await send(window, { method: 'Input.dispatchKeyEvent', params: { type: 'rawKeyDown', ...key } });
   await send(window, { method: 'Input.dispatchKeyEvent', params: { type: 'keyUp', ...key } });
+}
+
+/** Presses a letter with Cmd on a Mac and Ctrl elsewhere. */
+export const pressShortcut = (letter: string) =>
+  press({
+    key: letter,
+    code: `Key${letter.toUpperCase()}`,
+    windowsVirtualKeyCode: letter.toUpperCase().charCodeAt(0),
+    modifiers: process.platform === 'darwin' ? 4 : 2,
+  });
+
+/**
+ * Gives VS Code's window the focus, as if the user were typing in it. While another program has it,
+ * VS Code does not focus the panels it opens. Any simulated key does this; `Page.bringToFront` does not.
+ */
+export async function focusWindow(): Promise<void> {
+  await press({ key: 'Shift', code: 'ShiftLeft', windowsVirtualKeyCode: 16 });
+  await inWorkbench('the window to have the focus', 'return document.hasFocus() || undefined;');
 }
 
 /** Runs `body` in the main window. */
