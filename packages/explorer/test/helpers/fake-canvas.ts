@@ -12,29 +12,15 @@ export interface DrawnText {
  */
 export function stubCanvas(characterWidth = 6) {
   const drawn: DrawnText[] = [];
-  const triangles: number[][] = [];
-  const order: string[] = [];
-  let path: number[] = [];
   const context = {
     setTransform: vi.fn(),
     clearRect: vi.fn(() => {
       drawn.length = 0;
-      triangles.length = 0;
-      order.length = 0;
     }),
     fillText: vi.fn((text: string, x: number, y: number) => {
       drawn.push({ text, x, y });
-      order.push('text');
     }),
     strokeText: vi.fn(),
-    beginPath: vi.fn(() => void (path = [])),
-    moveTo: vi.fn((x: number, y: number) => void path.push(x, y)),
-    lineTo: vi.fn((x: number, y: number) => void path.push(x, y)),
-    closePath: vi.fn(() => {
-      triangles.push(path);
-      path = [];
-    }),
-    fill: vi.fn(() => void order.push('fill')),
     measureText: (text: string) => ({ width: text.length * characterWidth }),
   };
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as never);
@@ -52,7 +38,7 @@ export function stubCanvas(characterWidth = 6) {
       }
     },
   );
-  return { context, drawn, triangles, order, observers, resize: () => observers.forEach((callback) => callback()) };
+  return { context, drawn, observers, resize: () => observers.forEach((callback) => callback()) };
 }
 
 /** jsdom has no layout, so sizes are set by hand. */

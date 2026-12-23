@@ -9,7 +9,6 @@ export const SELECTED_RADIUS = 7;
 export const SELECTED_WIDTH = 2.5;
 export const LABEL_FONT_SIZE = 11;
 export const LABEL_HEIGHT = 14;
-export const ARROW_LENGTH = 8;
 
 /** Lines grow with the graph, but stay visible. */
 export const lineWidth = (pixels: number, min: number): number => Math.max(pixels, min);

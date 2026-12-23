@@ -30,7 +30,7 @@ async function mounted() {
   const { all, start } = fakeSurfaces();
   const onError = vi.fn();
   const keeper = keepSurface(start, onError);
-  const ready = keeper.mount(VIEW);
+  const ready = keeper.mount(VIEW, false);
   all[0]!.draw();
   await ready;
   return { all, onError, keeper };
@@ -39,19 +39,19 @@ async function mounted() {
 describe('a lost context', () => {
   it('is rebuilt once, with the current camera and marks', async () => {
     const { all, keeper, onError } = await mounted();
-    keeper.setView(MOVED);
-    expect(all[0]!.surface.setView).toHaveBeenCalledWith(MOVED);
-    expect(all[0]!.state).toEqual({ view: VIEW, marks: NO_MARKS });
+    keeper.setView(MOVED, true);
+    expect(all[0]!.surface.setView).toHaveBeenCalledWith(MOVED, true);
+    expect(all[0]!.state).toEqual({ view: VIEW, marks: NO_MARKS, marksOnly: false });
     keeper.setMarks(MARKS);
     expect(all[0]!.surface.setMarks).toHaveBeenCalledWith(MARKS);
     all[0]!.events.onLost();
     expect(all).toHaveLength(2);
-    expect(all[1]!.state).toEqual({ view: MOVED, marks: MARKS });
+    expect(all[1]!.state).toEqual({ view: MOVED, marks: MARKS, marksOnly: true });
     expect(all[0]!.surface.destroy).toHaveBeenCalledTimes(1);
     all[0]!.events.onLost();
     expect(all).toHaveLength(2);
-    keeper.setView(VIEW);
-    expect(all[1]!.surface.setView).toHaveBeenCalledWith(VIEW);
+    keeper.setView(VIEW, false);
+    expect(all[1]!.surface.setView).toHaveBeenCalledWith(VIEW, false);
     expect(onError).not.toHaveBeenCalled();
   });
 
@@ -68,7 +68,7 @@ describe('a lost context', () => {
     const { all, keeper, onError } = await mounted();
     keeper.destroy();
     all[0]!.events.onLost();
-    keeper.setView(MOVED);
+    keeper.setView(MOVED, true);
     expect(all).toHaveLength(1);
     expect(all[0]!.surface.setView).not.toHaveBeenCalled();
     expect(onError).not.toHaveBeenCalled();
@@ -105,7 +105,7 @@ describe('a failed rebuild', () => {
       if (++calls > 1) throw new Error('Cannot create');
       return start(state, events);
     }, onError);
-    const ready = keeper.mount(VIEW);
+    const ready = keeper.mount(VIEW, false);
     all[0]!.draw();
     await ready;
     all[0]!.events.onLost();
@@ -117,7 +117,7 @@ describe('mounting', () => {
   it('rejects if the first surface fails, without calling onError', async () => {
     const { all, start } = fakeSurfaces();
     const onError = vi.fn();
-    const ready = keepSurface(start, onError).mount(VIEW);
+    const ready = keepSurface(start, onError).mount(VIEW, false);
     all[0]!.fail(new Error('Bad driver'));
     await expect(ready).rejects.toThrow('Bad driver');
     expect(onError).not.toHaveBeenCalled();
@@ -126,7 +126,7 @@ describe('mounting', () => {
   it('settles if destroyed before the first draw', async () => {
     const { all, start } = fakeSurfaces();
     const keeper = keepSurface(start, vi.fn());
-    const ready = keeper.mount(VIEW);
+    const ready = keeper.mount(VIEW, false);
     keeper.destroy();
     expect(await ready).toBeUndefined();
     expect(all[0]!.surface.destroy).toHaveBeenCalledTimes(1);

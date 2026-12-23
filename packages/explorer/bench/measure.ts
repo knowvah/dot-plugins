@@ -1,7 +1,7 @@
 import { type Browser, chromium, type Page } from 'playwright';
 import { REAL_GRAPHS, type RealGraph } from '../test/helpers/graphs.ts';
 import { openTestPage } from '../test/helpers/page.ts';
-import { countLabelPixels, describeDisplay, type Drive, followPath, watchFirstView } from './drive.ts';
+import { countExactPixels, describeDisplay, type Drive, followPath, watchFirstView } from './drive.ts';
 import { searchAndPick } from './interact.ts';
 import { watchMemory } from './memory.ts';
 import { CLICKS, PATH_MS, SEARCHES, STEPS } from './path.ts';
@@ -45,12 +45,12 @@ async function openFile(page: Page, file: string): Promise<number> {
 }
 
 /** Zooms in again after the timed part, because reading pixels back is slow. */
-async function assertLabelled(page: Page, focus: Drive['focus']): Promise<void> {
+async function assertDrawnExactly(page: Page, focus: Drive['focus']): Promise<void> {
   await page.focus('#stage [tabindex="0"]');
   await page.keyboard.press('0');
   await page.evaluate(followPath, { focus, durationMs: 200, steps: [{ end: 1, pan: 0, zoom: 50 }] });
   await page.waitForTimeout(100);
-  if ((await page.evaluate(countLabelPixels)) === 0) throw new Error('No labels were drawn when zoomed in');
+  if ((await page.evaluate(countExactPixels)) === 0) throw new Error('Nothing was drawn exactly when zoomed in');
 }
 
 async function assertComplete(page: Page, graph: RealGraph): Promise<void> {
@@ -72,7 +72,7 @@ async function measureIn(browser: Browser, { script, graph, file, load }: Job, s
   const answers = await page.evaluate(searchAndPick, { texts: SEARCHES, clicks: CLICKS });
   const highlighted = await page.evaluate(followPath, { steps: STEPS, durationMs: PATH_MS, focus });
   const memoryMB = await stopMemory();
-  await assertLabelled(page, focus);
+  await assertDrawnExactly(page, focus);
   if (problems.length > 0) throw new Error(`The page reported problems: ${problems.join('; ')}`);
   return {
     run: { firstViewMs, ...frameStats(times), memoryMB, load },

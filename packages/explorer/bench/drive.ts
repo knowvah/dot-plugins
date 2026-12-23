@@ -65,9 +65,9 @@ export async function followPath({ steps, durationMs, focus }: Drive): Promise<n
   return times;
 }
 
-/** Pixels with anything on them on the canvas that holds labels. */
-export function countLabelPixels(): number {
-  const canvas = [...document.querySelectorAll<HTMLCanvasElement>('#stage canvas')].at(-1)!;
+/** Pixels with anything on them in the exact drawing. */
+export function countExactPixels(): number {
+  const canvas = document.querySelector<HTMLCanvasElement>('#stage canvas[data-layer="exact"]')!;
   const copy = new OffscreenCanvas(canvas.width, canvas.height).getContext('2d')!;
   copy.drawImage(canvas, 0, 0);
   const { data } = copy.getImageData(0, 0, canvas.width, canvas.height);

@@ -1,11 +1,11 @@
 import type { View } from '../logic/camera.js';
 import { type Marks, NO_MARKS } from '../logic/marks.js';
 
-/** One WebGL canvas with the graph on it. */
+/** One WebGL canvas with the graph on it. While something else draws the graph, it shows only the marks. */
 export interface Surface {
   /** Settles when the graph is first drawn, or cannot be. */
   readonly ready: Promise<void>;
-  setView(view: View): void;
+  setView(view: View, marksOnly: boolean): void;
   setMarks(marks: Marks): void;
   /** May itself report a lost context. */
   destroy(): void;
@@ -19,6 +19,7 @@ export interface SurfaceEvents {
 export interface SurfaceState {
   view: View;
   marks: Marks;
+  marksOnly: boolean;
 }
 
 export type StartSurface = (state: SurfaceState, events: SurfaceEvents) => Surface;
@@ -33,6 +34,7 @@ export function keepSurface(start: StartSurface, onError: (error: Error) => void
   let current: Surface | undefined;
   let view: View;
   let marks = NO_MARKS;
+  let marksOnly = false;
   let mountSettled = { resolve: () => {}, reject: (_: Error) => {} };
   let hasDrawn = false;
 
@@ -57,7 +59,7 @@ export function keepSurface(start: StartSurface, onError: (error: Error) => void
       end();
       tryBegin();
     };
-    const surface = start({ view, marks }, { onLost: whenCurrent(replace), onError: whenCurrent(onError) });
+    const surface = start({ view, marks, marksOnly }, { onLost: whenCurrent(replace), onError: whenCurrent(onError) });
     current = surface;
     const onDrawn = () => {
       drawn = hasDrawn = true;
@@ -74,16 +76,16 @@ export function keepSurface(start: StartSurface, onError: (error: Error) => void
   };
 
   return {
-    mount(initial: View): Promise<void> {
-      view = initial;
+    mount(...initial: [view: View, marksOnly: boolean]): Promise<void> {
+      [view, marksOnly] = initial;
       return new Promise((resolve, reject) => {
         mountSettled = { resolve, reject };
         tryBegin();
       });
     },
-    setView(next: View): void {
-      view = next;
-      current?.setView(next);
+    setView(...next: [view: View, marksOnly: boolean]): void {
+      [view, marksOnly] = next;
+      current?.setView(...next);
     },
     setMarks(next: Marks): void {
       marks = next;

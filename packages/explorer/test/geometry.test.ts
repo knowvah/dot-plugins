@@ -93,3 +93,18 @@ it.each(['dot', 'neato'])('agrees with a layout by %s: curves end near their nod
     expect(distance).toBeLessThan(sizes[tail * 2]! / 2 + 2 * frame.unit);
   }
 });
+
+it('knows whether the file says how to draw its items', () => {
+  const hasSteps = (attributes: string) => sceneOf(`graph { a [pos="0,0"]; b [pos="9,9"]; ${attributes} }`).geometry.hasSteps;
+  expect(['', 'a [_draw_=""]', 'a [_ldraw_="c 7 -#000000 "]', 'a [_draw_="c 7 -#000000 "]', 'a -- b [_draw_="c 7 -#000000 "]'].map(hasSteps))
+    .toEqual([false, false, true, true, true]);
+});
+
+it('uses the colors of the preview, and fills a point that has no steps', () => {
+  const { nodeLines, nodeFills, edgeLines } = sceneOf(`graph {
+    a [pos="0,0", color=green, _draw_="c 7 -#00ff00 "]; b [pos="9,9", shape=point]; a -- b [color=purple, _draw_="c 7 -#a020f0 "]
+  }`).geometry;
+  expect([...nodeLines.subarray(0, 4)]).toEqual([0, 128, 0, 255]);
+  expect([...nodeFills]).toEqual([0, 0, 0, 0, 0, 0, 0, 255]);
+  expect([...edgeLines]).toEqual([128, 0, 128, 255]);
+});

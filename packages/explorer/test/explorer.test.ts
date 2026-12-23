@@ -6,7 +6,7 @@ import { buildEdgeIndex, buildNodeIndex } from '../src/data/spatial.js';
 import { createExplorer } from '../src/index.js';
 import { createViewer } from '../src/view/explorer.js';
 import { setSize, stubCanvas } from './helpers/fake-canvas.js';
-import { fakeRenderers } from './helpers/fake-renderer.js';
+import { type FakeRenderer, fakeRenderers } from './helpers/fake-renderer.js';
 import { fakeWorkers } from './helpers/fake-worker.js';
 import { sceneOf } from './helpers/scenes.js';
 
@@ -58,11 +58,12 @@ function setUp(mount?: () => Promise<void>) {
 }
 
 const message = () => container.querySelector('[role="status"]')!.textContent;
+const textsOf = ({ drawing }: FakeRenderer) => drawing!.flat().flatMap((step) => (step.op === 'text' ? step.text : []));
 const surface = () => container.querySelector<HTMLElement>('[tabindex="0"]')!;
 const zoomIn = () => surface().dispatchEvent(new KeyboardEvent('keydown', { key: '+', cancelable: true }));
 
 describe('opening', () => {
-  it('shows progress, then the fitted graph with its labels', async () => {
+  it('shows progress, then the fitted graph', async () => {
     const { workers, renderers, explorer } = setUp();
     const result = explorer.open(FILE());
     expect(message()).toMatch(/^Starting… \d+\.\d s$/);
@@ -74,8 +75,11 @@ describe('opening', () => {
     nextFrame();
     expect(renderers[0]!.scene!.nodeCount).toBe(2);
     expect(renderers[0]!.views[0]).toEqual({ cx: 0, cy: 0, scale: 900 });
-    expect(renderers[0]!.labels.map(({ text }) => text)).toEqual(['a', 'b']);
-    expect(renderers[0]!.arrows).toHaveLength(1);
+    // Any text would be in the drawing, but these nodes have no room for it.
+    expect(renderers[0]!.labels).toEqual([]);
+    expect(renderers[0]!.drawing!.flat().map(({ op }) => op)).toEqual([
+      'fill', 'pen', 'oval', 'fill', 'pen', 'oval', 'pen', 'fill', 'curve', 'polygon',
+    ]);
   });
 
   it.each([
@@ -103,7 +107,7 @@ describe('opening', () => {
     const { open, renderers } = setUp();
     await open(readyReply(`graph { a [pos="0,0", label="${MARKUP.replaceAll('"', '\\"')}"] }`));
     nextFrame();
-    expect(renderers[0]!.labels.map(({ text }) => text)).toEqual([MARKUP]);
+    expect(textsOf(renderers[0]!)).toEqual([MARKUP]);
     expect(container.querySelector('b')).toBeNull();
   });
 
@@ -124,7 +128,7 @@ describe('opening', () => {
     expect(workers.map(({ terminated }) => terminated)).toEqual([true, false]);
     expect(renderers.map(({ destroy }) => destroy.mock.calls.length)).toEqual([1, 0]);
     nextFrame();
-    expect(renderers[1]!.labels.map(({ text }) => text)).toEqual(['z']);
+    expect(textsOf(renderers[1]!)).toEqual(['z']);
   });
 });
 

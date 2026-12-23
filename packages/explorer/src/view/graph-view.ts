@@ -13,7 +13,7 @@ export interface GraphParts {
   stage: HTMLElement;
   renderer: Renderer;
   source: PickSource;
-  client: Pick<DataClient, 'details'>;
+  client: Pick<DataClient, 'details' | 'drawings'>;
 }
 
 export interface GraphView extends Pick<SceneView, 'ready' | 'destroy'> {
@@ -57,7 +57,7 @@ export function showGraph({ root, stage, renderer, source, client }: GraphParts)
     void select(undefined);
     stage.focus();
   });
-  const view = showScene({ stage, renderer, source, onPick: (item, point) => void select(item, point) });
+  const view = showScene({ stage, renderer, source, client, onPick: (item, point) => void select(item, point) });
   return {
     ready: view.ready,
     setMatches: (matches) => setMarks({ matches }),
