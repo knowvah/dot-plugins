@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 /** The layout process's pure core: one graph in, the same graph with positions out. */
-import { agseterrf, encodeBytes, isGvError, parse } from '@knowvah/dot-engine';
-import { render } from '@knowvah/dot-engine/render';
+// All from one entry point: `/render` is a second copy of the engine, which fails on a graph parsed by this one.
+import { agseterrf, encodeBytes, isGvError, parse, render } from '@knowvah/dot-engine';
 
 export interface LayoutRequest {
   /** The graph as DOT text, in UTF-8. */

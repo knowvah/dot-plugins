@@ -247,7 +247,7 @@ describe('explorer in VS Code', () => {
     };
 
     it('is laid out with its engine, and again after another is picked in the explorer', async () => {
-      const file = await explore('// engine: neato\ngraph { a -- b -- c; secret_node }');
+      const file = await explore('// engine: neato\ngraph { a -- b -- c [label=edge]; secret_node }');
       assert.deepEqual(await nextResult(), { status: 'ready', nodes: 4, edges: 2 });
       await title('(neato)');
       await vscode.commands.executeCommand('dot.selectEngine');
