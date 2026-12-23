@@ -1,5 +1,15 @@
 # Changelog
 
+## [4.6.0](https://github.com/knowvah/dot-plugins/compare/dot-explorer-v4.5.0...dot-explorer-v4.6.0) (2026-12-23)
+
+
+### Features
+
+* **explorer:** draw clusters, the background and turned pages ([3ba8bf7](https://github.com/knowvah/dot-plugins/commit/3ba8bf7eff27186634d09704695423caebce2c96))
+* **explorer:** draw clusters, the background and turned pages ([37064fa](https://github.com/knowvah/dot-plugins/commit/37064fa06824fddc9dd060aa2c817411143f6f2b))
+* **explorer:** require dot-engine 2.15.0 ([55470cb](https://github.com/knowvah/dot-plugins/commit/55470cbfa60576bf313fd371b015ff003bf1a216))
+* **vscode:** show the real drawing in the explorer ([a64041c](https://github.com/knowvah/dot-plugins/commit/a64041c8877e608b429f540c4cc0861e9299c552))
+
 ## [4.5.0](https://github.com/knowvah/dot-plugins/compare/dot-explorer-v4.4.0...dot-explorer-v4.5.0) (2026-12-23)
 
 
