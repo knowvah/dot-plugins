@@ -54,9 +54,19 @@ test('cleans up a graph that is closed while it is first being drawn', async ({ 
   const session = await page.context().newCDPSession(page);
   const stage = page.locator('#stage');
   const closeEarly = async () => {
+    // In the page, because "Drawing" shows for about one frame, which a busy machine misses from outside.
+    await page.evaluate(() => {
+      const stage = document.getElementById('stage')!;
+      new MutationObserver((_, observer) => {
+        if (!stage.textContent!.startsWith('Drawing')) return;
+        observer.disconnect();
+        document.getElementById('close')!.click();
+        document.body.dataset.closed = 'early';
+      }).observe(stage, { childList: true, characterData: true, subtree: true });
+    });
     await chooseFile(page, 'digraph { a [pos="0,0"]; b [pos="9,9"]; a -> b }');
-    await page.waitForFunction(() => document.getElementById('stage')!.textContent!.startsWith('Drawing'));
-    await page.click('#close');
+    await page.waitForSelector('body[data-closed]');
+    await page.evaluate(() => delete document.body.dataset.closed);
     expect(await stage.locator('*').count()).toBe(0);
   };
   await closeEarly();

@@ -2,7 +2,7 @@ import type { DataClient, LoadResult } from '../data/client.js';
 import { openIndex } from '../data/spatial.js';
 import type { CreateRenderer } from '../render/renderer.js';
 import { fillParent } from '../render/style.js';
-import type { Explorer, OpenResult } from '../types.js';
+import type { Explorer, OpenOptions, OpenResult } from '../types.js';
 import { activateOnFocus } from './activation.js';
 import { type GraphView, showGraph } from './graph-view.js';
 import { createMessages, errorText, needsLayoutText } from './messages.js';
@@ -16,6 +16,19 @@ export interface ViewerParts {
 }
 
 const CANCELLED: OpenResult = { status: 'cancelled' };
+const LAYOUT_CANCELLED = 'The layout was cancelled.';
+
+/** Runs the host's layout. Resolves `cancelled` as soon as `signal` aborts, even if the host is slow to stop. */
+async function runLayout(layout: NonNullable<OpenOptions['layout']>, signal: AbortSignal) {
+  const aborted = new Promise<undefined>((resolve) =>
+    signal.addEventListener('abort', () => resolve(undefined), { once: true }));
+  try {
+    const bytes = await Promise.race([layout(signal), aborted]);
+    return bytes ?? ({ type: 'cancelled' } as const);
+  } catch (error) {
+    return { type: 'error', message: error instanceof Error ? error.message : String(error) } as const;
+  }
+}
 
 function createElements(container: HTMLElement) {
   const root = document.createElement('div');
@@ -44,6 +57,7 @@ export function createViewer(container: HTMLElement, parts: ViewerParts): Explor
   let graph: GraphView | undefined;
   /** The open in progress. Compared after every wait, because another call may have replaced it. */
   let opening: symbol | undefined;
+  let layingOut: AbortController | undefined;
   let disposed = false;
 
   const closeGraph = () => {
@@ -55,6 +69,7 @@ export function createViewer(container: HTMLElement, parts: ViewerParts): Explor
   const stopOpening = () => {
     if (!opening) return;
     opening = undefined;
+    layingOut?.abort();
     closeGraph();
     messages.clear();
   };
@@ -99,15 +114,30 @@ export function createViewer(container: HTMLElement, parts: ViewerParts): Explor
     }
   };
 
+  const load = (source: ArrayBuffer) => client.load(source, (step) => messages.progress(step));
+  /** Loads the file, with one layout in between if it lacks positions and the host can add them. */
+  const loadWithLayout = async (id: symbol, source: ArrayBuffer, { layout }: OpenOptions): Promise<LoadResult> => {
+    const loaded = await load(source);
+    if (loaded.type !== 'needs-layout' || !layout || opening !== id) return loaded;
+    layingOut = new AbortController();
+    messages.progress('laying-out', () => {
+      stopOpening();
+      messages.show(LAYOUT_CANCELLED);
+    });
+    const laidOut = await runLayout(layout, layingOut.signal);
+    if (opening !== id) return { type: 'cancelled' };
+    return laidOut instanceof ArrayBuffer ? load(laidOut) : laidOut;
+  };
+
   return {
-    async open(source) {
+    async open(source, options = {}) {
       if (disposed) return CANCELLED;
       stopOpening();
       closeGraph();
       const id = Symbol('open');
       opening = id;
       messages.progress('starting');
-      const loaded = await client.load(source, (step) => messages.progress(step));
+      const loaded = await loadWithLayout(id, source, options);
       if (opening !== id) return CANCELLED;
       const result = await finish(id, loaded);
       if (opening === id) opening = undefined;

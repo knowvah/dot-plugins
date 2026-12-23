@@ -12,10 +12,19 @@ export interface ExplorerOptions {
 
 export interface Explorer {
   /** Takes ownership of `source`: the buffer is transferred to a worker. */
-  open(source: ArrayBuffer): Promise<OpenResult>;
+  open(source: ArrayBuffer, options?: OpenOptions): Promise<OpenResult>;
   /** Stops an open in progress, which then resolves `cancelled`. */
   cancel(): void;
   dispose(): void;
+}
+
+export interface OpenOptions {
+  /**
+   * Called once if any node has no position. Resolves with the same graph as DOT text with positions; the viewer
+   * shows the time and a Cancel button meanwhile. A rejection's message is shown. Stop the work when `signal`
+   * aborts. Without this, such a file opens as `needs-layout`.
+   */
+  layout?(signal: AbortSignal): Promise<ArrayBuffer>;
 }
 
 export type OpenResult =

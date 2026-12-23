@@ -19,7 +19,7 @@ let browser: Awaited<ReturnType<typeof launchBrowser>>;
 beforeAll(async () => {
   if (!missingBrowser) browser = await launchBrowser();
 }, TIMEOUT_MS);
-afterAll(() => browser?.close());
+afterAll(() => browser?.close(), TIMEOUT_MS);
 
 const test = (name: string, run: () => Promise<void>) => it.skipIf(missingBrowser)(name, { timeout: TIMEOUT_MS }, run);
 

@@ -86,7 +86,7 @@ Checks:
       tests.
 - [x] Opening a file can be cancelled, and the page responds throughout.
       [Browser test](../../packages/explorer/test/browser/behaviour.test.ts).
-- [x] A file without positions gets the message with the `sfdp` command.
+- [x] A file without positions gets a message that says so.
       [Screenshot](../../packages/explorer/test/browser/baselines/no-positions.png).
 - [x] A syntax error shows its line and column.
       [Browser test](../../packages/explorer/test/browser/behaviour.test.ts).
