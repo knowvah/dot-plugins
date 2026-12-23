@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.4.0](https://github.com/knowvah/dot-plugins/compare/dot-react-v4.3.0...dot-react-v4.4.0) (2026-12-23)
+
+
+### Miscellaneous Chores
+
+* **dot-react:** Synchronize npm packages versions
+
 ## [4.3.0](https://github.com/knowvah/dot-plugins/compare/dot-react-v4.2.1...dot-react-v4.3.0) (2026-12-23)
 
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.4.0](https://github.com/knowvah/dot-plugins/compare/dot-explorer-v4.3.0...dot-explorer-v4.4.0) (2026-12-23)
+
+
+### Features
+
+* **explorer:** let the host lay out files without positions ([047b428](https://github.com/knowvah/dot-plugins/commit/047b428c482700730cd05b4189fc0cbadcb41655))
+* **explorer:** let the host lay out files without positions ([f20707f](https://github.com/knowvah/dot-plugins/commit/f20707f8136cb9ead3045a398646dd58bd3ca07e))
+
 ## [4.3.0](https://github.com/knowvah/dot-plugins/compare/dot-explorer-v4.2.1...dot-explorer-v4.3.0) (2026-12-23)
 
 
