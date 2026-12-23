@@ -3,8 +3,12 @@ name: Release
 # release-please (manifest mode) + npm OIDC trusted publishing.
 # Pushes to main open/update a combined "release PR" that bumps each changed
 # package + CHANGELOG from Conventional Commits. Merging that PR creates
-# per-package tags + GitHub Releases; this workflow then publishes each released
-# package to npm via OIDC (no NPM_TOKEN, provenance automatic).
+# per-package tags + GitHub Releases; this workflow then publishes each version
+# that npm does not have yet, via OIDC (no NPM_TOKEN, provenance automatic).
+#
+# It asks npm rather than release-please, because a run can fail after it has
+# made the releases. That happened with 4.6.0. The next run then finds the
+# versions still missing and publishes them, so re-running is the fix.
 #
 # Each @knowvah/* package has a trusted publisher on npmjs.com pinned to repo
 # knowvah/dot-plugins, workflow file `release.yml`, environment `release`.
@@ -14,8 +18,9 @@ on:
     branches: [main]
   # Manual trigger: lets a maintainer re-run release-please if a push run fails
   # to start (transient Actions startup_failure) or to refresh the release PR.
-  # Safe — the publish steps run only when a release PR was merged
-  # (releases_created), so a bare dispatch just opens/updates the release PR.
+  # It also publishes versions that an earlier, failed run left out. Safe:
+  # versions change only when a release PR is merged, so otherwise a dispatch
+  # just opens/updates the release PR.
   workflow_dispatch: {}
 
 concurrency: release-${{ github.ref }}
@@ -34,41 +39,50 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
-        id: release
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      # The steps below run only when a release PR was merged (releases cut).
+      # Only on main: a dispatch can name any branch.
+      - name: Find versions that are not on npm
+        id: unpublished
+        if: ${{ github.ref == 'refs/heads/main' }}
+        run: |
+          set -euo pipefail
+          paths="$(scripts/unpublished-packages.sh)"
+          echo "To publish: $paths"
+          echo "paths=$paths" >> "$GITHUB_OUTPUT"
+
+      # The steps below run only when there is something to publish.
       # No `version:` here on purpose. package.json's `packageManager` field is
       # the single source of truth for the pnpm version; action-setup reads it
       # and hard-errors if a version is also specified here.
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        if: ${{ steps.release.outputs.releases_created == 'true' }}
+        if: ${{ steps.unpublished.outputs.paths && steps.unpublished.outputs.paths != '[]' }}
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: ${{ steps.release.outputs.releases_created == 'true' }}
+        if: ${{ steps.unpublished.outputs.paths && steps.unpublished.outputs.paths != '[]' }}
         with:
           node-version: 26
           registry-url: 'https://registry.npmjs.org'
           cache: pnpm
 
       # Trusted publishing (OIDC) requires npm >= 11.5.1.
-      - if: ${{ steps.release.outputs.releases_created == 'true' }}
+      - if: ${{ steps.unpublished.outputs.paths && steps.unpublished.outputs.paths != '[]' }}
         run: npm install -g npm@latest
 
-      - if: ${{ steps.release.outputs.releases_created == 'true' }}
+      - if: ${{ steps.unpublished.outputs.paths && steps.unpublished.outputs.paths != '[]' }}
         run: pnpm install --frozen-lockfile
 
-      - if: ${{ steps.release.outputs.releases_created == 'true' }}
+      - if: ${{ steps.unpublished.outputs.paths && steps.unpublished.outputs.paths != '[]' }}
         run: pnpm -r build
 
-      # Publish each released package: `pnpm pack` rewrites workspace:* to real
+      # Publish each one: `pnpm pack` rewrites workspace:* to real
       # versions; npm (>=11.5.1) uploads the tarball with OIDC + provenance.
-      - if: ${{ steps.release.outputs.releases_created == 'true' }}
+      - if: ${{ steps.unpublished.outputs.paths && steps.unpublished.outputs.paths != '[]' }}
         env:
-          PATHS_RELEASED: ${{ steps.release.outputs.paths_released }}
+          PATHS_RELEASED: ${{ steps.unpublished.outputs.paths }}
         run: |
           set -euo pipefail
           echo "$PATHS_RELEASED" | jq -r '.[]' | while read -r pkgdir; do
@@ -93,10 +107,10 @@ jobs:
       # provenance and no OIDC — GitHub Packages supports neither; GITHUB_TOKEN
       # authenticates instead. Publishing the identical tarball npm received,
       # not a repack, so the two registries cannot drift.
-      - if: ${{ steps.release.outputs.releases_created == 'true' }}
+      - if: ${{ steps.unpublished.outputs.paths && steps.unpublished.outputs.paths != '[]' }}
         name: Mirror to GitHub Packages
         env:
-          PATHS_RELEASED: ${{ steps.release.outputs.paths_released }}
+          PATHS_RELEASED: ${{ steps.unpublished.outputs.paths }}
           GH_PACKAGES_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
