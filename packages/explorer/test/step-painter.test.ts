@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FONT_FLAG, parseXdot } from '../src/logic/xdot.js';
 import { paintSteps } from '../src/render/step-painter.js';
-import { recordingContext } from './helpers/recording-context.js';
+import { recordingContext, UNKNOWN_COLOR } from './helpers/recording-context.js';
 
 /** What was done, without the settings that checking a color makes. */
 function paint(source: string): string[] {
@@ -57,6 +57,24 @@ describe('style', () => {
     log.length = 0;
     paintSteps(context, parseXdot('e 0 0 1 1 '));
     expect(only(log, 'strokeStyle', 'setLineDash')).toEqual(['strokeStyle=#000000', 'setLineDash []']);
+  });
+});
+
+describe('a color that a canvas does not know', () => {
+  const [length, black] = [UNKNOWN_COLOR.length, '#000000'];
+
+  it('is black, not the last color used', () => {
+    const { context, log } = recordingContext();
+    context.fillStyle = '#ff0000';
+    paintSteps(context, parseXdot(`C ${length} -${UNKNOWN_COLOR} E 0 0 1 1 `));
+    expect(log[log.indexOf('fill') - 1]).toBe(`fillStyle=${black}`);
+  });
+
+  it('is black in a gradient too, after a known one', () => {
+    const stops = `0 7 -#ff0000 1 ${length} -${UNKNOWN_COLOR}`;
+    const gradient = `[0 0 9 9 2 ${stops}]`;
+    const log = paint(`C ${gradient.length} -${gradient} E 0 0 1 1 `);
+    expect(only(log, 'addColorStop')).toEqual(['addColorStop 0 #ff0000', `addColorStop 1 ${black}`]);
   });
 });
 

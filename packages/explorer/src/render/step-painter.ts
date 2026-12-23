@@ -31,7 +31,10 @@ const RULE = 0.1;
 /** SVG's outer circle, as a part of the size of the shape. Also how far from its middle an inner one may be. */
 const RADIAL = { radius: 0.75, offset: 0.5 };
 
-/** A canvas ignores a color it does not know, except in a gradient, where it throws. */
+/**
+ * The color, or black if a canvas does not know it. A canvas ignores such a color and keeps the one before it, which is
+ * why black is set first. In a gradient it would throw.
+ */
 function safeColor(context: Context, color: string): string {
   context.fillStyle = BLACK;
   context.fillStyle = color;

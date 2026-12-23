@@ -1,3 +1,6 @@
+/** Like a real context, this one ignores it. */
+export const UNKNOWN_COLOR = 'no-such-color';
+
 /** A 2D context that keeps a list of what was called and set, such as `lineTo 1 2` and `lineWidth=2`. */
 export function recordingContext(characterWidth = 10) {
   const log: string[] = [];
@@ -14,6 +17,7 @@ export function recordingContext(characterWidth = 10) {
   const context = new Proxy(values, {
     get: (_, name: string) => values[name] ?? call(name),
     set(_, name: string, value: unknown) {
+      if (value === UNKNOWN_COLOR) return true;
       values[name] = value;
       log.push(`${name}=${text(value)}`);
       return true;
