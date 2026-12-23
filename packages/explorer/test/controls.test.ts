@@ -75,6 +75,12 @@ describe('the buttons', () => {
     expect(glide.press).not.toHaveBeenCalled();
   });
 
+  it('open no menu on a long press', () => {
+    const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+    button('Move up').dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+  });
+
   it('show the whole graph from the middle', () => {
     button('Show the whole graph').click();
     expect(fit).toHaveBeenCalledTimes(1);

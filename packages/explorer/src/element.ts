@@ -3,11 +3,14 @@
  * or if it cannot be shown.
  */
 import { hasWebGL2 } from './render/webgl.js';
-import type { Explorer, ExplorerOptions, OpenResult } from './types.js';
+import type { ControlsCorner, Explorer, ExplorerOptions, OpenResult } from './types.js';
 
 const DEFAULT_TAG = 'dot-explorer';
 /** `controls="off"` hides the buttons to move and zoom. */
 const CONTROLS_OFF = 'off';
+/** Where the reader last put those buttons, for every graph of the site. */
+const CORNER_KEY = 'dot-explorer-controls';
+const CORNERS: readonly string[] = ['bottom-right', 'bottom-left', 'top-left', 'top-right'] satisfies ControlsCorner[];
 /** Start this far before the element scrolls into view. */
 const LOAD_MARGIN = '200px';
 const STYLES = `
@@ -79,6 +82,23 @@ function createParts(host: HTMLElement) {
   shadow.append(frame);
   shadow.addEventListener('keydown', (event) => keepKeys(event as KeyboardEvent));
   return { frame, viewer, status };
+}
+
+/** Undefined if there is none, or the browser keeps nothing for this site. */
+function rememberedCorner(): ControlsCorner | undefined {
+  try {
+    const corner = localStorage.getItem(CORNER_KEY);
+    return corner && CORNERS.includes(corner) ? (corner as ControlsCorner) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+function rememberCorner(corner: ControlsCorner): void {
+  try {
+    localStorage.setItem(CORNER_KEY, corner);
+  } catch {
+    // Blocked by the browser. The buttons are then back in their usual corner next time.
+  }
 }
 
 /** Undefined if the server refused. There is no time limit, because a large file can take minutes on a slow line. */
@@ -167,6 +187,8 @@ export class DotExplorerElement extends Base {
       createWorker: (kind) => (this.constructor as typeof DotExplorerElement).createWorker(kind),
       clickToActivate: true,
       controls: this.getAttribute('controls') !== CONTROLS_OFF,
+      controlsCorner: rememberedCorner(),
+      onControlsMoved: rememberCorner,
       onError: () => {
         if (!load.signal.aborted) this.#fail({ reason: 'failed' });
       },

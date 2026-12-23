@@ -123,6 +123,8 @@ function createBox(): HTMLElement {
     gridTemplateRows: `${HANDLE_HEIGHT}px repeat(3, ${BUTTON_SIZE}px)`, background: '#fff', border: '1px solid #bbb',
     borderRadius: '8px', touchAction: 'none', userSelect: 'none',
   });
+  // A long press is how these are used by touch. The menu it opens would end it.
+  box.addEventListener('contextmenu', (event) => event.preventDefault());
   box.setAttribute('role', 'group');
   box.setAttribute('aria-label', 'Move and zoom');
   return box;
