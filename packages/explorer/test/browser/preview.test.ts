@@ -29,7 +29,8 @@ const TEXT = `digraph {
 }`;
 const LAYERS = 'digraph { splines=line; node [style=filled, fillcolor=white, pos="0,0!"]; layout=neato; a; b [pos="0.5,0!"]; c [pos="1.5,0!"]; a -> c; c -> b }';
 
-const CLUSTERS = `digraph {
+const clusters = (attributes = '') => `digraph {
+  ${attributes}
   bgcolor=lightyellow; label="The page"; labelloc=t; color=green;
   subgraph cluster_a { label=outer; style=dashed; penwidth=3; subgraph cluster_b { label=<<b>inner</b>>; style=filled; fillcolor=gray; b } a }
   subgraph cluster_c { style="rounded,filled"; fillcolor="red:blue"; gradientangle=45; c }
@@ -65,7 +66,7 @@ async function compare(name: string, source: string | Uint8Array): Promise<numbe
 }
 
 describe.skipIf(skip)('looks like the SVG preview', () => {
-  it.each([['shapes', SHAPES], ['text', TEXT], ['layers', LAYERS], ['clusters', CLUSTERS], ['turned', CLUSTERS.replace('{', '{ rotate=90;')]])('%s', { timeout: TIMEOUT_MS }, async (name, source) => {
+  it.each([['shapes', SHAPES], ['text', TEXT], ['layers', LAYERS], ['clusters', clusters()], ['turned', clusters('rotate=90')]])('%s', { timeout: TIMEOUT_MS }, async (name, source) => {
     expect(await compare(name, source)).toBeLessThan(MAX_DIFFERENT);
   });
 
