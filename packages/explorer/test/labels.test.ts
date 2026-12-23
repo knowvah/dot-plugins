@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { SceneData } from '../src/data/extract.js';
 import { buildNodeIndex, openIndex } from '../src/data/spatial.js';
 import type { Size, View } from '../src/logic/camera.js';
-import { createLabelPlacer, MAX_NODES_LABELLED, type PlacedLabel } from '../src/logic/labels.js';
+import { createLabelPlacer, MAX_NODES_LABELLED, type PlacedLabel, READABLE } from '../src/logic/labels.js';
 import { type Marks, NO_MARKS, rankNodes } from '../src/logic/marks.js';
 import { LABEL_HEIGHT, SELECTED_GAP } from '../src/logic/sizes.js';
 import { generateMesh, generateTree } from './helpers/generate.js';
@@ -16,9 +16,15 @@ const measure = (text: string) => text.length * CHARACTER_WIDTH;
 function placerFor(scene: SceneData, marks = NO_MARKS) {
   const place = createLabelPlacer({ scene, index: openIndex(buildNodeIndex(scene)), measure });
   const ranks = rankNodes(scene, marks);
-  return (view: View, size: Size) => place(view, size, ranks);
+  return (view: View, size: Size, isDrawn = false) => place(view, size, { ranks, isDrawn });
 }
-const placeFitted = (scene: SceneData, marks?: Marks) => placerFor(scene, marks)(fitScene(scene, SIZE), SIZE);
+/** Fitted, but on a screen large enough for text to be readable. */
+function placeFitted(scene: SceneData, marks?: Marks): PlacedLabel[] {
+  const { scale, ...middle } = fitScene(scene, SIZE);
+  const enough = Math.max(1, READABLE / (scale * scene.geometry.frame.unit));
+  const size = { width: SIZE.width * enough, height: SIZE.height * enough };
+  return placerFor(scene, marks)({ ...middle, scale: scale * enough }, size);
+}
 const texts = (labels: PlacedLabel[]) => labels.map(({ text }) => text);
 
 function overlap(a: PlacedLabel, b: PlacedLabel): boolean {
@@ -84,6 +90,19 @@ describe('when to label', () => {
     expect(labels.length).toBeGreaterThan(5);
     expect(labels.length).toBeLessThan(100);
     expect(labels.every(({ y }) => y >= 0 && y <= SIZE.height)).toBe(true);
+  });
+
+  it('leaves it to the drawing if there is one and its text can be read', () => {
+    const scene = sceneOf('graph { a [pos="0,0"]; b [pos="1000,0"]; c [pos="0,1000"] }');
+    const place = placerFor(scene, { matches: Uint32Array.of(1) });
+    const { unit } = scene.geometry.frame;
+    const readable: View = { cx: 0, cy: 0, scale: (READABLE * 1.01) / unit };
+    const small: View = { cx: 0, cy: 0, scale: (READABLE * 0.99) / unit };
+    expect(texts(place(readable, SIZE)).sort()).toEqual(['a', 'b', 'c']);
+    expect(place(readable, SIZE, true)).toEqual([]);
+    // Then only what stands out gets a label, whether it is drawn or not.
+    expect(texts(place(small, SIZE, true))).toEqual(['b']);
+    expect(texts(place(small, SIZE))).toEqual(['b']);
   });
 
   it('gives the same labels for the same view', () => {

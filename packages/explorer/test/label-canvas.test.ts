@@ -53,25 +53,6 @@ it('follows the size of the container and draws again', () => {
   expect(stub.context.fillText).toHaveBeenCalledTimes(LABELS.length);
 });
 
-it('draws arrows under the labels, as triangles behind their tips', () => {
-  const canvas = createLabelCanvas(container);
-  canvas.setLabels(LABELS);
-  canvas.setArrows([{ x: 50, y: 60, dx: 1, dy: 0 }]);
-  expect(stub.order).toEqual(['fill', 'text', 'text']);
-  expect(stub.triangles).toEqual([[50, 60, 42, 63, 42, 57]]);
-  canvas.setArrows([]);
-  expect(stub.triangles).toEqual([]);
-  expect(stub.drawn).toEqual(LABELS);
-});
-
-it('does not draw again when there were no arrows and still are none', () => {
-  const canvas = createLabelCanvas(container);
-  canvas.setLabels(LABELS);
-  stub.context.clearRect.mockClear();
-  canvas.setArrows([]);
-  expect(stub.context.clearRect).not.toHaveBeenCalled();
-});
-
 it('leaves nothing behind when destroyed', () => {
   createLabelCanvas(container).destroy();
   expect(container.childElementCount).toBe(0);

@@ -1,10 +1,10 @@
-import { arrowsFor } from '../logic/arrows.js';
 import { centreOn, fitView, panBy, type Point, type Size, zoomAt, zoomRange } from '../logic/camera.js';
 import { createLabelPlacer } from '../logic/labels.js';
 import { type Marks, NO_MARKS, rankNodes } from '../logic/marks.js';
 import { type Item, pick, type PickSource } from '../logic/pick.js';
 import { createTextMeasurer } from '../render/label-canvas.js';
 import type { Renderer } from '../render/renderer.js';
+import { createExact, type ExactParts } from './exact.js';
 import { attachInput } from './input.js';
 
 export interface SceneView {
@@ -41,12 +41,13 @@ export interface SceneParts {
   stage: HTMLElement;
   renderer: Renderer;
   source: PickSource;
+  client: ExactParts['client'];
   /** The user clicked an item, or empty space, at this point of the stage. */
   onPick(item: Item | undefined, point: Point): void;
 }
 
 /** Shows one graph and lets the user look around it. */
-export function showScene({ stage, renderer, source, onPick }: SceneParts): SceneView {
+export function showScene({ stage, renderer, source, client, onPick }: SceneParts): SceneView {
   const { scene } = source;
   const placeLabels = createLabelPlacer({ scene, index: source.nodes, measure: createTextMeasurer() });
   let size = sizeOf(stage);
@@ -54,10 +55,11 @@ export function showScene({ stage, renderer, source, onPick }: SceneParts): Scen
   let fitted = fitView(bounds, unit, size);
   let view = fitted;
   let ranks = rankNodes(scene, NO_MARKS);
+  const exact = createExact({ source, client, onArrived: () => frame.request() });
   const frame = createFrame(() => {
-    renderer.setView(view);
-    renderer.setArrows(arrowsFor(scene, view, size));
-    renderer.setLabels(placeLabels(view, size, ranks));
+    const drawing = exact.drawingOf(view, size);
+    renderer.setView(view, drawing);
+    renderer.setLabels(placeLabels(view, size, { ranks, isDrawn: drawing !== undefined }));
   });
   const moveTo = (next: typeof view) => {
     view = next;
@@ -87,10 +89,14 @@ export function showScene({ stage, renderer, source, onPick }: SceneParts): Scen
     frame.request();
   };
   let destroyed = false;
+  const mount = async () => {
+    await exact.prepare(view, size);
+    if (destroyed) return;
+    await renderer.mount(stage, scene, view, exact.drawingOf(view, size));
+    if (!destroyed) start();
+  };
   return {
-    ready: renderer.mount(stage, scene, view).then(() => {
-      if (!destroyed) start();
-    }),
+    ready: mount(),
     centre(node) {
       const point = { x: scene.positions[node * 2]!, y: scene.positions[node * 2 + 1]! };
       moveTo(centreOn(view, point, 1 / unit, zoomRange(fitted)));

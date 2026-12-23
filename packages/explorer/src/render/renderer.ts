@@ -1,17 +1,17 @@
 import type { SceneData } from '../data/extract.js';
-import type { PlacedArrow } from '../logic/arrows.js';
 import type { View } from '../logic/camera.js';
 import type { PlacedLabel } from '../logic/labels.js';
 import type { Marks } from '../logic/marks.js';
+import type { Drawing } from '../logic/xdot.js';
 
 /** Everything the viewer needs from a drawing library, so the library can be replaced. */
 export interface Renderer {
   /** Resolves once the graph has been drawn. Rejects if it cannot be. */
-  mount(container: HTMLElement, scene: SceneData, view: View): Promise<void>;
-  setView(view: View): void;
+  mount(container: HTMLElement, scene: SceneData, view: View, drawing?: Drawing): Promise<void>;
+  /** Shows the drawing if there is one, else every node and curve in a simpler way. */
+  setView(view: View, drawing?: Drawing): void;
   setMarks(marks: Marks): void;
   setLabels(labels: readonly PlacedLabel[]): void;
-  setArrows(arrows: readonly PlacedArrow[]): void;
   destroy(): void;
 }
 

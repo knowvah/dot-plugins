@@ -1,15 +1,15 @@
 import type { Page } from 'playwright';
 import { expect, it, vi } from 'vitest';
-import { MAX_NODES_LABELLED } from '../../src/logic/labels.js';
+import { MAX_EXACT } from '../../src/view/exact.js';
 import { browserTests, chooseFile, goToMatch, messageOf, noWorkers, openGraph, pressKeys, searchFor, waitForStatus } from '../helpers/browser.js';
 import { generateMesh } from '../helpers/generate.js';
 
 const test = browserTests();
 
-/** Pixels with anything on them on the canvas that holds labels and arrowheads. */
-const labelInk = (page: Page) =>
+/** Pixels with anything on them in the exact drawing. */
+const exactInk = (page: Page) =>
   page.evaluate(() => {
-    const canvas = [...document.querySelectorAll<HTMLCanvasElement>('#stage canvas')].at(-1)!;
+    const canvas = document.querySelector<HTMLCanvasElement>('#stage canvas[data-layer="exact"]')!;
     // Read a copy: reading the real canvas again and again makes Chrome log a warning.
     const copy = new OffscreenCanvas(canvas.width, canvas.height).getContext('2d', { willReadFrequently: true })!;
     copy.drawImage(canvas, 0, 0);
@@ -56,7 +56,7 @@ test('brings back the same picture, with the selection and matches, after losing
   const before = await stage.screenshot();
   expect(before.equals(other)).toBe(false);
   const lost = await page.evaluate(() => {
-    const canvas = document.querySelector<HTMLCanvasElement>('#stage canvas')!;
+    const canvas = document.querySelector<HTMLCanvasElement>('#stage canvas:not([data-layer])')!;
     canvas.dataset.old = 'true';
     const context = canvas.getContext('webgl2')!;
     context.getExtension('WEBGL_lose_context')!.loseContext();
@@ -67,13 +67,13 @@ test('brings back the same picture, with the selection and matches, after losing
   await vi.waitFor(async () => expect((await stage.screenshot()).equals(before)).toBe(true), { timeout: 10_000 });
 });
 
-test('labels nodes only once zoomed in', async ({ page }) => {
-  await openGraph(page, generateMesh(MAX_NODES_LABELLED * 2, 1));
-  expect(await labelInk(page)).toBe(0);
+test('draws exactly once few enough items are in view', async ({ page }) => {
+  await openGraph(page, generateMesh(MAX_EXACT, 1));
+  expect(await exactInk(page)).toBe(0);
   await pressKeys(page, '+', 8);
-  expect(await labelInk(page)).toBeGreaterThan(200);
+  expect(await exactInk(page)).toBeGreaterThan(2_000);
   await pressKeys(page, '0', 1);
-  expect(await labelInk(page)).toBe(0);
+  expect(await exactInk(page)).toBe(0);
 });
 
 test('shows where a syntax error is, and markup from the file as text', async ({ page }) => {

@@ -7,6 +7,7 @@ import type { Marks } from '../logic/marks.js';
 import { DOT_RADIUS, MIN_NODE_RADIUS, SELECTED_GAP, SELECTED_RADIUS, SELECTED_WIDTH } from '../logic/sizes.js';
 import { CurveLayer } from './curve-layer.js';
 import { coloredCurves, coloredNodes, curveData, curvesOf, someNodes } from './draw-list.js';
+import { createExactCanvas, type ExactCanvas } from './exact-canvas.js';
 import { createLabelCanvas, type LabelCanvas } from './label-canvas.js';
 import type { CreateRenderer } from './renderer.js';
 import { NodeLayer } from './node-layer.js';
@@ -36,11 +37,13 @@ function release(deck: Deck<OrthographicView>, device: Device): void {
 }
 
 /** Layers belong to one WebGL context, so each surface needs its own. */
-function createLayers(scene: SceneData) {
+function createLayers(scene: SceneData, visible: boolean) {
   const { frame: { unit } } = scene.geometry;
   return [
-    new CurveLayer({ id: 'edges', data: coloredCurves(scene), width: unit, fades: true }),
-    new NodeLayer({ id: 'nodes', data: coloredNodes(scene), lineWidth: unit, minRadius: MIN_NODE_RADIUS, dotRadius: DOT_RADIUS }),
+    new CurveLayer({ id: 'edges', data: coloredCurves(scene), width: unit, fades: true, visible }),
+    new NodeLayer({
+      id: 'nodes', data: coloredNodes(scene), lineWidth: unit, minRadius: MIN_NODE_RADIUS, dotRadius: DOT_RADIUS, visible,
+    }),
   ];
 }
 
@@ -71,8 +74,13 @@ function createMarkLayers(scene: SceneData, { matches, selected }: Marks) {
 }
 
 function deckSurface(parent: HTMLDivElement, scene: SceneData): StartSurface {
-  return ({ view, marks }, { onLost, onError }) => {
-    const layers = createLayers(scene);
+  return ({ view, marks, marksOnly }, { onLost, onError }) => {
+    const layers = createLayers(scene, !marksOnly);
+    const shown = { marks, marksOnly };
+    const allLayers = () => [
+      ...layers.map((layer) => layer.clone({ visible: !shown.marksOnly })),
+      ...createMarkLayers(scene, shown.marks),
+    ];
     let failStart: (error: Error) => void;
     let hasDrawn = false;
     let deck!: Deck<OrthographicView>;
@@ -86,7 +94,7 @@ function deckSurface(parent: HTMLDivElement, scene: SceneData): StartSurface {
         controller: false,
         // The parent decides: a browser allows only what an element and those around it all allow.
         touchAction: 'manipulation',
-        layers: [...layers, ...createMarkLayers(scene, marks)],
+        layers: allLayers(),
         views: new OrthographicView({ flipY: false }),
         viewState: viewState(view),
         getCursor: () => 'inherit',
@@ -110,13 +118,16 @@ function deckSurface(parent: HTMLDivElement, scene: SceneData): StartSurface {
     });
     return {
       ready,
-      setView(next) {
-        deck.setProps({ viewState: viewState(next) });
+      setView(next, onlyMarks) {
+        const hasChanged = onlyMarks !== shown.marksOnly;
+        shown.marksOnly = onlyMarks;
+        deck.setProps({ viewState: viewState(next), ...(hasChanged && { layers: allLayers() }) });
         // Draw now rather than on deck.gl's next frame, so nodes and labels move together.
         deck.redraw('view changed');
       },
       setMarks(next) {
-        deck.setProps({ layers: [...layers, ...createMarkLayers(scene, next)] });
+        shown.marks = next;
+        deck.setProps({ layers: allLayers() });
       },
       destroy() {
         isEnded = true;
@@ -132,21 +143,28 @@ export const createDeckRenderer: CreateRenderer = (onError) => {
   const graph = document.createElement('div');
   fillParent(graph);
   let surface: ReturnType<typeof keepSurface> | undefined;
+  let exactCanvas: ExactCanvas | undefined;
   let labelCanvas: LabelCanvas | undefined;
   return {
-    async mount(container, scene, view) {
+    async mount(container, scene, view, drawing) {
       assertWebGL2();
+      // Under the graph, so that what is marked on the graph lies over the drawing.
+      exactCanvas = createExactCanvas(container, scene.geometry.frame);
+      exactCanvas.draw(view, drawing);
       container.append(graph);
       labelCanvas = createLabelCanvas(container);
       surface = keepSurface(deckSurface(graph, scene), onError);
-      await surface.mount(view);
+      await surface.mount(view, drawing !== undefined);
     },
-    setView: (view) => surface?.setView(view),
+    setView(view, drawing) {
+      exactCanvas?.draw(view, drawing);
+      surface?.setView(view, drawing !== undefined);
+    },
     setMarks: (marks) => surface?.setMarks(marks),
     setLabels: (labels) => labelCanvas?.setLabels(labels),
-    setArrows: (arrows) => labelCanvas?.setArrows(arrows),
     destroy() {
       surface?.destroy();
+      exactCanvas?.destroy();
       labelCanvas?.destroy();
       graph.remove();
     },

@@ -3,6 +3,7 @@ import type { Bounds } from '../logic/camera.js';
 import { OUTLINE } from '../logic/outline.js';
 import { overviewColors } from '../logic/overview-colors.js';
 import { parseSpline, straight } from '../logic/spline.js';
+import { toWebColors } from '../logic/web-colors.js';
 
 /** Where a point of the file is in the scene: `x * unit + left`, `y * unit + bottom`. */
 export interface Frame {
@@ -27,6 +28,8 @@ export interface Geometry {
   nodeFills: Uint8ClampedArray;
   nodeLines: Uint8ClampedArray;
   edgeLines: Uint8ClampedArray;
+  /** Whether the file says how to draw its items. If not, `default-steps.ts` makes that up. */
+  hasSteps: boolean;
   /** Around all nodes and curves. */
   bounds: Bounds;
 }
@@ -91,7 +94,9 @@ function usualDistance(positions: Float32Array, edges: Uint32Array): number {
 }
 
 const DRAWING = '_draw_';
-const NODE_KEYS = new Set(['width', 'height', 'shape', DRAWING]);
+const LABEL_DRAWING = '_ldraw_';
+const NODE_KEYS = new Set(['width', 'height', 'shape', DRAWING, LABEL_DRAWING]);
+const BLACK = [0, 0, 0, 255];
 
 function readNodes(reader: GraphReader, labelOf: (node: number) => string) {
   const sizes = new Float32Array(reader.nodeCount * 2);
@@ -99,6 +104,7 @@ function readNodes(reader: GraphReader, labelOf: (node: number) => string) {
   const nodeFills = new Uint8ClampedArray(reader.nodeCount * 4);
   const nodeLines = new Uint8ClampedArray(reader.nodeCount * 4);
   let known = 0;
+  let hasSteps = false;
   for (const node of reader.nodes()) {
     const values = valuesOf(node, NODE_KEYS);
     const shape = values.get('shape');
@@ -108,11 +114,12 @@ function readNodes(reader: GraphReader, labelOf: (node: number) => string) {
     sizes[node.index * 2] = width ?? guess!.width;
     sizes[node.index * 2 + 1] = height ?? guess!.height;
     outlines[node.index] = outlineOf(shape);
-    const { fill, line } = overviewColors(values.get(DRAWING) ?? '');
-    nodeFills.set(fill, node.index * 4);
+    const { fill, line } = overviewColors(toWebColors(values.get(DRAWING) ?? '', () => node.attributes()));
+    nodeFills.set(shape === 'point' && !values.get(DRAWING) ? BLACK : fill, node.index * 4);
     nodeLines.set(line, node.index * 4);
+    if (values.get(DRAWING) || values.get(LABEL_DRAWING)) hasSteps = true;
   }
-  return { known, nodes: { sizes, outlines, nodeFills, nodeLines } };
+  return { known, hasSteps, nodes: { sizes, outlines, nodeFills, nodeLines } };
 }
 
 /** How far along the line from the middle of a node, in the direction dx, dy, its outline is. */
@@ -144,16 +151,18 @@ function readEdges(reader: GraphReader, layout: Layout, nodes: Pick<Geometry, 's
   const curves: number[] = [];
   const curveStarts = new Uint32Array(reader.edgeCount + 1);
   const edgeLines = new Uint8ClampedArray(reader.edgeCount * 4);
+  let hasSteps = false;
   const { unit, left, bottom } = frame;
   for (const edge of reader.edges()) {
     const values = valuesOf(edge, EDGE_KEYS);
-    edgeLines.set(overviewColors(values.get(DRAWING) ?? '').line, edge.index * 4);
+    edgeLines.set(overviewColors(toWebColors(values.get(DRAWING) ?? '', () => edge.attributes())).line, edge.index * 4);
+    if (values.get(DRAWING)) hasSteps = true;
     const own = parseSpline(values.get('pos') ?? '');
     if (own.length > 0) for (const [i, value] of own.entries()) curves.push(value * unit + (i % 2 === 0 ? left : bottom));
     else for (const value of straightEdge(layout, nodes, edge.index)) curves.push(value);
     curveStarts[edge.index + 1] = curves.length / 8;
   }
-  return { curves: Float32Array.from(curves), curveStarts, edgeLines };
+  return { hasSteps, edges: { curves: Float32Array.from(curves), curveStarts, edgeLines } };
 }
 
 /** A curve stays within its control points. */
@@ -175,7 +184,7 @@ function boundsOf({ positions }: Layout, sizes: Float32Array, curves: Float32Arr
  * be meant for dots, so nodes are drawn small enough for neighbours to fit.
  */
 export function readGeometry(reader: GraphReader, layout: Layout, frame: Frame, labelOf: (node: number) => string): Geometry {
-  const { known, nodes } = readNodes(reader, labelOf);
+  const { known, hasSteps, nodes } = readNodes(reader, labelOf);
   const { sizes } = nodes;
   let { unit } = frame;
   if (known === 0 && reader.nodeCount > 1) {
@@ -183,6 +192,7 @@ export function readGeometry(reader: GraphReader, layout: Layout, frame: Frame, 
     unit = Math.min(unit, usualDistance(layout.positions, layout.edges) / (width * ROOM));
   }
   for (let i = 0; i < sizes.length; i++) sizes[i]! *= unit;
-  const edges = readEdges(reader, layout, nodes, frame);
-  return { frame: { ...frame, unit }, ...nodes, ...edges, bounds: boundsOf(layout, sizes, edges.curves) };
+  const { edges, hasSteps: edgesHaveSteps } = readEdges(reader, layout, nodes, frame);
+  const bounds = boundsOf(layout, sizes, edges.curves);
+  return { frame: { ...frame, unit }, ...nodes, ...edges, hasSteps: hasSteps || edgesHaveSteps, bounds };
 }

@@ -11,8 +11,10 @@ export interface PlacedLabel {
   y: number;
 }
 
-/** With more nodes than this on screen, labels could not be read, so only nodes that stand out get one. */
+/** With more nodes than this on screen, labels would only add clutter, so only nodes that stand out get one. */
 export const MAX_NODES_LABELLED = 1_000;
+/** Smaller than this many pixels per point, the text of the drawing cannot be read. */
+export const READABLE = 0.6;
 const GAP = 3;
 /** Labels are checked only against others in the same cells, so the work does not grow with every pair. */
 const CELL_WIDTH = 64;
@@ -67,12 +69,16 @@ export interface LabelSource {
   measure(text: string): number;
 }
 
-/**
- * Prepares a scene once, then places labels for any view of it. `ranks` has a RANK for each node:
- * higher ranks come first, then nodes with more edges.
- */
+export interface LabelOptions {
+  /** A RANK for each node: higher ranks come first, then nodes with more edges. */
+  ranks: Uint8Array;
+  /** The drawing from the file is shown, with its own text. */
+  isDrawn: boolean;
+}
+
+/** Prepares a scene once, then places labels beside nodes for any view of it, unless the drawing has them already. */
 export function createLabelPlacer({ scene, index, measure }: LabelSource) {
-  const { positions, labels, geometry: { sizes } } = scene;
+  const { positions, labels, geometry: { sizes, frame: { unit } } } = scene;
   const edgeCounts = countEdges(scene);
   const widths = new Map<number, number>();
   const widthOf = (node: number, text: string) => {
@@ -88,16 +94,18 @@ export function createLabelPlacer({ scene, index, measure }: LabelSource) {
     y,
   });
 
-  const nodesToLabel = (visible: number[], ranks: Uint8Array): number[] => {
-    if (visible.length <= MAX_NODES_LABELLED) return visible;
+  const nodesToLabel = (visible: number[], isCrowded: boolean, ranks: Uint8Array): number[] => {
+    if (!isCrowded && visible.length <= MAX_NODES_LABELLED) return visible;
     const standOut = visible.filter((node) => ranks[node]! > RANK.usual);
     if (standOut.length <= MAX_NODES_LABELLED) return standOut;
     return standOut.filter((node) => ranks[node] === RANK.selected);
   };
 
-  return (view: View, size: Size, ranks: Uint8Array): PlacedLabel[] => {
+  return (view: View, size: Size, { ranks, isDrawn }: LabelOptions): PlacedLabel[] => {
+    const isReadable = view.scale * unit >= READABLE;
+    if (isDrawn && isReadable) return [];
     const { minX, minY, maxX, maxY } = visibleBounds(view, size, 0);
-    const nodes = nodesToLabel(index.search(minX, minY, maxX, maxY), ranks);
+    const nodes = nodesToLabel(index.search(minX, minY, maxX, maxY), isDrawn || !isReadable, ranks);
     nodes.sort((a, b) => ranks[b]! - ranks[a]! || edgeCounts[b]! - edgeCounts[a]! || a - b);
     const space = createSpace(size);
     const placed: PlacedLabel[] = [];

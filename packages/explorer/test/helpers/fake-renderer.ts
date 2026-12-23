@@ -1,9 +1,9 @@
 import { type Mock, vi } from 'vitest';
 import type { SceneData } from '../../src/data/extract.js';
-import type { PlacedArrow } from '../../src/logic/arrows.js';
 import type { View } from '../../src/logic/camera.js';
 import type { PlacedLabel } from '../../src/logic/labels.js';
 import { type Marks, NO_MARKS } from '../../src/logic/marks.js';
+import type { Drawing } from '../../src/logic/xdot.js';
 import type { CreateRenderer, Renderer } from '../../src/render/renderer.js';
 
 export interface FakeRenderer extends Renderer {
@@ -11,7 +11,8 @@ export interface FakeRenderer extends Renderer {
   views: View[];
   marks: Marks;
   labels: readonly PlacedLabel[];
-  arrows: readonly PlacedArrow[];
+  /** The last one shown, if any. */
+  drawing: Drawing | undefined;
   destroy: Mock<() => void>;
   /** Reports a failure, as a real renderer would after mounting. */
   fail(error: Error): void;
@@ -25,16 +26,19 @@ export function fakeRenderers(mount: () => Promise<void> = async () => {}) {
       views: [],
       marks: NO_MARKS,
       labels: [],
-      arrows: [],
-      mount(_, scene, view) {
+      drawing: undefined,
+      mount(_, scene, view, drawing) {
         renderer.scene = scene;
+        renderer.drawing = drawing;
         renderer.views.push(view);
         return mount();
       },
-      setView: (view) => void renderer.views.push(view),
+      setView(view, drawing) {
+        renderer.views.push(view);
+        renderer.drawing = drawing;
+      },
       setMarks: (marks) => void (renderer.marks = marks),
       setLabels: (labels) => void (renderer.labels = labels),
-      setArrows: (arrows) => void (renderer.arrows = arrows),
       destroy: vi.fn<() => void>(),
       fail: onError,
     };
