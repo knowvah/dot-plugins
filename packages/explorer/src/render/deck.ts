@@ -149,7 +149,7 @@ export const createDeckRenderer: CreateRenderer = (onError) => {
     async mount(container, scene, view, drawing) {
       assertWebGL2();
       // Under the graph, so that what is marked on the graph lies over the drawing.
-      exactCanvas = createExactCanvas(container, scene.geometry.frame);
+      exactCanvas = createExactCanvas(container, scene.geometry);
       exactCanvas.draw(view, drawing);
       container.append(graph);
       labelCanvas = createLabelCanvas(container);

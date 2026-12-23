@@ -29,6 +29,13 @@ const TEXT = `digraph {
 }`;
 const LAYERS = 'digraph { splines=line; node [style=filled, fillcolor=white, pos="0,0!"]; layout=neato; a; b [pos="0.5,0!"]; c [pos="1.5,0!"]; a -> c; c -> b }';
 
+const CLUSTERS = `digraph {
+  bgcolor=lightyellow; label="The page"; labelloc=t; color=green;
+  subgraph cluster_a { label=outer; style=dashed; penwidth=3; subgraph cluster_b { label=<<b>inner</b>>; style=filled; fillcolor=gray; b } a }
+  subgraph cluster_c { style="rounded,filled"; fillcolor="red:blue"; gradientangle=45; c }
+  subgraph { d } a -> b; a -> c; c -> d [label=out]
+}`;
+
 const draw = (source: string | Uint8Array, format: 'svg' | 'xdot') => Buffer.from(encodeBytes(render(parse(source), format))).toString();
 
 const skip = missingBrowser;
@@ -58,7 +65,7 @@ async function compare(name: string, source: string | Uint8Array): Promise<numbe
 }
 
 describe.skipIf(skip)('looks like the SVG preview', () => {
-  it.each([['shapes', SHAPES], ['text', TEXT], ['layers', LAYERS]])('%s', { timeout: TIMEOUT_MS }, async (name, source) => {
+  it.each([['shapes', SHAPES], ['text', TEXT], ['layers', LAYERS], ['clusters', CLUSTERS], ['turned', CLUSTERS.replace('{', '{ rotate=90;')]])('%s', { timeout: TIMEOUT_MS }, async (name, source) => {
     expect(await compare(name, source)).toBeLessThan(MAX_DIFFERENT);
   });
 
@@ -73,8 +80,6 @@ describe.skipIf(skip)('looks like the SVG preview', () => {
     const unlike: string[] = [];
     for (const file of files) {
       const source = await readFile(join(SAMPLES_DIR!, file));
-      // The preview turns these on their side, which the explorer cannot do yet.
-      if (/landscape|orientation\s*=\s*"?land|rotate\s*=\s*"?90/.test(source.toString('latin1'))) continue;
       const different = await compare(file.replaceAll(/\W/g, '-'), source);
       if (different > MAX_DIFFERENT) unlike.push(`${file}: ${(different * 100).toFixed(1)}%`);
     }

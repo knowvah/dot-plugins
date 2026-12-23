@@ -49,6 +49,19 @@ screenshotTest('draws a selected edge', async ({ page }) => {
   await checkBaseline('selected-edge', await stageImage(page), update);
 });
 
+screenshotTest('draws clusters and the background of a page on its side', async ({ page }) => {
+  await openGraph(page, `digraph {
+    graph [xdotversion=1.7, rotate=90, bb="0,0,200,100", _draw_="c 7 -#ffffe0 C 7 -#ffffe0 P 4 0 0 0 100 200 100 200 0 "];
+    subgraph cluster_a {
+      graph [bb="10,10,110,90", _draw_="c 7 -#0000ff C 7 -#add8e6 P 4 10 10 10 90 110 90 110 10 ", _ldraw_="F 14 5 -Times c 7 -#000000 T 60 74 0 30 5 -outer "];
+      a [pos="60,40", width=0.75, height=0.5, _draw_="c 7 -#000000 e 60 40 27 18 "];
+    }
+    b [pos="160,40", width=0.75, height=0.5, _draw_="c 7 -#000000 e 160 40 27 18 "];
+    a -> b [pos="e,133,40 87,40 100,40 115,40 125,40", _draw_="c 7 -#000000 B 4 87 40 100 40 115 40 125 40 "]
+  }`);
+  await checkBaseline('clusters', await stageImage(page), update);
+});
+
 screenshotTest('explains what to do when a graph has no positions', async ({ page }) => {
   await chooseFile(page, 'graph { a -- b }');
   await waitForStatus(page, 'needs-layout');
