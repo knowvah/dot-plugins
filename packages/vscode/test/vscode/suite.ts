@@ -233,8 +233,10 @@ describe('explorer in VS Code', () => {
     const withoutPositions = (nodes: number) => generateMesh(nodes, 1).replace(/pos="[^"]*", /g, '');
     const title = (text: string) =>
       until(`the title ${text}`, () => tabs('dot.explorer').find(({ label }) => label.endsWith(text)));
+    // Only this copy's: the developer's own VS Code may be running a layout too.
+    const layoutProcess = join(vscode.extensions.getExtension('knowvah.dot-vscode')!.extensionPath, 'dist/layout-process.js');
     const layoutProcesses = () =>
-      spawnSync('pgrep', ['-f', 'layout-process.js'], { encoding: 'utf8' }).stdout.split('\n').filter(Boolean).length;
+      spawnSync('pgrep', ['-f', layoutProcess], { encoding: 'utf8' }).stdout.split('\n').filter(Boolean).length;
     const startSlowLayout = async () => {
       await explore(withoutPositions(SLOW_LAYOUT_NODES));
       await inWebview('the layout', `return page.getElementById('stage').textContent.includes('Laying out') || undefined;`);
@@ -247,7 +249,7 @@ describe('explorer in VS Code', () => {
     };
 
     it('is laid out with its engine, and again after another is picked in the explorer', async () => {
-      const file = await explore('// engine: neato\ngraph { a -- b -- c [label=edge]; secret_node }');
+      const file = await explore('// engine: neato\ngraph { a -- b -- c [label=link]; secret_node }');
       assert.deepEqual(await nextResult(), { status: 'ready', nodes: 4, edges: 2 });
       await title('(neato)');
       await vscode.commands.executeCommand('dot.selectEngine');
