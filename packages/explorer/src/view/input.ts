@@ -7,8 +7,6 @@ export interface InputHandlers {
   zoom(cursor: Point, factor: number): void;
   /** A press that did not become a drag or a pinch. */
   click(point: Point): void;
-  /** Show the whole graph. */
-  fit(): void;
 }
 
 const WHEEL_SPEED = 0.002;
@@ -18,17 +16,6 @@ const PIXELS_PER_LINE = 16;
 const PIXELS_PER_PAGE = 800;
 /** A hand is never quite still. A press that moves less than this is a click. */
 const CLICK_SLOP = 4;
-const KEY_PAN = 60;
-const KEY_ZOOM = 1.25;
-
-const KEY_PANS: Record<string, readonly [number, number]> = {
-  ArrowLeft: [KEY_PAN, 0],
-  ArrowRight: [-KEY_PAN, 0],
-  ArrowUp: [0, KEY_PAN],
-  ArrowDown: [0, -KEY_PAN],
-};
-const KEY_ZOOMS: Record<string, number> = { '+': KEY_ZOOM, '=': KEY_ZOOM, '-': 1 / KEY_ZOOM };
-const FIT_KEY = '0';
 
 function wheelPixels({ deltaY, deltaMode }: WheelEvent): number {
   if (deltaMode === WheelEvent.DOM_DELTA_LINE) return deltaY * PIXELS_PER_LINE;
@@ -79,26 +66,11 @@ function pointerListeners(element: HTMLElement, place: (event: MouseEvent) => Po
   };
 }
 
-function handleKey(event: KeyboardEvent, middle: () => Point, handlers: InputHandlers): void {
-  if (event.ctrlKey || event.metaKey || event.altKey) return;
-  const pan = KEY_PANS[event.key];
-  const zoom = KEY_ZOOMS[event.key];
-  if (pan) handlers.pan(...pan);
-  else if (zoom) handlers.zoom(middle(), zoom);
-  else if (event.key === FIT_KEY) handlers.fit();
-  else return;
-  event.preventDefault();
-}
-
-/** Turns pointer, wheel and keyboard events into camera moves. Returns a function that stops it. */
+/** Turns pointer and wheel events into camera moves. Returns a function that stops it. */
 export function attachInput(element: HTMLElement, handlers: InputHandlers): () => void {
   const place = ({ clientX, clientY }: MouseEvent): Point => {
     const { left, top } = element.getBoundingClientRect();
     return { x: clientX - left, y: clientY - top };
-  };
-  const middle = (): Point => {
-    const { width, height } = element.getBoundingClientRect();
-    return { x: width / 2, y: height / 2 };
   };
   const listeners = {
     ...pointerListeners(element, place, handlers),
@@ -107,7 +79,6 @@ export function attachInput(element: HTMLElement, handlers: InputHandlers): () =
       const speed = event.ctrlKey ? PINCH_SPEED : WHEEL_SPEED;
       handlers.zoom(place(event), Math.exp(-wheelPixels(event) * speed));
     },
-    keydown: (event: KeyboardEvent) => handleKey(event, middle, handlers),
   };
   const controller = new AbortController();
   for (const [type, listener] of Object.entries(listeners)) {

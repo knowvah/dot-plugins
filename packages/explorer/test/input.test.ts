@@ -4,7 +4,7 @@ import { attachInput } from '../src/view/input.js';
 
 let element: HTMLElement;
 let detach: () => void;
-const handlers = { pan: vi.fn(), zoom: vi.fn(), click: vi.fn(), fit: vi.fn() };
+const handlers = { pan: vi.fn(), zoom: vi.fn(), click: vi.fn() };
 
 beforeEach(() => {
   element = document.createElement('div');
@@ -21,11 +21,6 @@ const pointer = (type: string, pointerId: number, clientX: number, clientY: numb
   element.dispatchEvent(new PointerEvent(type, { pointerId, clientX, clientY, button, cancelable: true }));
 const wheel = (init: WheelEventInit) => {
   const event = new WheelEvent('wheel', { clientX: 300, clientY: 150, cancelable: true, ...init });
-  element.dispatchEvent(event);
-  return event;
-};
-const press = (key: string, init: KeyboardEventInit = {}) => {
-  const event = new KeyboardEvent('keydown', { key, cancelable: true, ...init });
   element.dispatchEvent(event);
   return event;
 };
@@ -124,42 +119,10 @@ describe('zooming', () => {
   });
 });
 
-describe('the keyboard', () => {
-  it('pans the view with the arrows', () => {
-    for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) {
-      expect(press(key).defaultPrevented).toBe(true);
-    }
-    const signs = handlers.pan.mock.calls.map(([dx, dy]) => [Math.sign(dx), Math.sign(dy)]);
-    expect(signs).toEqual([[1, 0], [-1, 0], [0, 1], [0, -1]]);
-  });
-
-  it('zooms about the middle, and fits the graph', () => {
-    press('+');
-    press('=');
-    press('-');
-    press('0');
-    expect(handlers.zoom.mock.calls.map(([cursor]) => cursor)).toEqual(Array(3).fill({ x: 400, y: 300 }));
-    const factors = handlers.zoom.mock.calls.map(([, factor]) => factor);
-    expect(factors[0]).toBeGreaterThan(1);
-    expect(factors[1]).toBe(factors[0]);
-    expect(factors[2]).toBeCloseTo(1 / factors[0], 10);
-    expect(handlers.fit).toHaveBeenCalledTimes(1);
-  });
-
-  it('leaves other keys and browser shortcuts alone', () => {
-    expect(press('a').defaultPrevented).toBe(false);
-    expect(press('+', { ctrlKey: true }).defaultPrevented).toBe(false);
-    expect(press('0', { metaKey: true }).defaultPrevented).toBe(false);
-    expect(handlers.zoom).not.toHaveBeenCalled();
-    expect(handlers.fit).not.toHaveBeenCalled();
-  });
-});
-
 it('does nothing after being detached', () => {
   detach();
   pointer('pointerdown', 1, 0, 0);
   pointer('pointermove', 1, 9, 9);
   wheel({ deltaY: 5 });
-  press('0');
   for (const handler of Object.values(handlers)) expect(handler).not.toHaveBeenCalled();
 });
