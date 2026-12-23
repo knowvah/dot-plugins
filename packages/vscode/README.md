@@ -6,7 +6,7 @@ Syntax highlighting and a **live SVG preview** for Graphviz **DOT** (`.dot` /
 [`@knowvah/dot-core`](../core)). Rendering happens **in the extension host** —
 no external Graphviz install, no `dot` binary on your PATH, no network.
 
-**Matches Graphviz 16.1.3.** The bundled engine, `@knowvah/dot-engine` 2.14.3, is
+**Matches Graphviz 16.1.3.** The bundled engine, `@knowvah/dot-engine` 2.15.0, is
 a TypeScript port of Graphviz that is tested against the Graphviz 16.1.3 C
 binary. The `dot` layout is the closest match. The force-directed layouts,
 `sfdp` most of all, can place nodes differently. See the engine's
@@ -99,8 +99,7 @@ preview runs out of time.
   **Reload** to show the new version. An open search is repeated.
 - **Large graphs start as an overview** with every curve and node. The full drawing, with
   text and arrowheads, shows once at most 4,000 items are in view.
-- **Not shown:** clusters, the background, the graph's own label, and images. Use the
-  preview for those.
+- **Images are not shown.** Use the preview for those.
 - **A file with positions but no drawing,** as `dot -Tdot` writes, gets plain shapes. Use
   `-Txdot` to keep the drawing.
 - **Files over 50 MB cannot be opened,** because VS Code does not share them with

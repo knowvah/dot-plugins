@@ -373,13 +373,16 @@ An edge without a curve is still a straight line. How they are drawn is in
   60 fps.
 - **Checked against the preview.** [A test](../../packages/explorer/test/browser/preview.test.ts)
   draws the SVG and the explorer in one browser and compares them. Of Graphviz's 61 sample
-  files, 59 match. The other two are turned on their side, which the explorer cannot know.
+  files, all 61 match, apart from images.
 - **Colors are the preview's.** Graphviz and the web disagree on `green`, `gray`, `grey`,
   `maroon` and `purple`. The preview shows the web's, so the explorer does too.
 - **Files without drawing steps** get plain ovals and boxes. If those would overlap, as in
   `world.gv`, the graph is spread out until neighbors fit.
-- **Missing:** clusters, the background and the graph's own label. `readGraph` in dot-engine
-  does not give their attributes yet.
+- **The page and its clusters** lie behind both layers, on the 2D canvas. Up to 1,000 are
+  drawn: the largest in view, and none under 3 pixels. They are few, so they are sent to the
+  page with the scene. Reading them needs dot-engine 2.15.0.
+- **Two things are not in the file's steps,** so the explorer adds them as the preview does:
+  the margin around the page, and turning a page on its side.
 
 ### Moving around
 
