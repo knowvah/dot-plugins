@@ -140,8 +140,7 @@ view -> User : highlight all, jump on Enter
 ### Viewer API
 
 As built. The search box and the details panel are part of the viewer, so M4 added
-nothing here. `search`, `select` and `focus` will be added when a host needs them. A
-`'layout'` worker comes with M5.
+nothing here. `search`, `select` and `focus` will be added when a host needs them.
 
 ```ts
 function createExplorer(container: HTMLElement, options: ExplorerOptions): Explorer;
@@ -157,9 +156,14 @@ interface ExplorerOptions {
 
 interface Explorer {
   /** Takes ownership of `source`: the buffer is transferred to a worker. */
-  open(source: ArrayBuffer): Promise<OpenResult>;
+  open(source: ArrayBuffer, options?: OpenOptions): Promise<OpenResult>;
   cancel(): void;
   dispose(): void;
+}
+
+interface OpenOptions {
+  /** Called once if any node has no position. Resolves with the same graph as DOT text with positions. */
+  layout?(signal: AbortSignal): Promise<ArrayBuffer>;
 }
 
 type OpenResult =

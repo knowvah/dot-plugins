@@ -15,11 +15,19 @@ the plugin for your site are simpler, and need no JavaScript.
    npm i @knowvah/dot-explorer @knowvah/dot-engine
    ```
 
-2. Give the graph positions, once:
+2. Give the graph positions, once. Save this as `lay-out.mjs`:
 
-   ```bash
-   sfdp -Tdot in.gv > network.gv
+   ```js
+   import { readFileSync, writeFileSync } from 'node:fs';
+   import { encodeBytes, parse } from '@knowvah/dot-engine';
+   import { render } from '@knowvah/dot-engine/render';
+
+   const graph = parse(readFileSync('in.gv'));
+   writeFileSync('network.gv', encodeBytes(render(graph, 'dot', { engine: 'dot' })));
    ```
+
+   Then run `node lay-out.mjs`. The engine can also be `neato`, `fdp`, `sfdp`, `circo`,
+   `twopi`, `osage` or `patchwork`. Graphs with thousands of nodes can take minutes.
 
 3. Put `network.gv` where your site keeps static files. Readers download the whole
    file, so check that it holds nothing private, such as host names or addresses.
@@ -173,7 +181,7 @@ declare module 'react' {
 | You see | Cause and fix |
 |---|---|
 | Only what you put inside the element | It is not registered, or has not scrolled into view yet |
-| "This graph has no positions" | Run `sfdp -Tdot in.gv > network.gv`, and publish the new file |
+| "This graph has no positions" | Lay it out as in step 2 of [Every site](#every-site), and publish the new file |
 | "The graph could not be downloaded" | Open the address in `src` in your browser. A missing `base` is the usual cause |
 | "The graph could not be shown" | Listen for `error`: a syntax error has a `line`. Otherwise the worker may not have started; check the browser's console, then `createWorker` |
 | "WebGL2 is not available" | The reader's browser has no GPU access. They still see what you put inside |

@@ -1,7 +1,7 @@
 # @knowvah/dot-explorer
 
-A browser viewer for large Graphviz DOT graphs that already have positions. It
-draws with WebGL, pans and zooms smoothly, labels nodes when zoomed in, and has a
+A browser viewer for large Graphviz DOT graphs. It shows graphs that have positions,
+and can ask your code to lay out the others. It draws with WebGL, pans and zooms smoothly, labels nodes when zoomed in, and has a
 search box and a details panel built in.
 
 ## Install
@@ -33,8 +33,8 @@ Then use it anywhere:
 </dot-explorer>
 ```
 
-- The nodes need positions. Add them once, before you publish:
-  `sfdp -Tdot in.gv > network.gv`.
+- The nodes need positions. Add them once, before you publish, with
+  [a short script](https://github.com/knowvah/dot-plugins/blob/main/docs/dot-explorer/websites.md#every-site).
 - It loads when it is about to scroll into view. The viewer and its worker are about
   310 KB compressed, plus your file.
 - What you put inside shows until the graph is ready. If the graph cannot be shown, it
@@ -104,9 +104,17 @@ const result = await explorer.open(await file.arrayBuffer());
   | Status | Meaning |
   |---|---|
   | `ready` | The graph is on screen |
-  | `needs-layout` | Some nodes have no position. The viewer shows how to add them with `sfdp` |
+  | `needs-layout` | Some nodes have no position, and you gave no `layout` |
   | `cancelled` | `cancel()`, `dispose()` or a newer `open` stopped it |
   | `error` | The file could not be shown. Syntax errors have a `line` and `column` |
+
+- To open files without positions, pass `layout` with the file. It is called only if a
+  position is missing, and returns the same graph as DOT text with positions. The viewer
+  shows the time and a Cancel button. Run the layout where it cannot block your page:
+
+  ```ts
+  await explorer.open(bytes, { layout: (signal) => layOutOnMyServer(text, signal) });
+  ```
 
 - If your page scrolls, set `clickToActivate: true`. The wheel and touch then move the
   page until someone clicks the graph, and again after they click elsewhere.
