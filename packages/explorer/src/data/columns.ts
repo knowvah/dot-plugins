@@ -1,4 +1,5 @@
 import type { AttributeView, GraphReader } from '@knowvah/dot-engine/api';
+import { toWebColors } from '../logic/web-colors.js';
 
 /** Every value of one attribute. Only items that have it take up space. */
 export interface Column {
@@ -108,7 +109,8 @@ export function attributesOf(columns: readonly Column[], item: number): Attribut
   });
 }
 
-/** The drawing steps of each item. An item without any has an empty list. */
-export function drawingsOf(columns: readonly Column[], items: Uint32Array): string[][] {
-  return Array.from(items, (item) => attributesOf(columns, item).flatMap(({ value }) => (value === '' ? [] : [value])));
+/** The drawing steps of each item, in the colors of the preview. An item without any has an empty list. */
+export function drawingsOf(drawings: readonly Column[], attributes: readonly Column[], items: Uint32Array): string[][] {
+  return Array.from(items, (item) => attributesOf(drawings, item).flatMap(({ value }) =>
+    (value === '' ? [] : [toWebColors(value, () => attributesOf(attributes, item))])));
 }

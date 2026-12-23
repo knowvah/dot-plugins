@@ -23,6 +23,9 @@ export type DrawStep =
   | { op: 'flags'; bits: number }
   | { op: 'style'; style: string };
 
+/** Lists of steps in drawing order. Each list starts with a new pen. */
+export type Drawing = readonly (readonly DrawStep[])[];
+
 export const FONT_FLAG = { bold: 1, italic: 2, underline: 4, superscript: 8, subscript: 16, strike: 32, overline: 64 } as const;
 
 /** Stops the reading of one attribute. What was read before it still counts. */
