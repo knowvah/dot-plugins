@@ -157,6 +157,8 @@ class Editor {
   pick: (labels: string[]) => string | undefined = () => undefined;
   readonly commands = new Map<string, (...args: unknown[]) => unknown>();
   readonly state = new Map<string, unknown>();
+  /** Like `state`, but for every workspace. */
+  readonly globalState = new Map<string, unknown>();
   readonly events = createEvents();
 
   open(path: string, text: string, languageId?: string): FakeDocument {
@@ -196,16 +198,18 @@ const notify = async (text: string) => {
 };
 const EXTENSION_MODE = { Production: 1, Development: 2, Test: 3 };
 
+const memento = (state: Map<string, unknown>) => ({
+  get: (key: string) => state.get(key),
+  update: async (key: string, value: unknown) => void (value === undefined ? state.delete(key) : state.set(key, value)),
+});
+
 export function fakeContext(mode: keyof typeof EXTENSION_MODE = 'Production') {
   return {
     extensionUri: Uri.file('/extension'),
     extensionMode: EXTENSION_MODE[mode],
     subscriptions: [] as { dispose(): unknown }[],
-    workspaceState: {
-      get: (key: string) => editor.state.get(key),
-      update: async (key: string, value: unknown) =>
-        void (value === undefined ? editor.state.delete(key) : editor.state.set(key, value)),
-    },
+    workspaceState: memento(editor.state),
+    globalState: memento(editor.globalState),
   };
 }
 

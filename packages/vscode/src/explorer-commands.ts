@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 /** Connects the explorer to VS Code: its command, its panels and the two offers. */
+import type { ControlsCorner } from '@knowvah/dot-explorer';
 import * as vscode from 'vscode';
 import { createExplorerOffers } from './explorer-offer.js';
 import { explorerPage } from './explorer-page.js';
@@ -9,6 +10,8 @@ import { createLayoutService } from './layout-service.js';
 
 const COMMAND = 'dot.openInExplorer';
 const VIEW_TYPE = 'dot.explorer';
+/** Where the user last put the explorer's on-screen controls. */
+const CORNER_KEY = 'explorer.controlsCorner';
 const OPEN_BUTTON = 'Open in Explorer';
 const LARGE_FILE_OFFER = 'This graph is large, so its preview may be slow. The explorer is made for large graphs.';
 const TIMEOUT_OFFER = 'The preview ran out of time. The explorer is made for large graphs, and gives their layout up to 2 hours.';
@@ -68,6 +71,9 @@ async function canOpen(file: vscode.Uri): Promise<boolean> {
   }
 }
 
+/** What the explorer needs of the extension's own context. */
+export type ExplorerContext = Pick<vscode.ExtensionContext, 'extensionUri' | 'globalState'>;
+
 /** What the explorer needs to know about the preview. */
 export interface PreviewInfo {
   /** The layout engine it would use for a document. */
@@ -76,7 +82,7 @@ export interface PreviewInfo {
   activeFile(): vscode.Uri | undefined;
 }
 
-export function registerExplorer(extensionUri: vscode.Uri, preview: PreviewInfo): ExplorerFeature {
+export function registerExplorer({ extensionUri, globalState }: ExplorerContext, preview: PreviewInfo): ExplorerFeature {
   const offers = createExplorerOffers();
   const log = vscode.window.createOutputChannel('DOT Explorer', { log: true });
   const messages = new vscode.EventEmitter<FromWebview>();
@@ -86,6 +92,10 @@ export function registerExplorer(extensionUri: vscode.Uri, preview: PreviewInfo)
     read: async (file) => (await vscode.workspace.openTextDocument(file)).getText(),
     layouts,
     engineOf: async (file) => preview.engineOf(await vscode.workspace.openTextDocument(file)),
+    controls: {
+      corner: () => globalState.get<ControlsCorner>(CORNER_KEY),
+      keep: (corner) => void globalState.update(CORNER_KEY, corner),
+    },
     log,
     observe: (message) => messages.fire(message),
   });

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /** What the explorer's page does, with the viewer and the host passed in so tests can replace them. */
-import type { createExplorer, ExplorerOptions, OpenResult } from '@knowvah/dot-explorer';
+import type { createExplorer, Explorer, ExplorerOptions, OpenResult } from '@knowvah/dot-explorer';
 import type { FromWebview, OpenSummary, ToWebview } from '../explorer-protocol.js';
 
 export interface PageParts {
@@ -63,14 +63,21 @@ function createLayouts(post: PageParts['post']) {
 export function startPage(parts: PageParts): (message: ToWebview) => void {
   const { stage, bar, notice, reload, post, createWorker } = parts;
   const fail = (error: Error) => post({ type: 'failed', message: error.message });
-  const explorer = parts.createExplorer(stage, { createWorker, onError: fail });
+  let explorer: Explorer | undefined;
   const layouts = createLayouts(post);
   let lastOpen = 0;
   const showBar = (reason: string) => {
     notice.textContent = reason;
     bar.hidden = false;
   };
-  const open = async (bytes: ArrayBuffer): Promise<void> => {
+  const open = async ({ bytes, controlsCorner }: Extract<ToWebview, { type: 'open' }>): Promise<void> => {
+    // Not before, because the corner comes with the file.
+    explorer ??= parts.createExplorer(stage, {
+      createWorker,
+      controlsCorner,
+      onControlsMoved: (corner) => post({ type: 'controls-moved', corner }),
+      onError: fail,
+    });
     const id = ++lastOpen;
     const result = await explorer.open(bytes, { layout: layouts.run });
     // Not replaced by another file, so the user pressed Cancel.
@@ -89,6 +96,6 @@ export function startPage(parts: PageParts): (message: ToWebview) => void {
     bar.hidden = true;
     // Before opening, which gives the buffer away.
     post({ type: 'received', byteLength: message.bytes.byteLength });
-    open(message.bytes).catch(fail);
+    open(message).catch(fail);
   };
 }

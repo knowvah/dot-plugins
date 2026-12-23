@@ -267,6 +267,19 @@ describe('the explorer', () => {
     expect(explorers().map(({ title }) => title)).toEqual(['Explore a.gv']);
   });
 
+  it('remembers the corner of the controls after a restart', async () => {
+    start();
+    editor.open('/graphs/a.gv', GRAPH);
+    await explore();
+    explorers()[0].received.fire({ type: 'controls-moved', corner: 'top-left' });
+    context.subscriptions.forEach((subscription) => subscription.dispose());
+    start();
+    await explore();
+    explorers()[1].received.fire({ type: 'ready' });
+    await settle();
+    expect(explorers()[1].posted).toMatchObject([{ type: 'open', controlsCorner: 'top-left' }]);
+  });
+
   it('does nothing without a file', async () => {
     start();
     await explore();

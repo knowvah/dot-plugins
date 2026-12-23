@@ -10,12 +10,13 @@ let sent: FromWebview[];
 /** One entry for each file opened, with the function that finishes it. */
 let opened: { bytes: ArrayBuffer; layout: NonNullable<OpenOptions['layout']>; finish(result: OpenResult): void; crash(error: Error): void }[];
 let onError: (error: Error) => void;
+let explorers: ExplorerOptions[];
 let bar: HTMLElement;
 let reload: HTMLButtonElement;
 let receive: ReturnType<typeof startPage>;
 
 beforeEach(() => {
-  [sent, opened] = [[], []];
+  [sent, opened, explorers] = [[], [], []];
   document.body.innerHTML = '<div id="changed" hidden><span id="notice"></span><button id="reload"></button></div><div id="stage"></div>';
   bar = document.getElementById('changed')!;
   reload = document.getElementById('reload') as HTMLButtonElement;
@@ -27,6 +28,7 @@ beforeEach(() => {
     post: (message) => sent.push(message),
     createWorker: () => { throw new Error('No worker in this test'); },
     createExplorer: (_container, options: ExplorerOptions) => {
+      explorers.push(options);
       onError = (error) => options.onError!(error);
       return {
         open: (bytes, options) => new Promise((finish, crash) => opened.push({ bytes, layout: options!.layout!, finish, crash })),
@@ -51,6 +53,14 @@ describe('startPage', () => {
     opened[0].finish(READY);
     await settle();
     expect(sent.slice(1)).toEqual([{ type: 'received', byteLength: 4 }, { type: 'result', result: READY }]);
+  });
+
+  it('starts the controls where the host says, and reports where they go', () => {
+    receive({ type: 'open', bytes: new ArrayBuffer(1), controlsCorner: 'top-right' });
+    receive({ type: 'open', bytes: new ArrayBuffer(1), controlsCorner: 'top-left' });
+    expect(explorers.map(({ controlsCorner }) => controlsCorner)).toEqual(['top-right']);
+    explorers[0].onControlsMoved!('bottom-left');
+    expect(sent.at(-1)).toEqual({ type: 'controls-moved', corner: 'bottom-left' });
   });
 
   it('leaves the message out of an error, because it may quote the file', async () => {
