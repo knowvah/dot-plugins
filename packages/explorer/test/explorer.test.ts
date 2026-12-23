@@ -86,7 +86,7 @@ describe('opening', () => {
       status: 'needs-layout', nodes: 10, positioned,
     });
     expect(container.textContent).toContain(text);
-    expect(container.textContent).toContain('sfdp -Tdot in.gv > out.gv');
+    expect(container.textContent).toContain('Lay it out first');
     expect(renderers).toEqual([]);
   });
 
@@ -127,6 +127,86 @@ describe('opening', () => {
   });
 });
 
+describe('laying out', () => {
+  const NO_POSITIONS: FinalReply = { type: 'needs-layout', nodes: 2, positioned: 0 };
+  const cancelButton = () => [...container.querySelectorAll('button')].find((button) => button.textContent === 'Cancel');
+
+  /** Opens a graph without positions, and waits until its layout has started. */
+  async function startLayout() {
+    const all = setUp();
+    let finish!: (bytes: ArrayBuffer) => void;
+    let fail!: (error: Error) => void;
+    const layout = vi.fn((_: AbortSignal) => new Promise<ArrayBuffer>((resolve, reject) => {
+      [finish, fail] = [resolve, reject];
+    }));
+    const result = all.explorer.open(FILE(), { layout });
+    all.workers[0]!.reply(NO_POSITIONS);
+    await vi.waitFor(() => expect(layout).toHaveBeenCalledTimes(1));
+    return { ...all, layout, result, finish, fail, signal: layout.mock.calls[0]![0] };
+  }
+
+  it('shows the time and Cancel, then opens what the layout gives', async () => {
+    const { result, finish, workers, signal } = await startLayout();
+    expect(message()).toMatch(/^Laying out… \d+\.\d sCancel$/);
+    expect(workers[0]!.terminated).toBe(true);
+    finish(FILE());
+    await vi.waitFor(() => expect(workers).toHaveLength(2));
+    workers[1]!.reply(readyReply(PAIR));
+    expect(await result).toEqual({ status: 'ready', nodes: 2, edges: 1 });
+    expect(message()).toBe('');
+    expect(signal.aborted).toBe(false);
+  });
+
+  it('is not asked for when the file has positions', async () => {
+    const { explorer, workers } = setUp();
+    const layout = vi.fn();
+    const result = explorer.open(FILE(), { layout });
+    workers[0]!.reply(readyReply(PAIR));
+    expect(await result).toMatchObject({ status: 'ready' });
+    expect(layout).not.toHaveBeenCalled();
+  });
+
+  it('shows why it failed', async () => {
+    const { result, fail } = await startLayout();
+    fail(new Error('Ran out of memory'));
+    expect(await result).toEqual({ status: 'error', message: 'Ran out of memory' });
+    expect(message()).toBe('Ran out of memory');
+  });
+
+  it('is tried once, even if positions are still missing', async () => {
+    const { result, finish, workers, layout } = await startLayout();
+    finish(FILE());
+    await vi.waitFor(() => expect(workers).toHaveLength(2));
+    workers[1]!.reply(NO_POSITIONS);
+    expect(await result).toEqual({ status: 'needs-layout', nodes: 2, positioned: 0 });
+    expect(layout).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops at once with Cancel, and says so', async () => {
+    const { result, signal, finish, workers } = await startLayout();
+    cancelButton()!.click();
+    expect(signal.aborted).toBe(true);
+    expect(await result).toEqual({ status: 'cancelled' });
+    expect(message()).toBe('The layout was cancelled.');
+    finish(FILE());
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(workers).toHaveLength(1);
+  });
+
+  it('ends when another file is opened, or the viewer is disposed', async () => {
+    const first = await startLayout();
+    void first.explorer.open(FILE());
+    expect(first.signal.aborted).toBe(true);
+    expect(await first.result).toEqual({ status: 'cancelled' });
+    expect(message()).toMatch(/^Starting/);
+    first.explorer.dispose();
+    const second = await startLayout();
+    second.explorer.dispose();
+    expect(second.signal.aborted).toBe(true);
+    expect(await second.result).toEqual({ status: 'cancelled' });
+  });
+});
+
 describe('stopping', () => {
   it('cancels while the worker is busy', async () => {
     const { workers, explorer } = setUp();
@@ -164,7 +244,7 @@ describe('stopping', () => {
     workers[1]!.reply({ type: 'needs-layout', nodes: 2, positioned: 0 });
     expect(await first).toEqual({ status: 'cancelled' });
     expect(await second).toMatchObject({ status: 'needs-layout' });
-    expect(container.textContent).toContain('sfdp');
+    expect(container.textContent).toContain('None of the 2 nodes');
   });
 
   it('removes everything when disposed, and cancels an open in progress', async () => {

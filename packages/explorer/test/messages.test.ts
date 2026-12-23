@@ -9,16 +9,14 @@ beforeEach(() => {
 });
 afterEach(() => void vi.useRealTimers());
 
-const COMMAND = 'sfdp -Tdot in.gv > out.gv';
-
 describe('text', () => {
-  it('says how many positions are missing and how to add them', () => {
+  it('says how many positions are missing, and names no command', () => {
     const none = needsLayoutText(1_200, 0);
     expect(none).toContain('None of the 1,200 nodes has a position');
-    expect(none).toContain(COMMAND);
+    expect(none).toContain('Lay it out first');
     const some = needsLayoutText(10, 3);
     expect(some).toContain('7 of the 10 nodes have no position');
-    expect(some).toContain(COMMAND);
+    expect(none + some).not.toMatch(/sfdp|-Tdot/);
     expect(needsLayoutText(10, 9)).toContain('1 of the 10 nodes has no position');
     expect(needsLayoutText(1, 0)).toContain('The only node has no position');
   });
@@ -45,6 +43,31 @@ describe('the message box', () => {
     expect(parent.textContent).toBe('');
     messages.progress('starting');
     expect(parent.textContent).toBe('Starting… 0.0 s');
+  });
+
+  it.each([[59_900, '59.9 s'], [60_000, '1 min 00 s'], [754_300, '12 min 34 s'], [3_785_000, '1 h 03 min 05 s']])(
+    'shows %d ms as %s', (ms, text) => {
+      const messages = createMessages(parent);
+      messages.progress('laying-out');
+      vi.advanceTimersByTime(ms);
+      expect(parent.textContent).toBe(`Laying out… ${text}`);
+    });
+
+  it('has a Cancel button only while there is something to cancel', () => {
+    const messages = createMessages(parent);
+    const button = () => parent.querySelector('button');
+    const cancel = vi.fn();
+    messages.progress('parsing');
+    expect(button()).toBeNull();
+    messages.progress('laying-out', cancel);
+    expect(button()!.textContent).toBe('Cancel');
+    button()!.click();
+    expect(cancel).toHaveBeenCalledTimes(1);
+    messages.progress('parsing');
+    expect(button()).toBeNull();
+    messages.progress('laying-out', cancel);
+    messages.show('Done');
+    expect(button()).toBeNull();
   });
 
   it('shows markup as written, and adds no elements for it', () => {
