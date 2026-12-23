@@ -1,5 +1,15 @@
 # Changelog
 
+## [4.3.0](https://github.com/knowvah/dot-plugins/compare/dot-explorer-v4.2.1...dot-explorer-v4.3.0) (2026-12-23)
+
+
+### Features
+
+* **explorer:** add a &lt;dot-explorer&gt; element for websites ([451b310](https://github.com/knowvah/dot-plugins/commit/451b3104e84895cfa01b56fbebbcee6515bd2420))
+* **explorer:** add a &lt;dot-explorer&gt; element for websites ([6a3ffbd](https://github.com/knowvah/dot-plugins/commit/6a3ffbdab39e6fe856f5189f8a0a3ae716d948a8))
+* **explorer:** let the page keep the wheel until the graph is clicked ([e1beadf](https://github.com/knowvah/dot-plugins/commit/e1beadf403ca6c5aae7657ccd4d61a2fb9e648be))
+* **explorer:** let the page keep the wheel until the graph is clicked ([4908211](https://github.com/knowvah/dot-plugins/commit/4908211f841ea7bd74e2f85ad53723cd6596c766))
+
 ## [4.2.1](https://github.com/knowvah/dot-plugins/compare/dot-explorer-v4.2.0...dot-explorer-v4.2.1) (2026-12-22)
 
 
