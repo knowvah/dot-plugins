@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { closeSync, ftruncateSync, openSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { after, afterEach, before, describe, it } from 'mocha';
@@ -15,6 +16,8 @@ const MARKUP = '<img src=x onerror=alert(1)>';
 const SMALL = `graph { a [pos="0,0", label="${MARKUP}"]; b [pos="50,50"]; a -- b }`;
 /** Over 500 KB, so it is offered. */
 const LARGE_NODES = 10_000;
+/** Without positions, `dot` takes far longer than a test to lay this out. */
+const SLOW_LAYOUT_NODES = 4000;
 /** Takes seconds to parse, so the panel can be closed first. */
 const SLOW_NODES = 60_000;
 
@@ -212,6 +215,65 @@ describe('explorer in VS Code', () => {
       return text.includes(`${basename(file.path)}: ready, 3 nodes`) ? text : undefined;
     });
     assert.doesNotMatch(log + JSON.stringify(messages), /secret/);
+  });
+
+  describe('a file without positions', () => {
+    const withoutPositions = (nodes: number) => generateMesh(nodes, 1).replace(/pos="[^"]*", /g, '');
+    const title = (text: string) =>
+      until(`the title ${text}`, () => tabs('dot.explorer').find(({ label }) => label.endsWith(text)));
+    const layoutProcesses = () =>
+      spawnSync('pgrep', ['-f', 'layout-process.js'], { encoding: 'utf8' }).stdout.split('\n').filter(Boolean).length;
+    const startSlowLayout = async () => {
+      await explore(withoutPositions(SLOW_LAYOUT_NODES));
+      await inWebview('the layout', `return page.getElementById('stage').textContent.includes('Laying out') || undefined;`);
+      await until('its process', () => layoutProcesses() === 1 || undefined);
+    };
+    /** The roadmap allows one second. The rest is for finding out. */
+    const processesEnd = async () => {
+      await settle(1000);
+      assert.equal(layoutProcesses(), 0);
+    };
+
+    it('is laid out with its engine, and again after another is picked in the explorer', async () => {
+      const file = await explore('// engine: neato\ngraph { a -- b -- c; secret_node }');
+      assert.deepEqual(await nextResult(), { status: 'ready', nodes: 4, edges: 2 });
+      await title('(neato)');
+      await vscode.commands.executeCommand('dot.selectEngine');
+      await inWorkbench('the engines', `
+        const list = document.querySelector('.quick-input-widget');
+        return list && list.style.display !== 'none' && list.textContent.includes('neato') || undefined;`);
+      await vscode.commands.executeCommand('workbench.action.acceptSelectedQuickOpenItem'); // The first: dot.
+      assert.deepEqual(await nextResult(2), { status: 'ready', nodes: 4, edges: 2 });
+      await title('(dot)');
+      assert.equal(tabs('dot.preview').length, 0);
+      const log = await until('the log', () => {
+        const text = readExplorerLog();
+        return text.includes(`${basename(file.path)}: laid out with dot in`) ? text : undefined;
+      });
+      assert.doesNotMatch(log, /secret_node/);
+      await processesEnd();
+    });
+
+    it('can be cancelled while it is laid out, and started again', async () => {
+      await startSlowLayout();
+      await inWebview('Cancel', `
+        const button = [...page.querySelectorAll('#stage button')].find((item) => item.textContent === 'Cancel');
+        button?.click();
+        return button ? true : undefined;`);
+      assert.deepEqual(await nextResult(), { status: 'cancelled' });
+      await processesEnd();
+      await inWebview('Reload', `
+        if (!page.getElementById('changed').textContent.includes('Layout cancelled')) return undefined;
+        page.getElementById('reload').click();
+        return true;`);
+      await until('a new process', () => layoutProcesses() === 1 || undefined);
+    });
+
+    it('stops its layout when the explorer closes', async () => {
+      await startSlowLayout();
+      await vscode.window.tabGroups.close(tabs('dot.explorer'));
+      await processesEnd();
+    });
   });
 
   it('offers a large file once', async () => {
