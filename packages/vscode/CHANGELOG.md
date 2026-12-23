@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.6.0
+
+- **The explorer opens any DOT file.** Files without positions are laid out by the
+  built-in engine, with the layout engine you chose for the preview. You no longer need
+  to run Graphviz first.
+- **Open the explorer from the preview** with the button in its title bar.
+- **Long layouts are fine.** The explorer shows the elapsed time and a Cancel button.
+  A layout runs in a process of its own, so VS Code stays responsive, and stops after
+  2 hours.
+- **Change the engine from the explorer** with the button in its title bar.
+
 ## 1.5.0
 
 - **Search in the explorer.** Press `Ctrl+F` (`Cmd+F` on macOS) or `/` to find nodes
