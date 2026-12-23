@@ -11,7 +11,7 @@ panel and on-screen controls built in.
 npm i @knowvah/dot-explorer @knowvah/dot-engine
 ```
 
-`@knowvah/dot-engine` (`>=2.14.0`) is a peer dependency. What comes next is in
+`@knowvah/dot-engine` (`>=2.15.0`) is a peer dependency. What comes next is in
 the [roadmap](https://github.com/knowvah/dot-plugins/blob/main/docs/dot-explorer/roadmap.md).
 
 ## In a web page
@@ -146,8 +146,9 @@ If the user prefers less motion, keys move in steps instead.
   colors and labels, and the curves stored in the file.
 - **More than 4,000 items in view** show as an overview with every curve and node. Text and
   arrowheads appear as you zoom in.
-- **Not drawn:** clusters, the background, the graph's own label, pages turned on their
-  side, and images.
+- **Clusters, the background and the graph's own label** are drawn behind the rest, also in
+  the overview. A page turned on its side, as with `rotate=90`, is turned here too.
+- **Not drawn:** images, because the explorer loads nothing that a file asks for.
 
 ### Search and details
 
