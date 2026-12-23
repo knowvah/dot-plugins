@@ -42,8 +42,8 @@ screenshotTest('draws matches, the selected node and its details', async ({ page
 screenshotTest('draws a selected edge', async ({ page }) => {
   await openGraph(page, 'digraph { a [pos="0,0"]; b [pos="100,80"]; c [pos="200,0"]; a -> b -> c; a -> c [weight=3] }');
   const { x, y, width, height } = (await page.locator('#stage').boundingBox())!;
-  // The bottom edge. The graph fills 90% of the width, and is 0.4 times as high as it is wide.
-  await page.mouse.click(x + width / 2, y + height / 2 + 0.9 * width * 0.2);
+  // The bottom edge, 40 points below the middle. With its nodes of 54 points, the graph is 254 points wide and fills 90% of the width.
+  await page.mouse.click(x + width / 2, y + height / 2 + (0.9 * width * 40) / 254);
   await page.locator('#stage h2', { hasText: 'a → c' }).waitFor();
   await settle(page);
   await checkBaseline('selected-edge', await stageImage(page), update);
