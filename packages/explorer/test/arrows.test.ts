@@ -79,6 +79,7 @@ describe('when there are none', () => {
 function randomScene(edgeCount: number): SceneData {
   const random = seeded(1);
   return {
+    ...sceneOf('graph {}'),
     nodeCount: edgeCount,
     edgeCount,
     directed: true,

@@ -18,6 +18,9 @@ export interface GraphColumns {
   names: Column;
   nodes: Column[];
   edges: Column[];
+  /** Drawing steps in `xdot`, kept apart because nobody wants to read or search them. In drawing order. */
+  nodeDrawings: Column[];
+  edgeDrawings: Column[];
 }
 
 export interface Attribute {
@@ -63,13 +66,19 @@ function readNames(reader: GraphReader): Column {
   return names.finish();
 }
 
+/** Graphviz draws an item's shape or line, then its arrowheads, then its labels. */
+const DRAWINGS = ['_draw_', '_hdraw_', '_tdraw_', '_ldraw_', '_hldraw_', '_tldraw_'];
+
+/** What to read, then what to draw. */
+function separate(columns: Column[]): [Column[], Column[]] {
+  const drawings = DRAWINGS.flatMap((key) => columns.filter((column) => column.key === key));
+  return [columns.filter((column) => !drawings.includes(column)), drawings];
+}
+
 export function createColumns(reader: GraphReader): GraphColumns {
-  return {
-    nodeCount: reader.nodeCount,
-    names: readNames(reader),
-    nodes: readAttributes(reader.nodes()),
-    edges: readAttributes(reader.edges()),
-  };
+  const [nodes, nodeDrawings] = separate(readAttributes(reader.nodes()));
+  const [edges, edgeDrawings] = separate(readAttributes(reader.edges()));
+  return { nodeCount: reader.nodeCount, names: readNames(reader), nodes, edges, nodeDrawings, edgeDrawings };
 }
 
 /** Where `item` is in the column, or -1. */
@@ -97,4 +106,9 @@ export function attributesOf(columns: readonly Column[], item: number): Attribut
     if (place < 0) return [];
     return [{ key: column.key, value: valueAt(column, place), html: column.html[place] === 1 }];
   });
+}
+
+/** The drawing steps of each item. An item without any has an empty list. */
+export function drawingsOf(columns: readonly Column[], items: Uint32Array): string[][] {
+  return Array.from(items, (item) => attributesOf(columns, item).flatMap(({ value }) => (value === '' ? [] : [value])));
 }

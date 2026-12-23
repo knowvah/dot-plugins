@@ -12,9 +12,11 @@ const scope = self as unknown as WorkerScope;
 
 function buffersOf(reply: WorkerReply): ArrayBufferLike[] {
   if (reply.type !== 'ready') return [];
-  const { positions, edges, labels } = reply.scene;
+  const { positions, edges, labels, geometry } = reply.scene;
+  const { sizes, outlines, curves, curveStarts } = geometry;
   const indexes = [reply.index, reply.edgeIndex].filter((index) => index !== null);
-  return [positions.buffer, edges.buffer, labels.offsets.buffer, ...indexes];
+  const arrays = [positions, edges, labels.offsets, sizes, outlines, curves, curveStarts];
+  return [...arrays.map(({ buffer }) => buffer), ...indexes];
 }
 
 let columns: GraphColumns | undefined;

@@ -24,8 +24,10 @@ it('opens a file, gives its buffers away, then answers questions about it', () =
     [{ type: 'progress', step: 'parsing' }, []], [{ type: 'progress', step: 'preparing' }, []],
   ]);
   if (ready.type !== 'ready') throw new Error(`Unexpected reply: ${ready.type}`);
-  const { positions, edges, labels } = ready.scene;
-  expect(transfer).toEqual([positions.buffer, edges.buffer, labels.offsets.buffer, ready.index, ready.edgeIndex]);
+  const { positions, edges, labels, geometry } = ready.scene;
+  const { sizes, outlines, curves, curveStarts } = geometry;
+  const arrays = [positions, edges, labels.offsets, sizes, outlines, curves, curveStarts];
+  expect(transfer).toEqual([...arrays.map(({ buffer }) => buffer), ready.index, ready.edgeIndex]);
 
   send({ type: 'ask', id: 7, query: { type: 'search', text: 'b' } });
   expect(scope.postMessage).toHaveBeenLastCalledWith(
@@ -36,5 +38,5 @@ it('gives nothing away with an error, or for the missing indexes of an empty gra
   open('graph {');
   expect(scope.postMessage.mock.lastCall).toEqual([expect.objectContaining({ type: 'error' }), []]);
   open('graph {}');
-  expect(scope.postMessage.mock.lastCall![1]).toHaveLength(3);
+  expect(scope.postMessage.mock.lastCall![1]).toHaveLength(7);
 });

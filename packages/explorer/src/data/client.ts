@@ -1,5 +1,5 @@
 import type {
-  Details, DetailsQuery, FinalReply, LoadStep, SearchQuery, SearchResult, WorkerReply, WorkerRequest,
+  Details, DetailsQuery, Drawings, DrawingsQuery, FinalReply, LoadStep, Query, SearchResult, WorkerReply, WorkerRequest,
 } from './protocol.js';
 
 export type LoadResult = FinalReply | { type: 'cancelled' };
@@ -11,11 +11,12 @@ export interface DataClient {
   search(text: string): Promise<SearchResult | undefined>;
   /** Undefined if newer details or the end of the worker came first. */
   details(query: Omit<DetailsQuery, 'type'>): Promise<Details | undefined>;
+  /** Undefined if a newer request for drawings or the end of the worker came first. */
+  drawings(query: Omit<DrawingsQuery, 'type'>): Promise<Drawings | undefined>;
   /** Ends the worker, and with it the open file. */
   close(): void;
 }
 
-type Query = SearchQuery | DetailsQuery;
 interface Session {
   ask(query: Query): Promise<unknown>;
   end(): void;
@@ -119,6 +120,7 @@ export function createDataClient(createWorker: () => Worker, onError: (error: Er
     },
     search: async (text) => (await session?.ask({ type: 'search', text })) as SearchResult | undefined,
     details: async (query) => (await session?.ask({ type: 'details', ...query })) as Details | undefined,
+    drawings: async (query) => (await session?.ask({ type: 'drawings', ...query })) as Drawings | undefined,
     close,
   };
 }
