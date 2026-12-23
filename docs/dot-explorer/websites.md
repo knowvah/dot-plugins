@@ -19,8 +19,7 @@ the plugin for your site are simpler, and need no JavaScript.
 
    ```js
    import { readFileSync, writeFileSync } from 'node:fs';
-   import { encodeBytes, parse } from '@knowvah/dot-engine';
-   import { render } from '@knowvah/dot-engine/render';
+   import { encodeBytes, parse, render } from '@knowvah/dot-engine';
 
    const graph = parse(readFileSync('in.gv'));
    writeFileSync('network.gv', encodeBytes(render(graph, 'dot', { engine: 'dot' })));
