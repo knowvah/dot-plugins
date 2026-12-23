@@ -5,9 +5,8 @@ import type { LayoutReply, LayoutRequest } from './layout-request.js';
 
 const HOUR_MS = 3_600_000;
 export const LAYOUT_LIMIT_MS = 2 * HOUR_MS;
-/** About the most VS Code's runtime allows. Node elsewhere, as in remote sessions, may default to less. */
-const MEMORY_MB = 4096;
-const OUT_OF_MEMORY = 'heap out of memory';
+/** V8 prints the first when it gives up, and Node the second when a thread reaches its own limit. */
+const OUT_OF_MEMORY = /heap out of memory|ERR_WORKER_OUT_OF_MEMORY/;
 /** Enough of the end of the output to find the line above. */
 const OUTPUT_KEPT = 20_000;
 const OTHER_ENGINE = 'Another engine may manage it: run "DOT: Select Layout Engine".';
@@ -32,14 +31,14 @@ function start(processPath: string): ChildProcess {
   return fork(processPath, [], {
     // VS Code's own program acts as plain Node with this.
     env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
-    execArgv: [`--max-old-space-size=${MEMORY_MB}`],
+    execArgv: [], // Not the host's own, such as its debugger port.
     serialization: 'advanced',
     stdio: ['ignore', 'ignore', 'pipe', 'ipc'],
   });
 }
 
 function exitError(engine: string, output: string): LayoutError {
-  return output.includes(OUT_OF_MEMORY)
+  return OUT_OF_MEMORY.test(output)
     ? new LayoutError('out of memory', `The ${engine} layout ran out of memory. ${OTHER_ENGINE}`)
     : new LayoutError('stopped unexpectedly', `The ${engine} layout stopped unexpectedly.`);
 }
