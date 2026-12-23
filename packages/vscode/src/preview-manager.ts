@@ -78,6 +78,11 @@ function enginesFor(
   };
 }
 
+/** The engine that lays this document out, in the preview and in the explorer. */
+export function chosenEngine(state: vscode.Memento, doc: vscode.TextDocument): BuiltinEngine {
+  return resolveEngine(enginesFor(state, doc, true));
+}
+
 function previewTitle(doc: vscode.TextDocument, engine: string): string {
   const base = path.basename(doc.uri.fsPath);
   return engine === 'dot' ? `Preview ${base}` : `Preview ${base} (${engine})`;
@@ -112,7 +117,7 @@ export class PreviewManager
   }
 
   private engineOf(doc: vscode.TextDocument): BuiltinEngine {
-    return resolveEngine(enginesFor(this.state, doc, true));
+    return chosenEngine(this.state, doc);
   }
 
   private async render(
@@ -171,9 +176,8 @@ export class PreviewManager
     this.diagnostics.delete(doc.uri);
   }
 
-  async selectEngine(): Promise<void> {
-    const doc = vscode.window.activeTextEditor?.document;
-    if (doc === undefined || doc.languageId !== 'dot') return;
+  /** Asks for the document's engine. False if the user picked none. */
+  async selectEngine(doc: vscode.TextDocument): Promise<boolean> {
     const current = this.engineOf(doc);
     const picked = await vscode.window.showQuickPick(
       BUILTIN_ENGINES.map((engine) => ({
@@ -186,7 +190,7 @@ export class PreviewManager
         placeHolder: `Layout engine for ${path.basename(doc.uri.fsPath)}`,
       },
     );
-    if (picked === undefined) return;
+    if (picked === undefined) return false;
     // Remember a non-default pick; picking the base engine clears the override.
     const base = resolveEngine(enginesFor(this.state, doc, false));
     await this.state.update(
@@ -194,20 +198,22 @@ export class PreviewManager
       picked.engine === base ? undefined : picked.engine,
     );
     this.refreshDiagnostics(doc);
-    this.showPreview(doc);
+    return true;
   }
 
-  async clearOverride(uri?: vscode.Uri): Promise<void> {
-    const target = uri ?? vscode.window.activeTextEditor?.document.uri;
-    if (target === undefined) return;
+  /** Brings the warning, and the preview if it is open, up to date with the engine. */
+  refresh(doc: vscode.TextDocument): void {
+    this.refreshDiagnostics(doc);
+    const panel = this.panels.get(doc.uri.toString());
+    if (panel !== undefined) void this.render(panel, doc);
+  }
+
+  async clearOverride(target: vscode.Uri): Promise<void> {
     await this.state.update(engineKey(target), undefined);
     const doc = vscode.workspace.textDocuments.find(
       (d) => d.uri.toString() === target.toString(),
     );
-    if (doc === undefined) return;
-    this.refreshDiagnostics(doc);
-    const panel = this.panels.get(target.toString());
-    if (panel !== undefined) void this.render(panel, doc);
+    if (doc !== undefined) this.refresh(doc);
   }
 
   refreshDiagnostics(doc: vscode.TextDocument): void {

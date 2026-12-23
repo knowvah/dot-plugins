@@ -4,10 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type FakeDocument, fakeContext, resetEditor, Uri } from '../test/helpers/fake-vscode.js';
 import { activate } from './extension.js';
 import { LARGE_FILE_BYTES } from './explorer-offer.js';
+import { createLayoutService } from './layout-service.js';
 import type { PreviewResult } from './preview.js';
 import { DotRenderService, type RenderRequest } from './render-service.js';
 
 vi.mock('vscode', async () => (await import('../test/helpers/fake-vscode.js')).vscode);
+
+vi.mock('./layout-service.js', { spy: true });
 
 const GRAPH = 'graph { a }';
 const NEATO_GRAPH = `// engine: neato\n${GRAPH}`;
@@ -315,6 +318,74 @@ describe('the explorer', () => {
     await settle();
     expect(seen).toEqual([{ type: 'ready' }]);
     expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  describe('the engine', () => {
+    /** Opens the explorer on a file, which asks for a layout if it has no positions. */
+    async function exploreFile(needsLayout: boolean) {
+      const run = vi.fn(() => new Promise<Uint8Array>(() => {}));
+      vi.mocked(createLayoutService).mockReturnValue({ run, dispose: vi.fn() });
+      start();
+      const document = editor.open('/graphs/a.gv', NEATO_GRAPH);
+      await explore();
+      const [panel] = explorers();
+      const send = async (message: unknown) => {
+        panel.received.fire(message);
+        await settle();
+      };
+      await send({ type: 'ready' });
+      if (needsLayout) await send({ type: 'lay-out', layout: 1 });
+      return { document, panel, run, send };
+    }
+    const focusExplorer = (panel: { active: boolean }) => {
+      editor.focus(undefined);
+      panel.active = true;
+    };
+
+    it('is the one the preview uses', async () => {
+      const { run } = await exploreFile(true);
+      expect(run).toHaveBeenCalledWith(expect.objectContaining({ engine: 'neato' }), expect.any(AbortSignal));
+    });
+
+    it('can be picked from the explorer, which lays the file out again without opening a preview', async () => {
+      const { panel, run, send } = await exploreFile(true);
+      focusExplorer(panel);
+      await selectEngine('circo');
+      await send({ type: 'lay-out', layout: 2 });
+      expect(run).toHaveBeenLastCalledWith(expect.objectContaining({ engine: 'circo' }), expect.any(AbortSignal));
+      expect(editor.panels).toEqual([panel]);
+      expect(editor.notices).toEqual([]);
+    });
+
+    it('changes nothing if none is picked', async () => {
+      const { panel } = await exploreFile(true);
+      focusExplorer(panel);
+      await selectEngine(undefined);
+      expect(panel.posted).toHaveLength(1);
+    });
+
+    it('updates an open preview too, and the explorer when picked from the editor or cleared', async () => {
+      const { document, panel } = await exploreFile(true);
+      await selectEngine('circo');
+      expect(requests.map(({ engine }) => engine)).toEqual(['circo']);
+      expect(panel.posted).toHaveLength(2);
+      await panel.received.fire({ type: 'lay-out', layout: 2 });
+      editor.run('dot.clearEngineOverride', document.uri);
+      await settle();
+      expect(panel.posted).toHaveLength(3);
+      await panel.received.fire({ type: 'lay-out', layout: 3 });
+      focusExplorer(panel);
+      await selectEngine('fdp');
+      expect(requests.map(({ engine }) => engine)).toEqual(['circo', 'neato', 'fdp']);
+    });
+
+    it('leaves a file with its own positions alone, and says so', async () => {
+      const { panel } = await exploreFile(false);
+      focusExplorer(panel);
+      await selectEngine('circo');
+      expect(panel.posted).toHaveLength(1);
+      expect(editor.notices).toEqual([expect.stringContaining('has its own positions')]);
+    });
   });
 
   it('closes its panels when the extension stops', async () => {

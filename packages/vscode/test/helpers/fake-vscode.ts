@@ -62,6 +62,10 @@ class TabInputText {
 /** Like the real one, it throws if used after closing. */
 export class FakePanel {
   reveals = 0;
+  /** Whether it has the focus. */
+  active = false;
+  /** Everything sent to its page. */
+  posted: unknown[] = [];
   isDisposed = false;
   private currentTitle: string;
   private page = '';
@@ -91,7 +95,7 @@ export class FakePanel {
       cspSource: 'https://webview.test',
       asWebviewUri: (uri: Uri) => `https://webview.test${uri.path}`,
       onDidReceiveMessage: this.received.event,
-      postMessage: async () => true,
+      postMessage: async (message: unknown) => panel.posted.push(message) > 0,
       get html() {
         return panel.page;
       },

@@ -2,6 +2,7 @@ import type * as vscode from 'vscode';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createExplorerPanels, type ExplorerPanels } from './explorer-panel.js';
 import type { FromWebview, ToWebview } from './explorer-protocol.js';
+import { LayoutError } from './layout-service.js';
 
 const uri = (path: string) => ({ path, toString: () => `file://${path}` }) as vscode.Uri;
 const FILE = uri('/graphs/big.gv');
@@ -14,7 +15,8 @@ class FakePanel {
   disposed = false;
   receive: (message: FromWebview) => void = () => {};
   private onDispose = () => {};
-  constructor(readonly title: string) {}
+  active = false;
+  constructor(public title: string) {}
 
   get webview() {
     if (this.disposed) throw new Error('Webview is disposed');
@@ -36,9 +38,13 @@ let logged: string[];
 let seen: FromWebview[];
 let read: (file: vscode.Uri) => Promise<string>;
 let panels: ExplorerPanels;
+let engine: string;
+/** One entry for each layout started, with the functions that finish it. */
+let layouts: { text: string; engine: string; signal: AbortSignal; finish(text: string): void; fail(error: Error): void }[];
 
 beforeEach(() => {
-  [created, logged, seen] = [[], [], []];
+  [created, logged, seen, layouts] = [[], [], [], []];
+  engine = 'neato';
   read = async () => 'graph { a }';
   panels = createExplorerPanels({
     createPanel: (title) => {
@@ -46,6 +52,13 @@ beforeEach(() => {
       return created.at(-1) as unknown as vscode.WebviewPanel;
     },
     read: (file) => read(file),
+    engineOf: async () => engine,
+    layouts: {
+      run: ({ source, engine: used }, signal) => new Promise((resolve, fail) => {
+        const finish = (text: string) => resolve(new TextEncoder().encode(text));
+        layouts.push({ text: new TextDecoder().decode(source), engine: used, signal, finish, fail });
+      }),
+    },
     log: { info: (line) => logged.push(`info ${line}`), error: (line) => logged.push(`error ${line}`) },
     observe: (message) => seen.push(message),
   });
@@ -117,6 +130,101 @@ describe('createExplorerPanels', () => {
     expect(logged).toEqual([]);
     panels.open(FILE);
     expect(created).toHaveLength(2);
+  });
+
+  describe('a file without positions', () => {
+    async function startLayout() {
+      const panel = await openReady();
+      panel.receive({ type: 'lay-out', layout: 1 });
+      await settle();
+      return panel;
+    }
+
+    it('is laid out with its engine, which the title shows', async () => {
+      const panel = await startLayout();
+      expect(layouts).toMatchObject([{ text: 'graph { a }', engine: 'neato' }]);
+      expect(panel.title).toBe('Explore big.gv (neato)');
+      layouts[0].finish('graph { a [pos="1,1"] }');
+      await settle();
+      const [, message] = panel.sent as Extract<ToWebview, { type: 'laid-out' }>[];
+      expect(message).toMatchObject({ type: 'laid-out', layout: 1 });
+      expect(decode(message.bytes)).toBe('graph { a [pos="1,1"] }');
+      expect(logged).toEqual([expect.stringMatching(/^info big\.gv: laid out with neato in \d+\.\d s$/)]);
+    });
+
+    it('tells the page why a layout failed, and logs only the kind of problem', async () => {
+      const panel = await startLayout();
+      layouts[0].fail(new LayoutError('failed', 'bad attribute: secret'));
+      await settle();
+      expect(panel.sent[1]).toEqual({ type: 'layout-failed', layout: 1, message: 'bad attribute: secret' });
+      panel.receive({ type: 'lay-out', layout: 2 });
+      await settle();
+      layouts[1].fail(new Error('secret'));
+      await settle();
+      expect(logged).toEqual(['error big.gv: the neato layout ended: failed', 'error big.gv: the neato layout failed']);
+    });
+
+    it('stops only the layout that the page cancels, and then says nothing', async () => {
+      const panel = await startLayout();
+      panel.receive({ type: 'cancel-layout', layout: 7 });
+      expect(layouts[0].signal.aborted).toBe(false);
+      panel.receive({ type: 'cancel-layout', layout: 1 });
+      expect(layouts[0].signal.aborted).toBe(true);
+      layouts[0].fail(new Error('aborted'));
+      await settle();
+      expect(panel.sent).toHaveLength(1);
+      expect(logged).toEqual([]);
+    });
+
+    it('can be cancelled before its layout starts', async () => {
+      const panel = await openReady();
+      panel.receive({ type: 'lay-out', layout: 1 });
+      panel.receive({ type: 'cancel-layout', layout: 1 });
+      await settle();
+      expect(layouts).toEqual([]);
+    });
+
+    it('ends the layout on Reload, and when the panel closes', async () => {
+      const panel = await startLayout();
+      panel.receive({ type: 'reload' });
+      await settle();
+      expect(layouts[0].signal.aborted).toBe(true);
+      layouts[0].finish('late');
+      await settle();
+      expect(panel.sent.map(({ type }) => type)).toEqual(['open', 'open']);
+      expect(panel.title).toBe('Explore big.gv');
+      panel.receive({ type: 'lay-out', layout: 2 });
+      await settle();
+      panel.dispose();
+      expect(layouts[1].signal.aborted).toBe(true);
+    });
+
+    it('is sent again when its engine changes', async () => {
+      const panel = await startLayout();
+      engine = 'circo';
+      expect(panels.engineChanged(FILE)).toBe(true);
+      await settle();
+      expect(panel.sent.at(-1)!.type).toBe('open');
+      panel.receive({ type: 'lay-out', layout: 2 });
+      await settle();
+      expect(layouts[1].engine).toBe('circo');
+      expect(panel.title).toBe('Explore big.gv (circo)');
+    });
+  });
+
+  it('keeps a file that has positions when its engine changes', async () => {
+    const panel = await openReady();
+    expect(panels.engineChanged(FILE)).toBe(false);
+    expect(panels.engineChanged(uri('/graphs/other.gv'))).toBe(false);
+    await settle();
+    expect(panel.sent).toHaveLength(1);
+  });
+
+  it('knows the file in the active panel', () => {
+    panels.open(FILE);
+    expect(panels.active()).toBeUndefined();
+    created[0].active = true;
+    expect(panels.active()).toBe(FILE);
   });
 
   it('logs what the page reports, and passes it on', async () => {

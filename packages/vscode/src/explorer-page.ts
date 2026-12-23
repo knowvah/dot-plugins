@@ -37,7 +37,7 @@ export function explorerPage(scriptUri: string): string {
 <style nonce="${nonce}">${STYLE}</style>
 </head>
 <body>
-<div id="changed" role="status" hidden>File changed <button id="reload" type="button">Reload</button></div>
+<div id="changed" role="status" hidden><span id="notice"></span> <button id="reload" type="button">Reload</button></div>
 <div id="stage"></div>
 <script nonce="${nonce}" src="${escapeHtml(scriptUri)}"></script>
 </body>

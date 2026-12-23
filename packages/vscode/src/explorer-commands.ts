@@ -5,18 +5,23 @@ import { createExplorerOffers } from './explorer-offer.js';
 import { explorerPage } from './explorer-page.js';
 import { createExplorerPanels } from './explorer-panel.js';
 import type { FromWebview } from './explorer-protocol.js';
+import { createLayoutService } from './layout-service.js';
 
 const COMMAND = 'dot.openInExplorer';
 const VIEW_TYPE = 'dot.explorer';
 const OPEN_BUTTON = 'Open in Explorer';
 const LARGE_FILE_OFFER = 'This graph is large, so its preview may be slow. The explorer is made for large graphs.';
-const TIMEOUT_OFFER = 'The preview ran out of time. The explorer can show large graphs that already have positions.';
+const TIMEOUT_OFFER = 'The preview ran out of time. The explorer is made for large graphs, and gives their layout up to 2 hours.';
 /** VS Code does not share larger files with extensions. It counts characters, so this is close, not exact. */
 const MAX_SHARED_BYTES = 50 * 1024 * 1024;
 
 export interface ExplorerFeature extends vscode.Disposable {
   /** Offers the explorer for a file whose preview timed out. */
   previewTimedOut(file: vscode.Uri): void;
+  /** Lays an open file out again. False if it is not open here, or has positions of its own. */
+  engineChanged(file: vscode.Uri): boolean;
+  /** The file in the active explorer. */
+  activeFile(): vscode.Uri | undefined;
   /** What open panels report. Only tests listen. */
   onMessage: vscode.Event<FromWebview>;
 }
@@ -63,13 +68,20 @@ async function canOpen(file: vscode.Uri): Promise<boolean> {
   }
 }
 
-export function registerExplorer(extensionUri: vscode.Uri): ExplorerFeature {
+/** `engineOf` gives the layout engine that the preview would use for a document. */
+export function registerExplorer(
+  extensionUri: vscode.Uri,
+  engineOf: (document: vscode.TextDocument) => string,
+): ExplorerFeature {
   const offers = createExplorerOffers();
   const log = vscode.window.createOutputChannel('DOT Explorer', { log: true });
   const messages = new vscode.EventEmitter<FromWebview>();
+  const layouts = createLayoutService(vscode.Uri.joinPath(extensionUri, 'dist', 'layout-process.js').fsPath);
   const panels = createExplorerPanels({
     createPanel: (title) => createPanel(extensionUri, title),
     read: async (file) => (await vscode.workspace.openTextDocument(file)).getText(),
+    layouts,
+    engineOf: async (file) => engineOf(await vscode.workspace.openTextDocument(file)),
     log,
     observe: (message) => messages.fire(message),
   });
@@ -94,6 +106,7 @@ export function registerExplorer(extensionUri: vscode.Uri): ExplorerFeature {
     log,
     messages,
     panels,
+    layouts,
     vscode.commands.registerCommand(COMMAND, (file?: vscode.Uri) => open(file)),
     vscode.window.onDidChangeActiveTextEditor(offerForSize),
     vscode.workspace.onDidChangeTextDocument((event) => panels.changed(event)),
@@ -102,6 +115,8 @@ export function registerExplorer(extensionUri: vscode.Uri): ExplorerFeature {
     previewTimedOut(file) {
       if (offers.forTimeout(file.toString())) void offer(file, TIMEOUT_OFFER);
     },
+    engineChanged: panels.engineChanged,
+    activeFile: panels.active,
     onMessage: messages.event,
     dispose: () => subscriptions.dispose(),
   };

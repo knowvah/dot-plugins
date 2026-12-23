@@ -29,6 +29,7 @@ function createWorker(): Worker {
 const receive = startPage({
   stage: find('stage'),
   bar: find('changed'),
+  notice: find('notice'),
   reload: find<HTMLButtonElement>('reload'),
   post,
   createWorker,

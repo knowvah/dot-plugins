@@ -39,7 +39,7 @@ it('starts in its page, and opens the file it is sent', async () => {
   expect(post.mock.calls).toEqual([[{ type: 'ready' }]]);
   const bytes = new ArrayBuffer(3);
   dispatchEvent(new MessageEvent('message', { data: { type: 'open', bytes } }));
-  expect(viewer.open.mock.calls).toEqual([[bytes]]);
+  expect(viewer.open.mock.calls).toEqual([[bytes, { layout: expect.any(Function) }]]);
   await vi.waitFor(() =>
     expect(post).toHaveBeenLastCalledWith({ type: 'result', result: { status: 'ready', nodes: 1, edges: 0 } }));
 });
