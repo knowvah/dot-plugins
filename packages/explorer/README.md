@@ -1,8 +1,9 @@
 # @knowvah/dot-explorer
 
 A browser viewer for large Graphviz DOT graphs. It shows graphs that have positions,
-and can ask your code to lay out the others. It draws with WebGL, pans and zooms smoothly, labels nodes when zoomed in, and has a
-search box and a details panel built in.
+and can ask your code to lay out the others. It draws curves, shapes, fonts
+and colors as Graphviz does, moves smoothly at any size, and has a search box, a details
+panel and on-screen controls built in.
 
 ## Install
 
@@ -40,6 +41,8 @@ Then use it anywhere:
 - What you put inside shows until the graph is ready. If the graph cannot be shown, it
   stays, below a short message.
 - The wheel and touch scroll the page until the reader clicks the graph.
+- Its buttons to move and zoom can be dragged to another corner, which is kept in the
+  browser's local storage. `controls="off"` leaves them out.
 - It is 500 px high unless you set a height. Your page's styles do not reach inside it.
 - Removing it stops the download, ends the worker and frees the GPU memory. Changing
   `src` opens the other file.
@@ -109,7 +112,8 @@ const result = await explorer.open(await file.arrayBuffer());
   | `error` | The file could not be shown. Syntax errors have a `line` and `column` |
 
 - To open files without positions, pass `layout` with the file. It is called only if a
-  position is missing, and returns the same graph as DOT text with positions. The viewer
+  position is missing, and returns the same graph as DOT text with positions. Return
+  `xdot` to get the [exact drawing](#what-is-drawn). The viewer
   shows the time and a Cancel button. Run the layout where it cannot block your page:
 
   ```ts
@@ -119,8 +123,31 @@ const result = await explorer.open(await file.arrayBuffer());
 - If your page scrolls, set `clickToActivate: true`. The wheel and touch then move the
   page until someone clicks the graph, and again after they click elsewhere.
 - Call `dispose()` when you are done. It ends the worker and frees the GPU memory.
-- Drag or use the arrow keys to pan, scroll or press `+` and `-` to zoom, and press
-  `0` to see the whole graph.
+- The on-screen controls start in the lower right. Set `controlsCorner` for another corner,
+  or `controls: false` to leave them out. `onControlsMoved` tells you where the user puts
+  them, so that you can keep it. They hide where the viewer is lower than 260 pixels.
+
+### Moving around
+
+| To | Do this |
+|---|---|
+| Move | Drag, or hold an arrow key. `Shift` is faster |
+| Zoom | Scroll, pinch, or hold `+` or `-` |
+| See the whole graph | Press `0` |
+| Do any of these with the mouse or by touch | Hold a button of the on-screen controls |
+
+If the user prefers less motion, keys move in steps instead.
+
+### What is drawn
+
+- **`xdot` files** look as in Graphviz's SVG. Make them with `dot -Txdot`, or with
+  `render(graph, 'xdot')` from dot-engine.
+- **Files with only positions**, as `-Tdot` writes, get plain ovals and boxes with their
+  colors and labels, and the curves stored in the file.
+- **More than 4,000 items in view** show as an overview with every curve and node. Text and
+  arrowheads appear as you zoom in.
+- **Not drawn:** clusters, the background, the graph's own label, pages turned on their
+  side, and images.
 
 ### Search and details
 

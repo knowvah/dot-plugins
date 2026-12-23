@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.7.0
+
+- **The explorer shows the real drawing.** Shapes, curves, arrowheads, fonts and colors
+  look as they do in the preview. Graphs with more than 4,000 items in view show an
+  overview with every curve and node, and the full drawing once you zoom in. Clusters
+  and the background are not shown yet.
+- **Moving is smooth.** Hold an arrow key, `+` or `-`. `Shift` makes the arrows faster.
+- **On-screen controls** to move and zoom. Drag them to the corner you like, and the
+  explorer remembers it.
+- **Deeper graphs can be laid out,** such as very long chains of nodes.
+
 ## 1.6.0
 
 - **The explorer opens any DOT file.** Files without positions are laid out by the

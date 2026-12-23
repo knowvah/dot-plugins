@@ -1,3 +1,4 @@
+import type { ControlsCorner } from '@knowvah/dot-explorer';
 import type * as vscode from 'vscode';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createExplorerPanels, type ExplorerPanels } from './explorer-panel.js';
@@ -39,12 +40,14 @@ let seen: FromWebview[];
 let read: (file: vscode.Uri) => Promise<string>;
 let panels: ExplorerPanels;
 let engine: string;
+let corner: ControlsCorner | undefined;
 /** One entry for each layout started, with the functions that finish it. */
 let layouts: { text: string; engine: string; signal: AbortSignal; finish(text: string): void; fail(error: Error): void }[];
 
 beforeEach(() => {
   [created, logged, seen, layouts] = [[], [], [], []];
   engine = 'neato';
+  corner = undefined;
   read = async () => 'graph { a }';
   panels = createExplorerPanels({
     createPanel: (title) => {
@@ -59,6 +62,7 @@ beforeEach(() => {
         layouts.push({ text: new TextDecoder().decode(source), engine: used, signal, finish, fail });
       }),
     },
+    controls: { corner: () => corner, keep: (next) => (corner = next) },
     log: { info: (line) => logged.push(`info ${line}`), error: (line) => logged.push(`error ${line}`) },
     observe: (message) => seen.push(message),
   });
@@ -94,6 +98,16 @@ describe('createExplorerPanels', () => {
     panels.open(FILE);
     panels.open(uri('/graphs/other.gv'));
     expect(created.map(({ title, reveals }) => [title, reveals])).toEqual([['Explore big.gv', 1], ['Explore other.gv', 0]]);
+  });
+
+  it('keeps where the user put the controls, for every file', async () => {
+    const panel = await openReady();
+    expect(panel.sent[0]).toMatchObject({ controlsCorner: undefined });
+    panel.receive({ type: 'controls-moved', corner: 'top-left' });
+    panels.open(uri('/graphs/other.gv'));
+    created[1].receive({ type: 'ready' });
+    await settle();
+    expect(created[1].sent[0]).toMatchObject({ type: 'open', controlsCorner: 'top-left' });
   });
 
   it('marks an edit as changed and sends no bytes', async () => {

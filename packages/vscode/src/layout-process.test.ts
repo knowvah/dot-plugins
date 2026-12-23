@@ -35,7 +35,7 @@ it('passes the request to a thread with a large stack, and its reply back', asyn
   threads.isMainThread = true;
   await import('./layout-process.js');
   const [thread] = threads.started;
-  expect(thread!.options).toEqual({ resourceLimits: { stackSizeMb: 512, maxOldGenerationSizeMb: 4096 } });
+  expect(thread!.options).toEqual({ resourceLimits: { stackSizeMb: 2048, maxOldGenerationSizeMb: 4096 } });
   const [event, receive] = fakeProcess.once.mock.calls[0]!;
   expect(event).toBe('message');
   receive(REQUEST);

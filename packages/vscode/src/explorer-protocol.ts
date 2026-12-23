@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: MIT
 /** Messages between the extension and the explorer's webview. Types only, so both sides can import it. */
 
+import type { ControlsCorner } from '@knowvah/dot-explorer';
+
 export type ToWebview =
-  /** Show this file. Replaces the one being shown or parsed. */
-  | { type: 'open'; bytes: ArrayBuffer }
+  /** Show this file. Replaces the one being shown or parsed. The corner counts only for the page's first file. */
+  | { type: 'open'; bytes: ArrayBuffer; controlsCorner?: ControlsCorner | undefined }
   /** The document no longer matches what is shown. */
   | { type: 'changed' }
   /** The file with positions, for the `lay-out` with this number. */
@@ -29,6 +31,8 @@ export type FromWebview =
   | { type: 'lay-out'; layout: number }
   | { type: 'cancel-layout'; layout: number }
   | { type: 'result'; result: OpenSummary }
+  /** The user put the on-screen controls somewhere else. */
+  | { type: 'controls-moved'; corner: ControlsCorner }
   /** A failure after opening, such as a lost WebGL context, or one in the page itself. */
   | { type: 'failed'; message: string }
   /** The page's own content policy blocked something. */

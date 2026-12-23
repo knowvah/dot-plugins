@@ -8,8 +8,11 @@
 import { isMainThread, parentPort, Worker } from 'node:worker_threads';
 import { layOut, type LayoutReply, type LayoutRequest } from './layout-request.js';
 
-/** Some engines call themselves once per node along a path. The usual stack of 1 MB ends near 20,000 nodes. */
-const STACK_MB = 512;
+/**
+ * Some engines call themselves once per node along a path. The usual stack of 1 MB ends near 20,000 nodes.
+ * Only what is used takes memory, so this is as large as threads can have on every system.
+ */
+const STACK_MB = 2048;
 /** About the most VS Code's runtime allows. Node elsewhere, as in remote sessions, may default to less. */
 const MEMORY_MB = 4096;
 const HOST_CHECK_MS = 1000;

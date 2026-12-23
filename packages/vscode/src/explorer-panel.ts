@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 /** One explorer panel per file. Takes what it needs from VS Code as an argument, so tests run without it. */
 import { posix } from 'node:path';
+import type { ControlsCorner } from '@knowvah/dot-explorer';
 import type * as vscode from 'vscode';
 import { createPanelLayout, type PanelLayout } from './explorer-layout.js';
 import type { FromWebview, OpenSummary, ToWebview } from './explorer-protocol.js';
@@ -14,6 +15,8 @@ export interface ExplorerHost {
   layouts: Pick<LayoutService, 'run'>;
   /** The layout engine for this file now. */
   engineOf(file: vscode.Uri): Promise<string>;
+  /** Where the user last put the on-screen controls, for all files. */
+  controls: { corner(): ControlsCorner | undefined; keep(corner: ControlsCorner): void };
   /** Must never be given file contents. */
   log: { info(line: string): void; error(line: string): void };
   /** Sees each message from an open panel. For tests. */
@@ -89,7 +92,7 @@ export function createExplorerPanels(host: ExplorerHost): ExplorerPanels {
     layout.setSource(bytes);
     panel.title = titleOf(file);
     open.sentAt = performance.now();
-    post(open, { type: 'open', bytes: bytes.buffer });
+    post(open, { type: 'open', bytes: bytes.buffer, controlsCorner: host.controls.corner() });
   };
 
   const logSending = ({ file, sentAt }: OpenPanel, byteLength: number): void => {
@@ -110,6 +113,8 @@ export function createExplorerPanels(host: ExplorerHost): ExplorerPanels {
       case 'lay-out':
       case 'cancel-layout':
         return open.layout.receive(message);
+      case 'controls-moved':
+        return host.controls.keep(message.corner);
       default:
         return logMessage(log, nameOf(open.file), message);
     }

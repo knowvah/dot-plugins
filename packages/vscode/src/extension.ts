@@ -52,7 +52,7 @@ export function activate(context: vscode.ExtensionContext): DotExtensionApi {
     'dist',
     'render-worker.js',
   ).fsPath;
-  const explorer: ExplorerFeature = registerExplorer(context.extensionUri, {
+  const explorer: ExplorerFeature = registerExplorer(context, {
     engineOf: (doc) => chosenEngine(context.workspaceState, doc),
     activeFile: () => manager.activeFile(),
   });

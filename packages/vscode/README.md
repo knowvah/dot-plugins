@@ -82,21 +82,27 @@ preview runs out of time.
 
 - **Any DOT file opens.** If all nodes have a `pos`, the explorer uses it. Otherwise it
   lays the graph out with the [engine the preview uses](#choosing-a-layout-engine), and
-  shows the engine in its title. Nothing else has to be installed.
+  shows the engine in its title. The drawing looks like the preview. Nothing else has to be installed.
 - **A large layout can take a long time.** The explorer shows how long it has run, and
   **Cancel** stops it. It stops by itself after 2 hours, or if it needs more than about
   4 GB of memory. Another engine may be much faster: use the **Select Layout Engine**
   button in the explorer's title bar. VS Code stays responsive meanwhile.
-- **Move** by dragging or with the arrow keys. **Zoom** with the wheel, a pinch, or
-  `+` and `-`. `0` shows the whole graph. Labels appear as you zoom in.
+- **Move** by dragging or by holding an arrow key; `Shift` is faster. **Zoom** with the
+  wheel, a pinch, or `+` and `-`. `0` shows the whole graph.
+- **The on-screen controls** do the same. Drag their handle to another corner, or click it
+  for the next one. The explorer remembers the corner.
 - **Search** with `Ctrl+F` (`Cmd+F` on macOS) or `/`. It looks in names and attribute
   values, ignoring case. `HOST=example` looks in one attribute. `Enter` and
   `Shift+Enter` step through the matches, and `Escape` closes the search.
 - **Click a node or an edge** to see its attributes. Click an empty spot to clear.
 - **Edits are not followed live.** After an edit, a bar says "File changed". Choose
   **Reload** to show the new version. An open search is repeated.
-- **Edges are straight lines,** and only basic styles are drawn. Use the preview to
-  see the graph exactly as Graphviz draws it.
+- **Large graphs start as an overview** with every curve and node. The full drawing, with
+  text and arrowheads, shows once at most 4,000 items are in view.
+- **Not shown:** clusters, the background, the graph's own label, and images. Use the
+  preview for those.
+- **A file with positions but no drawing,** as `dot -Tdot` writes, gets plain shapes. Use
+  `-Txdot` to keep the drawing.
 - **Files over 50 MB cannot be opened,** because VS Code does not share them with
   extensions.
 - **It needs WebGL2,** which VS Code normally has.

@@ -32,13 +32,17 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+function sendFile(): ArrayBuffer {
+  const bytes = new ArrayBuffer(3);
+  dispatchEvent(new MessageEvent('message', { data: { type: 'open', bytes } }));
+  return bytes;
+}
 const options = (): ExplorerOptions => viewer.create.mock.calls[0]![1];
 
 it('starts in its page, and opens the file it is sent', async () => {
-  expect(viewer.create.mock.calls[0]![0]).toBe(document.getElementById('stage'));
   expect(post.mock.calls).toEqual([[{ type: 'ready' }]]);
-  const bytes = new ArrayBuffer(3);
-  dispatchEvent(new MessageEvent('message', { data: { type: 'open', bytes } }));
+  const bytes = sendFile();
+  expect(viewer.create.mock.calls[0]![0]).toBe(document.getElementById('stage'));
   expect(viewer.open.mock.calls).toEqual([[bytes, { layout: expect.any(Function) }]]);
   await vi.waitFor(() =>
     expect(post).toHaveBeenLastCalledWith({ type: 'result', result: { status: 'ready', nodes: 1, edges: 0 } }));
@@ -51,6 +55,7 @@ it('reports what the content policy blocks', () => {
 });
 
 it('starts its worker from the bundled code, and always releases the address', () => {
+  sendFile();
   expect(options().createWorker('data')).toMatchObject({ url: WORKER_URL });
   expect(revoke.mock.calls).toEqual([[WORKER_URL]]);
   workerError = new Error('Blocked');

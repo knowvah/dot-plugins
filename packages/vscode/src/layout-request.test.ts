@@ -35,6 +35,16 @@ describe('layOut', () => {
     expect(nodes.filter(({ position }) => position === null)).toEqual([]);
   });
 
+  it.each(BUILTIN_ENGINES)('gives the exact drawing of every node and edge with %s', (engine) => {
+    const reply = layOut({ source: encode('digraph { a -> b [color=red] }'), engine });
+    if (!('source' in reply)) throw new Error(reply.error);
+    const graph = readGraph(parse(reply.source));
+    const drawn = (item: { attributes(): Iterable<{ key: string }> }) => [...item.attributes()].some(({ key }) => key === '_draw_');
+    expect([...graph.nodes()].map(drawn)).toEqual([true, true]);
+    // Patchwork fills the page with nodes, and draws no edges.
+    expect([...graph.edges()].map(drawn)).toEqual([engine !== 'patchwork']);
+  });
+
   it('gives the place of a syntax error, and prints nothing', () => {
     const print = [vi.spyOn(console, 'error'), vi.spyOn(console, 'warn'), vi.spyOn(process.stderr, 'write')];
     expect(layOut({ source: encode('graph {\n a -- }'), engine: 'dot' })).toEqual({ error: expect.stringMatching(/^Line 2, column \d+: /) });
