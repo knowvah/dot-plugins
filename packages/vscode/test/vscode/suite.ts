@@ -195,6 +195,24 @@ describe('explorer in VS Code', () => {
     assert.equal(focused, 'Search nodes');
   });
 
+  it('keeps detail around one node with Focus, and shows the whole graph again', async () => {
+    await explore(generateMesh(400, 1));
+    await nextResult();
+    const focusButton = `const button = page.querySelector('[aria-label^="Focus"]');`;
+    /** What is drawn once Focus is on or off and nothing is being worked out. */
+    const picture = (isOn: boolean, not = '') => inWebview<string>(`Focus ${isOn ? 'on' : 'off'}`, `
+      ${focusButton}
+      const isBusy = page.querySelector('#stage [tabindex="0"]').style.cursor !== '';
+      const drawn = page.querySelector('#stage canvas[data-layer="exact"]').toDataURL();
+      return !isBusy && button.getAttribute('aria-pressed') === '${isOn}' && drawn !== '${not}' ? drawn : undefined;`);
+    const press = () => inWebview('the Focus button', `${focusButton} button.click(); return true;`);
+    const whole = await picture(false);
+    await press();
+    const focused = await picture(true, whole);
+    await press();
+    await picture(false, focused);
+  });
+
   it('repeats the search on Reload, and logs nothing searched or shown', async () => {
     const [secret, added] = ['secret-host', 'secret-added'];
     const file = await explore(`graph { a [pos="0,0", HOST="${secret}"]; b [pos="50,50"] }`);

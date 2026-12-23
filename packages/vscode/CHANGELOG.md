@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.0
+
+- **Focus in the explorer.** Press `F`, or the button between `+` and `-`, to keep detail
+  around one node and merge distant nodes into dots. Click a node or a dot, or step
+  through search matches, to move the focus.
+- **Bundles `@knowvah/dot-engine` 2.16.0** (was 2.15.0), which works out the merged view.
+
 ## 1.7.0
 
 - **The explorer shows the real drawing.** Shapes, curves, arrowheads, clusters, fonts
