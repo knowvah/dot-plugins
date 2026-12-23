@@ -45,7 +45,7 @@ beforeAll(async () => {
 afterAll(async () => {
   site?.close();
   await browser?.close();
-});
+}, TIMEOUT_MS);
 
 /** Runs a test on a page of the site. Anything the browser blocks or throws fails it. */
 const test = (name: string, path: keyof typeof PAGES, run: (page: Page) => Promise<void>) =>

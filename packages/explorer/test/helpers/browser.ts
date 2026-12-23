@@ -32,7 +32,7 @@ export function browserTests({ skip = missingBrowser ? `run ${INSTALL}` : undefi
     if (skip) return;
     [browser, script] = await Promise.all([launchBrowser(), buildScript()]);
   }, TIMEOUT_MS);
-  afterAll(() => browser?.close());
+  afterAll(() => browser?.close(), TIMEOUT_MS);
 
   return (name: string, run: (testPage: TestPage) => Promise<void>, timeout = TIMEOUT_MS) =>
     it.skipIf(skip)(skip ? `${name} (SKIPPED: ${skip})` : name, { timeout }, async () => {
