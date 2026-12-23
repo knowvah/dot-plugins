@@ -1,4 +1,4 @@
-import { element, PANEL_STYLE } from './elements.js';
+import { element, PANEL_STYLE, sideStyle } from './elements.js';
 
 export interface SearchBoxHandlers {
   /** The user asked for the box with its button. */
@@ -28,12 +28,12 @@ let boxes = 0;
 
 function createParts() {
   const button = element('button', 'Search', {
-    position: 'absolute', left: '8px', top: '8px', padding: '4px 10px', font: '13px sans-serif', color: '#222',
+    ...sideStyle('left'), position: 'absolute', padding: '4px 10px', font: '13px sans-serif', color: '#222',
     background: '#fff', border: '1px solid #bbb', borderRadius: '4px', cursor: 'pointer',
   });
   button.type = 'button';
   button.title = 'Search (/ or Ctrl+F)';
-  const box = element('section', '', { ...PANEL_STYLE, left: '8px', padding: '8px' });
+  const box = element('section', '', { ...PANEL_STYLE, ...sideStyle('left'), overflow: 'auto', padding: '8px' });
   box.setAttribute('role', 'search');
   const input = element('input', '', {
     width: '100%', boxSizing: 'border-box', padding: '4px 6px', font: '13px sans-serif', color: '#222',

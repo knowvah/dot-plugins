@@ -1,6 +1,6 @@
 import type { Details } from '../data/protocol.js';
 import type { Corner } from '../logic/camera.js';
-import { element, PANEL_STYLE } from './elements.js';
+import { element, PANEL_STYLE, sideStyle } from './elements.js';
 
 export interface DetailsPanel {
   show(title: string, attributes: Details['attributes']): void;
@@ -25,7 +25,7 @@ function attributeList(attributes: Details['attributes']): HTMLElement {
 /** A panel over the graph with the attributes of one item. `onClose` is called when the user closes it. */
 export function createDetailsPanel(parent: HTMLElement, onClose: () => void): DetailsPanel {
   const panel = element('section', '', {
-    ...PANEL_STYLE, right: '8px', maxHeight: 'calc(100% - 16px)', overflow: 'auto', padding: '8px 12px',
+    ...PANEL_STYLE, ...sideStyle('right'), overflow: 'auto', padding: '8px 12px',
     overflowWrap: 'anywhere', whiteSpace: 'pre-wrap', userSelect: 'text',
   });
   panel.setAttribute('aria-label', 'Details');

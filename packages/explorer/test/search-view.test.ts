@@ -12,6 +12,7 @@ let graph: ReturnType<typeof fakeGraph>;
 
 const fakeGraph = () => ({
   ready: Promise.resolve(), destroy: vi.fn(), setMatches: vi.fn<GraphView['setMatches']>(), jumpTo: vi.fn<GraphView['jumpTo']>(),
+  fit: vi.fn(), glide: { press: vi.fn(), release: vi.fn(), stop: vi.fn() },
 });
 
 beforeEach(() => {

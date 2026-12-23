@@ -16,7 +16,7 @@ export interface GraphParts {
   client: Pick<DataClient, 'details' | 'drawings'>;
 }
 
-export interface GraphView extends Pick<SceneView, 'ready' | 'destroy'> {
+export interface GraphView extends Pick<SceneView, 'ready' | 'glide' | 'fit' | 'destroy'> {
   /** Highlights these nodes. */
   setMatches(nodes: Uint32Array): void;
   /** Selects a node and brings it to the middle. */
@@ -60,6 +60,8 @@ export function showGraph({ root, stage, renderer, source, client }: GraphParts)
   const view = showScene({ stage, renderer, source, client, onPick: (item, point) => void select(item, point) });
   return {
     ready: view.ready,
+    glide: view.glide,
+    fit: view.fit,
     setMatches: (matches) => setMarks({ matches }),
     jumpTo: (index) => void select({ kind: 'node', index }, view.centre(index)),
     destroy() {

@@ -19,7 +19,8 @@ export function activateOnFocus(root: HTMLElement, stage: HTMLElement): () => vo
       if (!active) event.stopPropagation();
     },
     pointermove(event: PointerEvent) {
-      if (!active && event.pointerType === 'touch') event.stopPropagation();
+      const isOnGraph = stage.contains(event.target as Node);
+      if (!active && isOnGraph && event.pointerType === 'touch') event.stopPropagation();
     },
   };
   const controller = new AbortController();

@@ -4,10 +4,12 @@ import { createDataClient } from '../src/data/client.js';
 import type { Details, FinalReply } from '../src/data/protocol.js';
 import { buildEdgeIndex, buildNodeIndex } from '../src/data/spatial.js';
 import { createExplorer } from '../src/index.js';
+import type { ExplorerOptions } from '../src/types.js';
 import { createViewer } from '../src/view/explorer.js';
 import { setSize, stubCanvas } from './helpers/fake-canvas.js';
 import { type FakeRenderer, fakeRenderers } from './helpers/fake-renderer.js';
 import { fakeWorkers } from './helpers/fake-worker.js';
+import { stubFrames, stubReducedMotion } from './helpers/frames.js';
 import { sceneOf } from './helpers/scenes.js';
 
 const FILE = () => new ArrayBuffer(8);
@@ -15,14 +17,15 @@ const MARKUP = '<b onclick="alert(1)">bold</b>';
 
 let container: HTMLElement;
 let canvas: ReturnType<typeof stubCanvas>;
-let frames: (() => void)[];
-const nextFrame = () => frames.splice(0).forEach((frame) => frame());
+let frames: ReturnType<typeof stubFrames>;
+const nextFrame = () => frames.run(16, 16);
+/** Long enough for a tapped key to finish its step. */
+const finishMoving = () => frames.run(320, 16);
 
 beforeEach(() => {
   canvas = stubCanvas();
-  frames = [];
-  vi.stubGlobal('requestAnimationFrame', (callback: () => void) => frames.push(callback));
-  vi.stubGlobal('cancelAnimationFrame', () => void (frames = []));
+  frames = stubFrames();
+  stubReducedMotion(false);
   container = document.createElement('div');
   // jsdom has no layout: every element is 1000 by 800.
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1000);
@@ -40,7 +43,7 @@ function readyReply(source: string): FinalReply {
 /** Nodes without a size, so that the fitted graph is exactly 900 pixels wide. */
 const PAIR = 'digraph { node [width=0, height=0]; a [pos="0,0"]; b [pos="1000,0"]; a -> b }';
 
-function setUp(mount?: () => Promise<void>) {
+function setUp(mount?: () => Promise<void>, options: Partial<ExplorerOptions> = {}) {
   const workers = fakeWorkers();
   const renderers = fakeRenderers(mount);
   const onError = vi.fn();
@@ -48,6 +51,7 @@ function setUp(mount?: () => Promise<void>) {
     client: createDataClient(workers.create, onError),
     createRenderer: renderers.create,
     onError,
+    ...options,
   });
   const open = (reply: FinalReply) => {
     const result = explorer.open(FILE());
@@ -60,7 +64,9 @@ function setUp(mount?: () => Promise<void>) {
 const message = () => container.querySelector('[role="status"]')!.textContent;
 const textsOf = ({ drawing }: FakeRenderer) => drawing!.flat().flatMap((step) => (step.op === 'text' ? step.text : []));
 const surface = () => container.querySelector<HTMLElement>('[tabindex="0"]')!;
-const zoomIn = () => surface().dispatchEvent(new KeyboardEvent('keydown', { key: '+', cancelable: true }));
+const zoomIn = () => {
+  for (const type of ['keydown', 'keyup']) surface().dispatchEvent(new KeyboardEvent(type, { key: '+', code: 'Equal' }));
+};
 
 describe('opening', () => {
   it('shows progress, then the fitted graph', async () => {
@@ -432,14 +438,51 @@ describe('searching', () => {
   });
 });
 
+describe('the on-screen controls', () => {
+  const controls = () => container.querySelector<HTMLElement>('[role="group"]');
+  const button = (name: string) => controls()!.querySelector<HTMLElement>(`[aria-label^="${name}"]`)!;
+
+  it('move the open graph, and are gone when it closes', async () => {
+    const { open, renderers } = setUp();
+    expect(controls()).toBeNull();
+    await open(readyReply(PAIR));
+    button('Zoom in').click();
+    finishMoving();
+    expect(renderers[0]!.views.at(-1)!.scale).toBeCloseTo(900 * 1.25, 6);
+    button('Show the whole graph').click();
+    nextFrame();
+    expect(renderers[0]!.views.at(-1)!.scale).toBe(900);
+    await open({ type: 'error', message: 'broken' });
+    expect(controls()).toBeNull();
+  });
+
+  it('stay where the user put them for the next graph, and tell the host', async () => {
+    const onControlsMoved = vi.fn();
+    const { open } = setUp(undefined, { controlsCorner: 'top-left', onControlsMoved });
+    await open(readyReply(PAIR));
+    expect(controls()!.style.top).toBe('8px');
+    button('Move these controls').click();
+    expect(onControlsMoved.mock.calls).toEqual([['top-right']]);
+    await open(readyReply(PAIR));
+    expect([controls()!.style.top, controls()!.style.right]).toEqual(['8px', '8px']);
+  });
+
+  it('can be left out', async () => {
+    const { open } = setUp(undefined, { controls: false });
+    await open(readyReply(PAIR));
+    expect(controls()).toBeNull();
+  });
+});
+
 describe('looking around', () => {
   it('draws once per frame, however many events arrive', async () => {
     const { open, renderers } = setUp();
     await open(readyReply(PAIR));
     nextFrame();
     const before = renderers[0]!.views.length;
-    zoomIn();
-    zoomIn();
+    for (let i = 0; i < 2; i++) {
+      surface().dispatchEvent(new WheelEvent('wheel', { deltaY: -100, clientX: 500, clientY: 400 }));
+    }
     expect(renderers[0]!.views).toHaveLength(before);
     nextFrame();
     expect(renderers[0]!.views).toHaveLength(before + 1);
@@ -468,10 +511,11 @@ describe('looking around', () => {
     nextFrame();
     expect(renderers[0]!.views.at(-1)!.scale).toBe(450);
     zoomIn();
+    finishMoving();
     setSize(surface(), 1000, 800);
     canvas.resize();
     nextFrame();
-    expect(renderers[0]!.views.at(-1)!.scale).toBeLessThan(900);
+    expect(renderers[0]!.views.at(-1)!.scale).toBeCloseTo(450 * 1.25, 6);
   });
 });
 

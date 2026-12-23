@@ -7,7 +7,10 @@ import { openTestPage, type TestPage } from './page.js';
 const TIMEOUT_MS = 60_000;
 /** Always draw in software, so every machine draws alike. */
 const LAUNCH_ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
-const PAGE_OPTIONS = { viewport: { width: 900, height: 700 }, deviceScaleFactor: 1 };
+/** With less motion, a key moves the graph by exactly one step at once. */
+const PAGE_OPTIONS = {
+  viewport: { width: 900, height: 700 }, deviceScaleFactor: 1, reducedMotion: 'reduce',
+} as const;
 
 const INSTALL = 'pnpm --filter @knowvah/dot-explorer exec playwright install chromium';
 /** Set by update-baselines.mjs: a Playwright server to use in place of a browser on this machine. */

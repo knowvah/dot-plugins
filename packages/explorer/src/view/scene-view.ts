@@ -5,7 +5,9 @@ import { type Item, pick, type PickSource } from '../logic/pick.js';
 import { createTextMeasurer } from '../render/label-canvas.js';
 import type { Renderer } from '../render/renderer.js';
 import { createExact, type ExactParts } from './exact.js';
+import { createGlide, type Glide } from './glide.js';
 import { attachInput } from './input.js';
+import { attachKeys } from './keys.js';
 
 export interface SceneView {
   /** Settles when the graph is first drawn, or cannot be. */
@@ -15,6 +17,10 @@ export interface SceneView {
   centre(node: number): Point;
   /** Moves the graph by this many pixels. */
   pan(dx: number, dy: number): void;
+  /** For moving the graph while something is held. */
+  readonly glide: Glide;
+  /** Shows the whole graph. */
+  fit(): void;
   destroy(): void;
 }
 
@@ -73,17 +79,28 @@ export function showScene({ stage, renderer, source, client, onPick }: ScenePart
   };
 
   let stop = () => {};
+  const zoom = (cursor: Point, factor: number) => moveTo(zoomAt(view, size, { cursor, factor, range: zoomRange(fitted) }));
+  const glide = createGlide({
+    pan: (dx, dy) => moveTo(panBy(view, dx, dy)),
+    zoom: (factor) => zoom({ x: size.width / 2, y: size.height / 2 }, factor),
+  });
+  const fit = () => {
+    glide.stop();
+    moveTo(fitted);
+  };
   const start = () => {
+    const detachKeys = attachKeys(stage, { glide, fit });
     const detach = attachInput(stage, {
       pan: (dx, dy) => moveTo(panBy(view, dx, dy)),
-      zoom: (cursor, factor) => moveTo(zoomAt(view, size, { cursor, factor, range: zoomRange(fitted) })),
+      zoom,
       click: (point) => onPick(pick(source, view, size, point), point),
-      fit: () => moveTo(fitted),
     });
     const observer = new ResizeObserver(onResize);
     observer.observe(stage);
     stop = () => {
+      glide.stop();
       detach();
+      detachKeys();
       observer.disconnect();
     };
     frame.request();
@@ -103,6 +120,8 @@ export function showScene({ stage, renderer, source, client, onPick }: ScenePart
       return { x: size.width / 2, y: size.height / 2 };
     },
     pan: (dx, dy) => moveTo(panBy(view, dx, dy)),
+    glide,
+    fit,
     setMarks(marks) {
       ranks = rankNodes(scene, marks);
       renderer.setMarks(marks);

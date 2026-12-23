@@ -2,17 +2,18 @@ import type { DataClient, LoadResult } from '../data/client.js';
 import { openIndex } from '../data/spatial.js';
 import type { CreateRenderer } from '../render/renderer.js';
 import { fillParent } from '../render/style.js';
-import type { Explorer, OpenOptions, OpenResult } from '../types.js';
+import type { ControlsCorner, Explorer, ExplorerOptions, OpenOptions, OpenResult } from '../types.js';
 import { activateOnFocus } from './activation.js';
+import { type Controls, createControls, DEFAULT_CORNER } from './controls.js';
 import { type GraphView, showGraph } from './graph-view.js';
 import { createMessages, errorText, needsLayoutText } from './messages.js';
 import { createSearch } from './search.js';
 
-export interface ViewerParts {
+export interface ViewerParts
+  extends Pick<ExplorerOptions, 'clickToActivate' | 'controls' | 'controlsCorner' | 'onControlsMoved'> {
   client: DataClient;
   createRenderer: CreateRenderer;
   onError(error: Error): void;
-  clickToActivate?: boolean;
 }
 
 const CANCELLED: OpenResult = { status: 'cancelled' };
@@ -47,6 +48,26 @@ function createElements(container: HTMLElement) {
   return { root, stage };
 }
 
+/** Shows the on-screen controls for one graph at a time, each time where the user last put them. */
+function createControlsHost(root: HTMLElement, { controls = true, controlsCorner = DEFAULT_CORNER, onControlsMoved }: ViewerParts) {
+  let corner: ControlsCorner = controlsCorner;
+  let shown: Controls | undefined;
+  return {
+    show({ glide, fit }: GraphView) {
+      if (!controls) return;
+      const onMoved = (next: ControlsCorner) => {
+        corner = next;
+        onControlsMoved?.(next);
+      };
+      shown = createControls(root, corner, { glide, fit, onMoved });
+    },
+    hide() {
+      shown?.destroy();
+      shown = undefined;
+    },
+  };
+}
+
 /** The viewer, with its worker client and renderer passed in so tests can replace them. */
 export function createViewer(container: HTMLElement, parts: ViewerParts): Explorer {
   const { client, createRenderer, onError } = parts;
@@ -54,6 +75,7 @@ export function createViewer(container: HTMLElement, parts: ViewerParts): Explor
   if (parts.clickToActivate) activateOnFocus(root, stage);
   const messages = createMessages(root);
   const search = createSearch({ root, stage, client });
+  const controls = createControlsHost(root, parts);
   let graph: GraphView | undefined;
   /** The open in progress. Compared after every wait, because another call may have replaced it. */
   let opening: symbol | undefined;
@@ -63,6 +85,7 @@ export function createViewer(container: HTMLElement, parts: ViewerParts): Explor
   const closeGraph = () => {
     client.close();
     search.detach();
+    controls.hide();
     graph?.destroy();
     graph = undefined;
   };
@@ -94,6 +117,7 @@ export function createViewer(container: HTMLElement, parts: ViewerParts): Explor
     if (opening !== id) return CANCELLED;
     messages.clear();
     search.attach(graph);
+    controls.show(graph);
     return { status: 'ready', nodes: scene.nodeCount, edges: scene.edgeCount };
   };
   const finish = (id: symbol, result: LoadResult): OpenResult | Promise<OpenResult> => {

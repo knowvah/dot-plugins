@@ -100,8 +100,44 @@ describe('loading', () => {
   it('leaves the wheel to the page, and uses the worker it was given', async () => {
     const { options } = await load();
     expect(options.clickToActivate).toBe(true);
+    expect(options.controls).toBe(true);
     options.createWorker('data');
     expect(createWorker).toHaveBeenCalledWith('data');
+  });
+});
+
+describe('the on-screen controls', () => {
+  it('can be left out by the page', async () => {
+    element.setAttribute('controls', 'off');
+    expect((await load()).options.controls).toBe(false);
+  });
+});
+
+describe('the corner of the controls', () => {
+  afterEach(() => localStorage.clear());
+
+  it('is remembered for the next graph', async () => {
+    const { options } = await load();
+    expect(options.controlsCorner).toBeUndefined();
+    options.onControlsMoved!('top-left');
+    element.setAttribute('src', '/other.gv');
+    await vi.waitFor(() => expect(explorers).toHaveLength(2));
+    expect(explorers[1]!.options.controlsCorner).toBe('top-left');
+  });
+
+  it('is the usual one if what was kept makes no sense', async () => {
+    localStorage.setItem('dot-explorer-controls', 'middle');
+    expect((await load()).options.controlsCorner).toBeUndefined();
+  });
+
+  it('is the usual one if the browser keeps nothing', async () => {
+    const blocked = () => {
+      throw new DOMException('Blocked', 'SecurityError');
+    };
+    vi.stubGlobal('localStorage', { getItem: blocked, setItem: blocked, clear: vi.fn() });
+    const { options } = await load();
+    expect(options.controlsCorner).toBeUndefined();
+    expect(options.onControlsMoved!('top-left')).toBeUndefined();
   });
 });
 
