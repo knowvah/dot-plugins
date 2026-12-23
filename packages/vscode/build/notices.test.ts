@@ -88,6 +88,12 @@ describe('bundledPackages', () => {
     expect(bundledPackages(metafile({ 'node_modules/@math.gl/core/dist/a.js': 5 }), root)[0].text).toBe('its own');
   });
 
+  it('adds the notices for what a package has bundled itself', () => {
+    addPackage('node_modules/@knowvah/dot-engine', ENGINE, 'engine text\n');
+    writeFileSync(join(root, 'node_modules/@knowvah/dot-engine/THIRD-PARTY-NOTICES.md'), 'Delaunator, ISC text\n');
+    expect(bundledPackages(metafile({ [ENGINE_FILE]: 5 }), root)[0].text).toBe('engine text\n\nDelaunator, ISC text');
+  });
+
   it('accepts ISC', () => {
     addPackage('node_modules/flatbush', { name: 'flatbush', version: '4.10.0', license: 'ISC' }, 'isc text');
     expect(bundledPackages(metafile({ 'node_modules/flatbush/index.js': 5 }), root)[0].license).toBe('ISC');

@@ -10,6 +10,8 @@ export interface Renderer {
   mount(container: HTMLElement, scene: SceneData, view: View, drawing?: Drawing): Promise<void>;
   /** Shows the drawing if there is one, else every node and curve in a simpler way. */
   setView(view: View, drawing?: Drawing): void;
+  /** Replaces the graph, and with it the marks. The next `setView` shows it. */
+  setScene(scene: SceneData, marks: Marks): void;
   setMarks(marks: Marks): void;
   setLabels(labels: readonly PlacedLabel[]): void;
   destroy(): void;

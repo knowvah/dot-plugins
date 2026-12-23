@@ -34,7 +34,8 @@ const FIRST_FRAME_MS = 16;
 const LONGEST_FRAME_MS = 50;
 
 const stepOf = (motion: Motion) => (PANS[motion] ? STEP_MS.pan : STEP_MS.zoom);
-const prefersSteps = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Whether the reader asked their system for less motion. */
+export const prefersSteps = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Moves the graph smoothly while something is held, at the same speed on any screen. */
 export function createGlide({ pan, zoom }: GlideHandlers): Glide {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { centreOn, fitView, panBy, shiftClearOf, type Size, toScene, toScreen, type View, visibleBounds, zoomAt, zoomRange } from '../src/logic/camera.js';
+import { centreOn, fitView, panBy, shiftClearOf, type Size, toScene, toScreen, viewBetween, type View, visibleBounds, zoomAt, zoomRange } from '../src/logic/camera.js';
 import { seeded } from './helpers/generate.js';
 
 const SIZE: Size = { width: 1280, height: 800 };
@@ -105,5 +105,24 @@ describe('bringing a node to the middle', () => {
     ['does not go beyond the limit', 100, 1_000_000, 5_000],
   ])('%s', (_, scale, readable, expected) => {
     expect(centreOn({ cx: 0, cy: 0, scale }, { x: 0.2, y: -0.1 }, readable, RANGE)).toEqual({ cx: 0.2, cy: -0.1, scale: expected });
+  });
+});
+
+describe('a view between two others', () => {
+  const [from, to] = [{ cx: 1, cy: -2, scale: 100 }, { cx: 0, cy: 0.5, scale: 400 }];
+  const size = { width: 1000, height: 800 };
+  const zeroIn = (view: typeof from) => toScreen(view, size, { x: 0, y: 0 });
+
+  it('starts at one and ends at the other', () => {
+    expect(viewBetween(from, to, 0)).toEqual(from);
+    expect(viewBetween(from, to, 1)).toEqual(to);
+  });
+
+  it('zooms evenly, and moves 0,0 in a straight line', () => {
+    const half = viewBetween(from, to, 0.5);
+    expect(half.scale).toBeCloseTo(200);
+    const [a, b, middle] = [zeroIn(from), zeroIn(to), zeroIn(half)];
+    expect(middle.x).toBeCloseTo((a.x + b.x) / 2);
+    expect(middle.y).toBeCloseTo((a.y + b.y) / 2);
   });
 });

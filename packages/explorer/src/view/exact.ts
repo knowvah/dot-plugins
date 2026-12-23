@@ -43,6 +43,9 @@ function createStore() {
   };
 }
 
+/** The drawing steps of items, by their number in `draw-order.ts`. */
+export type Steps = ReturnType<typeof createFetcher>;
+
 /** For a file with drawing steps. The worker has them as text. */
 function createFetcher({ nodeCount }: SceneData, client: ExactParts['client'], onArrived: () => void) {
   const store = createStore();
@@ -70,11 +73,13 @@ function createFetcher({ nodeCount }: SceneData, client: ExactParts['client'], o
 }
 
 /** For a file without any. They are cheap to make up, so they are not kept. */
-const createMaker = (scene: SceneData): ReturnType<typeof createFetcher> => ({
+const createMaker = (scene: SceneData): Steps => ({
   has: () => true,
   get: (id) => [id < scene.nodeCount ? nodeSteps(scene, id) : edgeSteps(scene, id - scene.nodeCount)],
   fetch: async () => {},
 });
+
+export type Exact = ReturnType<typeof createExact>;
 
 /** Finds what to draw exactly. */
 export function createExact({ source: { scene, nodes, edges }, client, onArrived }: ExactParts) {
@@ -89,6 +94,7 @@ export function createExact({ source: { scene, nodes, edges }, client, onArrived
     return found.length > MAX_EXACT ? undefined : found;
   };
   return {
+    steps,
     /** Undefined if there is too much to draw, or if steps are still on their way. */
     drawingOf(view: View, size: Size): Drawing | undefined {
       const ids = itemsIn(view, size, 0);

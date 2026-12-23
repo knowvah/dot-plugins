@@ -1,7 +1,10 @@
 import { agseterrf, isGvError, parse } from '@knowvah/dot-engine';
 import { readGraph } from '@knowvah/dot-engine/api';
-import { createColumns, type GraphColumns } from './columns.js';
+import { createFisheye } from '@knowvah/dot-engine/topfish';
+import type { OpenFile } from './answer.js';
+import { createColumns } from './columns.js';
 import { extract } from './extract.js';
+import { createFocus, focusSource } from './focus.js';
 import type { FinalReply, LoadStep } from './protocol.js';
 import { buildEdgeIndex, buildNodeIndex } from './spatial.js';
 
@@ -25,7 +28,7 @@ function errorReply(error: unknown): FinalReply {
 export interface Handled {
   reply: FinalReply;
   /** Only with a `ready` reply. Stays in the worker, to answer questions. */
-  columns?: GraphColumns;
+  file?: OpenFile;
 }
 
 /** Reads a file. The parsed graph is local, so it is dropped on return. */
@@ -39,7 +42,8 @@ export function handleFile(bytes: ArrayBuffer, onProgress: (step: LoadStep) => v
       return { reply: { type: 'needs-layout', nodes: scene.nodeCount, positioned } };
     }
     const [index, edgeIndex] = [buildNodeIndex(scene), buildEdgeIndex(scene)];
-    return { reply: { type: 'ready', scene, index, edgeIndex }, columns: createColumns(reader) };
+    const file = { columns: createColumns(reader), focus: createFocus(focusSource(scene), createFisheye) };
+    return { reply: { type: 'ready', scene, index, edgeIndex }, file };
   } catch (error) {
     return { reply: errorReply(error) };
   }

@@ -21,7 +21,9 @@ export type DrawStep =
   | { op: 'font'; size: number; name: string }
   /** Bits of `FONT_FLAG`. */
   | { op: 'flags'; bits: number }
-  | { op: 'style'; style: string };
+  | { op: 'style'; style: string }
+  /** Never from a file: moves the rest of the list, in points. Comes first. */
+  | { op: 'move'; dx: number; dy: number };
 
 /** Lists of steps in drawing order. Each list starts with a new pen. */
 export type Drawing = readonly (readonly DrawStep[])[];

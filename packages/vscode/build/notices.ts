@@ -7,6 +7,8 @@ const EPL = 'EPL-2.0';
 /** Any other license fails the build until someone has checked it. */
 const ALLOWED_LICENSES = ['MIT', 'ISC', EPL];
 const LICENSE_FILE = /^(licen[cs]e|copying)(\.(md|txt))?$/i;
+/** What a package has bundled itself. esbuild cannot see that. */
+const NOTICES_FILE = /^third[-_]party[-_]notices(\.(md|txt))?$/i;
 /**
  * Packages whose npm download leaves out its license file, with a copy from the project's tag for that version.
  * Another version fails the build, so that its license is checked again. When upgrading, copy the new file.
@@ -79,7 +81,9 @@ function describePackage(folder: string, manifest: Manifest & { name: string }):
   if (license === EPL && !source) {
     throw new Error(`${id} is ${EPL}, so its package.json must name a repository`);
   }
-  return { name, version, license, source, text: readFileSync(file, 'utf8').trim() };
+  const notices = readdirSync(folder).filter((entry) => NOTICES_FILE.test(entry)).map((entry) => join(folder, entry));
+  const text = [file, ...notices].map((path) => readFileSync(path, 'utf8').trim()).join('\n\n');
+  return { name, version, license, source, text };
 }
 
 /** Every package with code in a bundle, except the one at `root`. Throws if a license needs attention. */

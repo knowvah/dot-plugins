@@ -35,8 +35,8 @@ importers:
   packages/core:
     devDependencies:
       '@knowvah/dot-engine':
-        specifier: ^2.15.0
-        version: 2.15.0
+        specifier: ^2.16.0
+        version: 2.16.0
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
@@ -66,8 +66,8 @@ importers:
         version: 5.2.0
     devDependencies:
       '@knowvah/dot-engine':
-        specifier: ^2.15.0
-        version: 2.15.0
+        specifier: ^2.16.0
+        version: 2.16.0
       '@mdx-js/mdx':
         specifier: ^3.1.1
         version: 3.1.1
@@ -106,8 +106,8 @@ importers:
         specifier: ^3.1.8
         version: 3.1.8(chokidar@3.6.0)
       '@knowvah/dot-engine':
-        specifier: ^2.15.0
-        version: 2.15.0
+        specifier: ^2.16.0
+        version: 2.16.0
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
@@ -143,8 +143,8 @@ importers:
         version: 4.10.0
     devDependencies:
       '@knowvah/dot-engine':
-        specifier: ^2.15.0
-        version: 2.15.0
+        specifier: ^2.16.0
+        version: 2.16.0
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
@@ -186,8 +186,8 @@ importers:
         version: link:../core
     devDependencies:
       '@knowvah/dot-engine':
-        specifier: ^2.15.0
-        version: 2.15.0
+        specifier: ^2.16.0
+        version: 2.16.0
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
@@ -211,8 +211,8 @@ importers:
         version: link:../core
     devDependencies:
       '@knowvah/dot-engine':
-        specifier: ^2.15.0
-        version: 2.15.0
+        specifier: ^2.16.0
+        version: 2.16.0
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
@@ -251,8 +251,8 @@ importers:
         version: link:../markdown-it
     devDependencies:
       '@knowvah/dot-engine':
-        specifier: ^2.15.0
-        version: 2.15.0
+        specifier: ^2.16.0
+        version: 2.16.0
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
@@ -284,8 +284,8 @@ importers:
         specifier: workspace:*
         version: link:../core
       '@knowvah/dot-engine':
-        specifier: ^2.15.0
-        version: 2.15.0
+        specifier: ^2.16.0
+        version: 2.16.0
       '@knowvah/dot-explorer':
         specifier: workspace:*
         version: link:../explorer
@@ -1039,8 +1039,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@knowvah/dot-engine@2.15.0':
-    resolution: {integrity: sha512-4c40wWBfgrpg98qvDTS62g15DSdkNaCt2SJ51Jocd4oZKMkvkOfuDgaZ0PhaGSKIYOE1LApdwLUtOBCdf9wmbw==}
+  '@knowvah/dot-engine@2.16.0':
+    resolution: {integrity: sha512-qw7HUXBmDmFLrzD3gAoaUcom0wYBqJwZW1tIZng0wPXhnbLYmGU3unsNg4diKe6purKkuPAx5DBFbYpwEWoI2g==}
     engines: {node: '>=22.0.0'}
     peerDependencies:
       canvas: '>=2 <4'
@@ -4796,7 +4796,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@knowvah/dot-engine@2.15.0': {}
+  '@knowvah/dot-engine@2.16.0': {}
 
   '@loaders.gl/core@4.5.5':
     dependencies:

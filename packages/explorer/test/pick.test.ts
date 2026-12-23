@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { buildEdgeIndex, buildNodeIndex, openIndex } from '../src/data/spatial.js';
 import { type Point, toScreen } from '../src/logic/camera.js';
-import { EDGE_REACH, NODE_REACH, pick } from '../src/logic/pick.js';
+import { closestNode, EDGE_REACH, NODE_REACH, pick } from '../src/logic/pick.js';
 import { fitScene, sceneOf } from './helpers/scenes.js';
 
 const SIZE = { width: 1000, height: 1000 };
@@ -81,4 +81,11 @@ it('picks the nearest of several edges, and copes with an edge from a node to it
 
 it('picks nothing in an empty graph', () => {
   expect(setUp('graph {}').pickAt({ x: 500, y: 500 })).toBeUndefined();
+});
+
+it('finds the node closest to a point, however far', () => {
+  const scene = sceneOf('graph { a [pos="0,0"]; b [pos="100,0"]; c [pos="100,100"] }');
+  expect(closestNode(scene, { x: 9, y: 9 })).toBe(2);
+  expect(closestNode(scene, { x: 0.4, y: -0.5 })).toBe(1);
+  expect(closestNode(sceneOf('graph {}'), { x: 0, y: 0 })).toBeUndefined();
 });

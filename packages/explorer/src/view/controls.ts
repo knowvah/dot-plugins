@@ -6,11 +6,15 @@ export interface ControlsHandlers {
   glide: Pick<Glide, 'press' | 'release'>;
   /** Show the whole graph. */
   fit(): void;
+  /** Turn the focus on or off. */
+  toggleFocus(): void;
   /** The user moved the controls. */
   onMoved(corner: ControlsCorner): void;
 }
 
 export interface Controls {
+  /** Shows whether the focus is on. */
+  setFocused(isOn: boolean): void;
   destroy(): void;
 }
 
@@ -40,6 +44,10 @@ const MOTIONS: readonly [motion: Motion, name: string, area: string, icon: strin
   ['out', 'Zoom out', '4 / 5', 'M5 12h14'],
 ];
 const FIT = { name: 'Show the whole graph', area: '3 / 2', icon: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5' };
+const FOCUS = {
+  name: 'Focus: keep detail around one node', area: '3 / 5',
+  icon: 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M12 2v3M12 19v3M2 12h3M19 12h3',
+};
 const HANDLE = { area: '1 / 1 / 2 / -1', icon: 'M5 9h14M5 15h14' };
 
 function createButton(name: string, area: string, icon: string): HTMLButtonElement {
@@ -131,18 +139,25 @@ function createBox(): HTMLElement {
 }
 
 /** Buttons over the graph that do what the keys do. They sit in a corner of `root`, which the user can change. */
-export function createControls(root: HTMLElement, start: ControlsCorner, { glide, fit, onMoved }: ControlsHandlers): Controls {
+export function createControls(root: HTMLElement, start: ControlsCorner, { glide, fit, toggleFocus, onMoved }: ControlsHandlers): Controls {
   const box = createBox();
   const handle = createButton('', HANDLE.area, HANDLE.icon);
   handle.style.cursor = 'grab';
   const whole = createButton(FIT.name, FIT.area, FIT.icon);
   whole.addEventListener('click', fit);
+  const focus = createButton(FOCUS.name, FOCUS.area, FOCUS.icon);
+  focus.addEventListener('click', toggleFocus);
+  const setFocused = (isOn: boolean) => {
+    focus.setAttribute('aria-pressed', String(isOn));
+    focus.style.background = isOn ? HELD_COLOR : 'transparent';
+  };
+  setFocused(false);
   const motions = MOTIONS.map(([motion, name, area, icon]) => {
     const button = createButton(name, area, icon);
     attachMotion(button, motion, glide);
     return button;
   });
-  box.append(handle, ...motions, whole);
+  box.append(handle, ...motions, whole, focus);
   let corner = start;
 
   const place = () => {
@@ -164,6 +179,7 @@ export function createControls(root: HTMLElement, start: ControlsCorner, { glide
   observer.observe(root);
   place();
   return {
+    setFocused,
     destroy() {
       observer.disconnect();
       box.remove();

@@ -7,7 +7,7 @@ import { setSize, stubCanvas } from './helpers/fake-canvas.js';
 const ROOT = { width: 1000, height: 800 };
 const BOX = { width: 150, height: 130 };
 const glide = { press: vi.fn(), release: vi.fn() };
-const [fit, onMoved] = [vi.fn(), vi.fn()];
+const [fit, toggleFocus, onMoved] = [vi.fn(), vi.fn(), vi.fn()];
 let canvas: ReturnType<typeof stubCanvas>;
 let root: HTMLElement;
 let controls: Controls;
@@ -26,7 +26,7 @@ afterEach(() => {
 function show(corner: ControlsCorner) {
   root = document.createElement('div');
   setSize(root, ROOT.width, ROOT.height);
-  controls = createControls(root, corner, { glide, fit, onMoved });
+  controls = createControls(root, corner, { glide, fit, toggleFocus, onMoved });
 }
 const box = () => root.querySelector<HTMLElement>('[role="group"]')!;
 const button = (name: string) => root.querySelector<HTMLElement>(`button[aria-label^="${name}"]`)!;
@@ -144,4 +144,15 @@ it('leaves nothing behind', () => {
   expect(root.children).toHaveLength(0);
   expect(reserved()).toEqual([]);
   expect(canvas.observers.size).toBe(0);
+});
+
+it('has a button for the focus, which shows whether it is on', () => {
+  const focus = button('Focus');
+  expect(focus.getAttribute('aria-pressed')).toBe('false');
+  focus.click();
+  expect(toggleFocus).toHaveBeenCalledTimes(1);
+  controls.setFocused(true);
+  expect(focus.getAttribute('aria-pressed')).toBe('true');
+  controls.setFocused(false);
+  expect(focus.getAttribute('aria-pressed')).toBe('false');
 });

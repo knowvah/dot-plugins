@@ -6,15 +6,18 @@ const MOTIONS: Record<string, Motion> = {
   '+': 'in', '=': 'in', '-': 'out', _: 'out',
 };
 const FIT_KEY = '0';
+const FOCUS_KEY = 'f';
 
 export interface KeyHandlers {
   glide: Pick<Glide, 'press' | 'release'>;
   /** Show the whole graph. */
   fit(): void;
+  /** Turn the focus on or off. */
+  toggleFocus(): void;
 }
 
 /** Moves the graph with the keys pressed in `element`. Returns a function that stops it. */
-export function attachKeys(element: HTMLElement, { glide, fit }: KeyHandlers): () => void {
+export function attachKeys(element: HTMLElement, { glide, fit, toggleFocus }: KeyHandlers): () => void {
   /** By place on the keyboard, because Shift can change the name of a key while it is down. */
   const down = new Map<string, Motion>();
   /** Only of these keys: a press of an on-screen button takes the focus from `element`, and must go on. */
@@ -33,6 +36,8 @@ export function attachKeys(element: HTMLElement, { glide, fit }: KeyHandlers): (
       } else if (event.key === FIT_KEY) {
         letGo();
         fit();
+      } else if (event.key.toLowerCase() === FOCUS_KEY) {
+        if (!event.repeat) toggleFocus();
       } else return;
       event.preventDefault();
     },

@@ -73,13 +73,13 @@ function createMarkLayers(scene: SceneData, { matches, selected }: Marks) {
   ];
 }
 
-function deckSurface(parent: HTMLDivElement, scene: SceneData): StartSurface {
-  return ({ view, marks, marksOnly }, { onLost, onError }) => {
-    const layers = createLayers(scene, !marksOnly);
-    const shown = { marks, marksOnly };
+function deckSurface(parent: HTMLDivElement): StartSurface {
+  return ({ scene, view, marks, marksOnly }, { onLost, onError }) => {
+    let layers = createLayers(scene, !marksOnly);
+    const shown = { scene, marks, marksOnly };
     const allLayers = () => [
       ...layers.map((layer) => layer.clone({ visible: !shown.marksOnly })),
-      ...createMarkLayers(scene, shown.marks),
+      ...createMarkLayers(shown.scene, shown.marks),
     ];
     let failStart: (error: Error) => void;
     let hasDrawn = false;
@@ -125,6 +125,11 @@ function deckSurface(parent: HTMLDivElement, scene: SceneData): StartSurface {
         // Draw now rather than on deck.gl's next frame, so nodes and labels move together.
         deck.redraw('view changed');
       },
+      setScene(...next) {
+        [shown.scene, shown.marks] = next;
+        layers = createLayers(shown.scene, !shown.marksOnly);
+        deck.setProps({ layers: allLayers() });
+      },
       setMarks(next) {
         shown.marks = next;
         deck.setProps({ layers: allLayers() });
@@ -153,12 +158,16 @@ export const createDeckRenderer: CreateRenderer = (onError) => {
       exactCanvas.draw(view, drawing);
       container.append(graph);
       labelCanvas = createLabelCanvas(container);
-      surface = keepSurface(deckSurface(graph, scene), onError);
-      await surface.mount(view, drawing !== undefined);
+      surface = keepSurface(deckSurface(graph), onError);
+      await surface.mount(scene, view, drawing !== undefined);
     },
     setView(view, drawing) {
       exactCanvas?.draw(view, drawing);
       surface?.setView(view, drawing !== undefined);
+    },
+    setScene(scene, marks) {
+      exactCanvas?.setBackdrop(scene.geometry.backdrop);
+      surface?.setScene(scene, marks);
     },
     setMarks: (marks) => surface?.setMarks(marks),
     setLabels: (labels) => labelCanvas?.setLabels(labels),

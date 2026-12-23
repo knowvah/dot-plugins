@@ -100,3 +100,10 @@ export async function pressKeys(page: Page, key: string, times: number): Promise
   for (let i = 0; i < times; i++) await page.keyboard.press(key);
   await settle(page);
 }
+
+/** Waits until Focus is on or off, and nothing is being worked out. */
+export async function waitForFocus(page: Page, isOn: boolean): Promise<void> {
+  await page.locator(`#stage button[aria-pressed="${isOn}"]`).waitFor();
+  await page.waitForFunction(() => document.querySelector<HTMLElement>('#stage [tabindex="0"]')!.style.cursor === '');
+  await settle(page);
+}

@@ -1,3 +1,4 @@
+import type { FocusedGraph } from './focus.js';
 import type {
   Details, DetailsQuery, Drawings, DrawingsQuery, FinalReply, LoadStep, Query, SearchResult, WorkerReply, WorkerRequest,
 } from './protocol.js';
@@ -13,6 +14,8 @@ export interface DataClient {
   details(query: Omit<DetailsQuery, 'type'>): Promise<Details | undefined>;
   /** Undefined if a newer request for drawings or the end of the worker came first. */
   drawings(query: Omit<DrawingsQuery, 'type'>): Promise<Drawings | undefined>;
+  /** Undefined if a newer focus or the end of the worker came first. `from` is the node that has the focus now. */
+  focus(node: number, from?: number): Promise<FocusedGraph | undefined>;
   /** Ends the worker, and with it the open file. */
   close(): void;
 }
@@ -121,6 +124,7 @@ export function createDataClient(createWorker: () => Worker, onError: (error: Er
     search: async (text) => (await session?.ask({ type: 'search', text })) as SearchResult | undefined,
     details: async (query) => (await session?.ask({ type: 'details', ...query })) as Details | undefined,
     drawings: async (query) => (await session?.ask({ type: 'drawings', ...query })) as Drawings | undefined,
+    focus: async (node, from) => (await session?.ask({ type: 'focus', node, from })) as FocusedGraph | undefined,
     close,
   };
 }

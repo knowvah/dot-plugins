@@ -11,7 +11,7 @@ panel and on-screen controls built in.
 npm i @knowvah/dot-explorer @knowvah/dot-engine
 ```
 
-`@knowvah/dot-engine` (`>=2.15.0`) is a peer dependency. What comes next is in
+`@knowvah/dot-engine` (`>=2.16.0`) is a peer dependency. What comes next is in
 the [roadmap](https://github.com/knowvah/dot-plugins/blob/main/docs/dot-explorer/roadmap.md).
 
 ## In a web page
@@ -134,9 +134,21 @@ const result = await explorer.open(await file.arrayBuffer());
 | Move | Drag, or hold an arrow key. `Shift` is faster |
 | Zoom | Scroll, pinch, or hold `+` or `-` |
 | See the whole graph | Press `0` |
-| Do any of these with the mouse or by touch | Hold a button of the on-screen controls |
+| Turn Focus on or off | Press `F` |
+| Do any of these with the mouse or by touch | Use the on-screen controls |
 
 If the user prefers less motion, keys move in steps instead.
+
+### Focus
+
+Focus keeps detail around one node and merges distant nodes into dots, so that a large graph
+fits on the screen. A larger dot holds more nodes.
+
+- It starts at the selected node, or else at the one nearest the middle.
+- Click a node to move the focus to it. Click a dot to move the focus to a node inside it.
+- Stepping through search matches moves the focus too. A dot is highlighted if it holds a match.
+- Edges are straight lines, and clusters and the background are hidden.
+- The first use of a large file takes a moment to prepare.
 
 ### What is drawn
 

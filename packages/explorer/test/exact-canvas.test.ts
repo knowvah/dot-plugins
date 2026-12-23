@@ -63,3 +63,16 @@ it('is cleared once when there is nothing to draw', () => {
   canvas.destroy();
   expect(container.childElementCount).toBe(0);
 });
+
+it('can go without the page and its clusters for a while', () => {
+  const backdrop = [{ steps: ['e 9 9 1 1 '], bounds: { minX: -1, minY: -1, maxX: 1, maxY: 1 } }];
+  const canvas = createExactCanvas(container, { ...GEOMETRY, backdrop });
+  const ovals = () => log.splice(0).filter((entry) => entry.startsWith('ellipse')).length;
+  const view = { cx: 0, cy: 0, scale: 100 };
+  canvas.setBackdrop([]);
+  canvas.draw(view, undefined);
+  expect(ovals()).toBe(0);
+  canvas.setBackdrop(backdrop);
+  canvas.draw(view, undefined);
+  expect(ovals()).toBe(1);
+});

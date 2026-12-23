@@ -42,7 +42,7 @@ function createElements(container: HTMLElement) {
   stage.style.touchAction = 'none';
   stage.tabIndex = 0;
   stage.setAttribute('role', 'application');
-  stage.setAttribute('aria-label', 'Graph. Arrow keys move, plus and minus zoom, zero shows everything, slash searches.');
+  stage.setAttribute('aria-label', 'Graph. Arrow keys move, plus and minus zoom, zero shows everything, F focuses on a node, slash searches.');
   root.append(stage);
   container.append(root);
   return { root, stage };
@@ -53,14 +53,15 @@ function createControlsHost(root: HTMLElement, { controls = true, controlsCorner
   let corner: ControlsCorner = controlsCorner;
   let shown: Controls | undefined;
   return {
-    show({ glide, fit }: GraphView) {
+    show({ glide, fit, toggleFocus }: GraphView) {
       if (!controls) return;
       const onMoved = (next: ControlsCorner) => {
         corner = next;
         onControlsMoved?.(next);
       };
-      shown = createControls(root, corner, { glide, fit, onMoved });
+      shown = createControls(root, corner, { glide, fit, toggleFocus, onMoved });
     },
+    setFocused: (isOn: boolean) => shown?.setFocused(isOn),
     hide() {
       shown?.destroy();
       shown = undefined;
@@ -109,7 +110,7 @@ export function createViewer(container: HTMLElement, parts: ViewerParts): Explor
     });
     try {
       const source = { scene, nodes: openIndex(index), edges: openIndex(edgeIndex) };
-      graph = showGraph({ root, stage, renderer, source, client });
+      graph = showGraph({ root, stage, renderer, source, client, onFocusChanged: controls.setFocused });
       await graph.ready;
     } catch (error) {
       return opening === id ? fail({ message: (error as Error).message }) : CANCELLED;

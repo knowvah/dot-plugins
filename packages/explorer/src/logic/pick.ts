@@ -81,3 +81,14 @@ export function pick({ scene, nodes, edges }: PickSource, view: View, size: Size
   const edge = nearest(edges, at, EDGE_REACH / view.scale, distanceToEdge);
   return edge === undefined ? undefined : { kind: 'edge', index: edge };
 }
+
+/** The node whose middle is closest to a point of the scene, however far. Undefined in an empty graph. */
+export function closestNode({ positions }: SceneData, { x, y }: Point): number | undefined {
+  let best: number | undefined;
+  let bestSquared = Infinity;
+  for (let i = 0; i < positions.length; i += 2) {
+    const squared = (positions[i]! - x) ** 2 + (positions[i + 1]! - y) ** 2;
+    if (squared < bestSquared) [best, bestSquared] = [i / 2, squared];
+  }
+  return best;
+}
