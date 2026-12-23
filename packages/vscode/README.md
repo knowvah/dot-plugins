@@ -6,7 +6,7 @@ Syntax highlighting and a **live SVG preview** for Graphviz **DOT** (`.dot` /
 [`@knowvah/dot-core`](../core)). Rendering happens **in the extension host** —
 no external Graphviz install, no `dot` binary on your PATH, no network.
 
-**Matches Graphviz 16.1.3.** The bundled engine, `@knowvah/dot-engine` 2.15.0, is
+**Matches Graphviz 16.1.3.** The bundled engine, `@knowvah/dot-engine` 2.16.0, is
 a TypeScript port of Graphviz that is tested against the Graphviz 16.1.3 C
 binary. The `dot` layout is the closest match. The force-directed layouts,
 `sfdp` most of all, can place nodes differently. See the engine's
@@ -89,6 +89,9 @@ preview runs out of time.
   button in the explorer's title bar. VS Code stays responsive meanwhile.
 - **Move** by dragging or by holding an arrow key; `Shift` is faster. **Zoom** with the
   wheel, a pinch, or `+` and `-`. `0` shows the whole graph.
+- **Focus** keeps detail around one node and merges distant nodes into dots. Turn it on or off
+  with `F` or the button between `+` and `-`. Click a node or a dot to move the focus there.
+  Stepping through search matches moves it too.
 - **The on-screen controls** do the same. Drag their handle to another corner, or click it
   for the next one. The explorer remembers the corner.
 - **Search** with `Ctrl+F` (`Cmd+F` on macOS) or `/`. It looks in names and attribute
