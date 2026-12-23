@@ -48,7 +48,6 @@
   },
   "dependencies": {
     "@deck.gl/core": "~9.4.3",
-    "@deck.gl/layers": "~9.4.3",
     "@loaders.gl/core": "^4.4.3",
     "@luma.gl/core": "~9.4.2",
     "@luma.gl/engine": "~9.4.2",

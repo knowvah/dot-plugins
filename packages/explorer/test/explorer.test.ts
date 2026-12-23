@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDataClient } from '../src/data/client.js';
 import type { Details, FinalReply } from '../src/data/protocol.js';
-import { buildEdgeIndex, buildIndex } from '../src/data/spatial.js';
+import { buildEdgeIndex, buildNodeIndex } from '../src/data/spatial.js';
 import { createExplorer } from '../src/index.js';
 import { createViewer } from '../src/view/explorer.js';
 import { setSize, stubCanvas } from './helpers/fake-canvas.js';
@@ -35,9 +35,10 @@ afterEach(() => {
 
 function readyReply(source: string): FinalReply {
   const scene = sceneOf(source);
-  return { type: 'ready', scene, index: buildIndex(scene.positions), edgeIndex: buildEdgeIndex(scene) };
+  return { type: 'ready', scene, index: buildNodeIndex(scene), edgeIndex: buildEdgeIndex(scene) };
 }
-const PAIR = 'digraph { a [pos="0,0"]; b [pos="10,0"]; a -> b }';
+/** Nodes without a size, so that the fitted graph is exactly 900 pixels wide. */
+const PAIR = 'digraph { node [width=0, height=0]; a [pos="0,0"]; b [pos="1000,0"]; a -> b }';
 
 function setUp(mount?: () => Promise<void>) {
   const workers = fakeWorkers();

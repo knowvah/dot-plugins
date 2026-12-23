@@ -10,8 +10,8 @@ const IMPORT = /\b(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g;
 /** Which files may load a package. Type-only imports are erased, but follow the same rule. */
 const RULES = [
   { name: 'vscode', pattern: /^vscode$/, allowed: [] },
-  { name: 'dot-engine', pattern: /^@knowvah\/dot-engine/, allowed: ['data/columns.ts', 'data/extract.ts', 'data/handle-file.ts'] },
-  { name: 'deck.gl', pattern: /^@(deck|luma|loaders)\.gl\//, allowed: ['render/deck.ts'] },
+  { name: 'dot-engine', pattern: /^@knowvah\/dot-engine/, allowed: ['data/columns.ts', 'data/extract.ts', 'data/geometry.ts', 'data/handle-file.ts'] },
+  { name: 'deck.gl', pattern: /^@(deck|luma|loaders)\.gl\//, allowed: ['render/curve-layer.ts', 'render/deck.ts', 'render/node-layer.ts'] },
 ];
 
 const importsOf = (source: string) => [...source.matchAll(IMPORT)].map((match) => match[1]!);
@@ -52,5 +52,5 @@ it('installs one copy of luma.gl, because two copies draw nothing', () => {
   const here = createRequire(import.meta.url);
   const lumaFrom = (pkg: string) => realpathSync(createRequire(here.resolve(pkg)).resolve('@luma.gl/core'));
   const own = realpathSync(here.resolve('@luma.gl/core'));
-  expect(['@deck.gl/core', '@deck.gl/layers', '@luma.gl/engine'].map(lumaFrom)).toEqual([own, own, own]);
+  expect(['@deck.gl/core', '@luma.gl/engine'].map(lumaFrom)).toEqual([own, own]);
 });

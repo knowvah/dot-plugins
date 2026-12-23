@@ -1,4 +1,5 @@
 import type { GraphReader, NodeView } from '@knowvah/dot-engine/api';
+import { type Frame, type Geometry, readGeometry } from './geometry.js';
 
 export interface SceneData {
   nodeCount: number;
@@ -10,6 +11,7 @@ export interface SceneData {
   edges: Uint32Array;
   /** Every label joined. Label i is text.slice(offsets[i], offsets[i + 1]); offsets has nodeCount + 1. */
   labels: { text: string; offsets: Uint32Array };
+  geometry: Geometry;
 }
 
 export interface Extraction {
@@ -31,6 +33,9 @@ function labelOf(node: NodeView): string {
   return node.name;
 }
 
+/** Half of the width given to a scene in which every node is at the same point. */
+const LONE_POINT_SIZE = 36;
+
 /** Half of the range on one axis, and half of its middle. Halving first keeps huge numbers finite. */
 function halfExtent(raw: Float64Array, axis: 0 | 1): { size: number; middle: number } {
   let min = Infinity;
@@ -44,12 +49,14 @@ function halfExtent(raw: Float64Array, axis: 0 | 1): { size: number; middle: num
 }
 
 /** Works in 64 bits, so detail far from the origin survives the change to 32. NaN marks a missing point. */
-function normalise(raw: Float64Array): Float32Array {
+function normalise(raw: Float64Array): { positions: Float32Array; frame: Frame } {
   const extents = [halfExtent(raw, 0), halfExtent(raw, 1)] as const;
-  const size = Math.max(extents[0].size, extents[1].size) || 1;
-  return Float32Array.from(raw, (value, i) =>
+  // A point has no size to scale by, so it is shown as if the scene were an inch across.
+  const size = Math.max(extents[0].size, extents[1].size) || LONE_POINT_SIZE;
+  const positions = Float32Array.from(raw, (value, i) =>
     Number.isNaN(value) ? 0 : (value / 2 - extents[i % 2 === 0 ? 0 : 1].middle) / size,
   );
+  return { positions, frame: { unit: 0.5 / size, left: 0 - extents[0].middle / size, bottom: 0 - extents[1].middle / size } };
 }
 
 function readNodes(reader: GraphReader) {
@@ -67,7 +74,7 @@ function readNodes(reader: GraphReader) {
     raw[node.index * 2] = position.x;
     raw[node.index * 2 + 1] = position.y;
   }
-  return { positions: normalise(raw), labels: { text: texts.join(''), offsets }, positioned };
+  return { ...normalise(raw), labels: { text: texts.join(''), offsets }, positioned };
 }
 
 function readEdges(reader: GraphReader): Uint32Array {
@@ -81,7 +88,10 @@ function readEdges(reader: GraphReader): Uint32Array {
 
 /** Copies what the viewer needs into arrays that can be transferred, so the graph can be dropped. */
 export function extract(reader: GraphReader): Extraction {
-  const { positions, labels, positioned } = readNodes(reader);
+  const { positions, frame, labels, positioned } = readNodes(reader);
   const { nodeCount, edgeCount, directed } = reader;
-  return { scene: { nodeCount, edgeCount, directed, positions, edges: readEdges(reader), labels }, positioned };
+  const edges = readEdges(reader);
+  const labelAt = (node: number) => labels.text.slice(labels.offsets[node], labels.offsets[node + 1]);
+  const geometry = readGeometry(reader, { positions, edges }, frame, labelAt);
+  return { scene: { nodeCount, edgeCount, directed, positions, edges, labels, geometry }, positioned };
 }

@@ -3,7 +3,7 @@ import { readGraph } from '@knowvah/dot-engine/api';
 import { createColumns, type GraphColumns } from './columns.js';
 import { extract } from './extract.js';
 import type { FinalReply, LoadStep } from './protocol.js';
-import { buildEdgeIndex, buildIndex } from './spatial.js';
+import { buildEdgeIndex, buildNodeIndex } from './spatial.js';
 
 /** The engine also prints its messages, which quote the file. Errors reach the page in the reply instead. */
 function parseQuietly(bytes: ArrayBuffer) {
@@ -38,7 +38,7 @@ export function handleFile(bytes: ArrayBuffer, onProgress: (step: LoadStep) => v
     if (positioned < scene.nodeCount) {
       return { reply: { type: 'needs-layout', nodes: scene.nodeCount, positioned } };
     }
-    const [index, edgeIndex] = [buildIndex(scene.positions), buildEdgeIndex(scene)];
+    const [index, edgeIndex] = [buildNodeIndex(scene), buildEdgeIndex(scene)];
     return { reply: { type: 'ready', scene, index, edgeIndex }, columns: createColumns(reader) };
   } catch (error) {
     return { reply: errorReply(error) };

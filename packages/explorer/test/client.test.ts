@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createDataClient } from '../src/data/client.js';
+import { sceneOf } from './helpers/scenes.js';
 import type { FinalReply, LoadStep } from '../src/data/protocol.js';
 import { FakeWorker, fakeWorkers } from './helpers/fake-worker.js';
 
@@ -7,11 +8,7 @@ const NEEDS_LAYOUT: FinalReply = { type: 'needs-layout', nodes: 2, positioned: 1
 const ignore = () => {};
 
 const READY: FinalReply = {
-  type: 'ready', index: null, edgeIndex: null,
-  scene: {
-    nodeCount: 0, edgeCount: 0, directed: false, positions: new Float32Array(), edges: new Uint32Array(),
-    labels: { text: '', offsets: new Uint32Array(1) },
-  },
+  type: 'ready', index: null, edgeIndex: null, scene: sceneOf('graph {}'),
 };
 
 function setUp() {
@@ -130,6 +127,17 @@ describe('an open file', () => {
     worker.reply({ type: 'answer', id: asked()[1]!.id, answer: DETAILS });
     worker.reply({ type: 'answer', id: asked()[0]!.id, answer: FOUND });
     expect([await found, await details]).toEqual([FOUND, DETAILS]);
+  });
+
+  it('asks for drawings', async () => {
+    const { client, worker, asked } = await openFile();
+    const query = { nodes: Uint32Array.of(1), edges: new Uint32Array() };
+    const drawings = client.drawings(query);
+    await vi.waitFor(() => expect(asked()).toHaveLength(1));
+    expect(asked()[0]!.query).toEqual({ type: 'drawings', ...query });
+    const answer = { nodes: [['e 0 0 1 1']], edges: [] };
+    worker.reply({ type: 'answer', id: asked()[0]!.id, answer });
+    expect(await drawings).toBe(answer);
   });
 
   it('drops an older search for a newer one, and ignores its late answer', async () => {

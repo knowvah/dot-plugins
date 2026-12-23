@@ -2,7 +2,7 @@ import type { SceneData } from '../data/extract.js';
 import type { SpatialIndex } from '../data/spatial.js';
 import { type Point, type Size, toScreen, type View, visibleBounds } from './camera.js';
 import { RANK } from './marks.js';
-import { LABEL_HEIGHT, NODE_RADIUS, SELECTED_RADIUS } from './sizes.js';
+import { LABEL_HEIGHT, MIN_NODE_RADIUS, SELECTED_GAP, SELECTED_RADIUS } from './sizes.js';
 
 /** Pixels, y down. x is the left edge of the text and y its middle. */
 export interface PlacedLabel {
@@ -72,7 +72,7 @@ export interface LabelSource {
  * higher ranks come first, then nodes with more edges.
  */
 export function createLabelPlacer({ scene, index, measure }: LabelSource) {
-  const { positions, labels } = scene;
+  const { positions, labels, geometry: { sizes } } = scene;
   const edgeCounts = countEdges(scene);
   const widths = new Map<number, number>();
   const widthOf = (node: number, text: string) => {
@@ -103,8 +103,10 @@ export function createLabelPlacer({ scene, index, measure }: LabelSource) {
     const placed: PlacedLabel[] = [];
     for (const node of nodes) {
       const point = { x: positions[node * 2]!, y: positions[node * 2 + 1]! };
+      const halfWidth = (sizes[node * 2]! / 2) * view.scale;
+      const isSelected = ranks[node] === RANK.selected;
       // Clear of the ring around a selected node.
-      const radius = ranks[node] === RANK.selected ? SELECTED_RADIUS : NODE_RADIUS;
+      const radius = isSelected ? Math.max(halfWidth + SELECTED_GAP, SELECTED_RADIUS) : Math.max(halfWidth, MIN_NODE_RADIUS);
       const label = labelAt(node, toScreen(view, size, point), radius);
       if (label.text === '') continue;
       const right = label.x + widthOf(node, label.text);

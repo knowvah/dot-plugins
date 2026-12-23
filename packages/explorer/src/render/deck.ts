@@ -1,21 +1,18 @@
 // The thin layer that calls deck.gl. Anything with a decision in it belongs in a file that tests can reach.
 import { Deck, OrthographicView } from '@deck.gl/core';
-import { LineLayer, ScatterplotLayer } from '@deck.gl/layers';
 import type { Device } from '@luma.gl/core';
 import type { SceneData } from '../data/extract.js';
 import type { View } from '../logic/camera.js';
-import { type Marks, selectedNodes } from '../logic/marks.js';
-import { MIN_NODE_RADIUS, NODE_RADIUS, sceneNodeRadius, SELECTED_RADIUS, SELECTED_WIDTH } from '../logic/sizes.js';
-import { edgeEndPoints, pointsOf } from './draw-list.js';
+import type { Marks } from '../logic/marks.js';
+import { DOT_RADIUS, MIN_NODE_RADIUS, SELECTED_GAP, SELECTED_RADIUS, SELECTED_WIDTH } from '../logic/sizes.js';
+import { CurveLayer } from './curve-layer.js';
+import { coloredCurves, coloredNodes, curveData, curvesOf, someNodes } from './draw-list.js';
 import { createLabelCanvas, type LabelCanvas } from './label-canvas.js';
 import type { CreateRenderer } from './renderer.js';
-import {
-  EDGE_COLOR, EDGE_WIDTH, fillParent, MATCH_COLOR, MATCH_RADIUS, MIN_MATCH_RADIUS, NODE_COLOR, SELECTED_COLOR,
-} from './style.js';
+import { NodeLayer } from './node-layer.js';
+import { fillParent, MATCH, MATCH_COLOR, SELECTED_COLOR } from './style.js';
 import { keepSurface, type StartSurface } from './surface.js';
 import { assertWebGL2, releaseContext } from './webgl.js';
-
-const BYTES_PER_POINT = 2 * Float32Array.BYTES_PER_ELEMENT;
 
 const viewState = ({ cx, cy, scale }: View) => ({
   target: [cx, cy, 0] as [number, number, number],
@@ -39,75 +36,43 @@ function release(deck: Deck<OrthographicView>, device: Device): void {
 }
 
 /** Layers belong to one WebGL context, so each surface needs its own. */
-function createLayers({ nodeCount, edgeCount, positions }: SceneData, ends: Float32Array) {
-  const end = { value: ends, size: 2, stride: 2 * BYTES_PER_POINT };
+function createLayers(scene: SceneData) {
+  const { frame: { unit } } = scene.geometry;
   return [
-    new LineLayer({
-      id: 'edges',
-      data: {
-        length: edgeCount,
-        attributes: { getSourcePosition: { ...end, offset: 0 }, getTargetPosition: { ...end, offset: BYTES_PER_POINT } },
-      },
-      getColor: EDGE_COLOR,
-      getWidth: EDGE_WIDTH,
-      widthUnits: 'pixels',
-    }),
-    new ScatterplotLayer({
-      id: 'nodes',
-      data: { length: nodeCount, attributes: { getPosition: { value: positions, size: 2 } } },
-      getFillColor: NODE_COLOR,
-      getRadius: sceneNodeRadius(nodeCount),
-      radiusUnits: 'common',
-      radiusMinPixels: MIN_NODE_RADIUS,
-      radiusMaxPixels: NODE_RADIUS,
-    }),
+    new CurveLayer({ id: 'edges', data: coloredCurves(scene), width: unit, fades: true }),
+    new NodeLayer({ id: 'nodes', data: coloredNodes(scene), lineWidth: unit, minRadius: MIN_NODE_RADIUS, dotRadius: DOT_RADIUS }),
   ];
 }
 
 /** Drawn over the graph. Nothing is added when nothing stands out. */
-function createMarkLayers(scene: SceneData, ends: Float32Array, marks: Marks) {
-  const { matches, selected } = marks;
-  const points = (nodes: ArrayLike<number>) => ({
-    length: nodes.length, attributes: { getPosition: { value: pointsOf(scene, nodes), size: 2 } },
-  });
-  const edge = selected?.kind === 'edge' ? [ends.subarray(selected.index * 4, selected.index * 4 + 4)] : [];
+function createMarkLayers(scene: SceneData, { matches, selected }: Marks) {
   return [
-    edge.length > 0 && new LineLayer<Float32Array>({
+    selected?.kind === 'edge' && new CurveLayer({
       id: 'selected-edge',
-      data: edge,
-      getSourcePosition: ([x, y]) => [x!, y!],
-      getTargetPosition: ([, , x, y]) => [x!, y!],
+      data: curveData(curvesOf(scene, selected.index)),
       getColor: SELECTED_COLOR,
-      getWidth: SELECTED_WIDTH,
-      widthUnits: 'pixels',
+      minWidth: SELECTED_WIDTH,
     }),
-    matches.length > 0 && new ScatterplotLayer({
+    matches.length > 0 && new NodeLayer({
       id: 'matches',
-      data: points(matches),
-      getFillColor: MATCH_COLOR,
-      getRadius: sceneNodeRadius(scene.nodeCount) * 2,
-      radiusUnits: 'common',
-      radiusMinPixels: MIN_MATCH_RADIUS,
-      radiusMaxPixels: MATCH_RADIUS,
+      data: someNodes(scene, matches),
+      getLineColor: MATCH_COLOR,
+      ...MATCH,
     }),
-    selected?.kind === 'node' && new ScatterplotLayer({
+    selected?.kind === 'node' && new NodeLayer({
       id: 'selected-node',
-      data: points(selectedNodes(scene, marks)),
-      filled: false,
-      stroked: true,
+      data: someNodes(scene, [selected.index]),
       getLineColor: SELECTED_COLOR,
-      getLineWidth: SELECTED_WIDTH,
-      lineWidthUnits: 'pixels',
-      getRadius: SELECTED_RADIUS,
-      radiusUnits: 'pixels',
+      gap: SELECTED_GAP,
+      minRadius: SELECTED_RADIUS,
+      minLineWidth: SELECTED_WIDTH,
     }),
   ];
 }
 
 function deckSurface(parent: HTMLDivElement, scene: SceneData): StartSurface {
-  const ends = edgeEndPoints(scene);
   return ({ view, marks }, { onLost, onError }) => {
-    const layers = createLayers(scene, ends);
+    const layers = createLayers(scene);
     let failStart: (error: Error) => void;
     let hasDrawn = false;
     let deck!: Deck<OrthographicView>;
@@ -121,7 +86,7 @@ function deckSurface(parent: HTMLDivElement, scene: SceneData): StartSurface {
         controller: false,
         // The parent decides: a browser allows only what an element and those around it all allow.
         touchAction: 'manipulation',
-        layers: [...layers, ...createMarkLayers(scene, ends, marks)],
+        layers: [...layers, ...createMarkLayers(scene, marks)],
         views: new OrthographicView({ flipY: false }),
         viewState: viewState(view),
         getCursor: () => 'inherit',
@@ -151,7 +116,7 @@ function deckSurface(parent: HTMLDivElement, scene: SceneData): StartSurface {
         deck.redraw('view changed');
       },
       setMarks(next) {
-        deck.setProps({ layers: [...layers, ...createMarkLayers(scene, ends, next)] });
+        deck.setProps({ layers: [...layers, ...createMarkLayers(scene, next)] });
       },
       destroy() {
         isEnded = true;

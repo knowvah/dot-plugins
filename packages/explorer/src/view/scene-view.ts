@@ -50,7 +50,8 @@ export function showScene({ stage, renderer, source, onPick }: SceneParts): Scen
   const { scene } = source;
   const placeLabels = createLabelPlacer({ scene, index: source.nodes, measure: createTextMeasurer() });
   let size = sizeOf(stage);
-  let fitted = fitView(scene.positions, size);
+  const { bounds, frame: { unit } } = scene.geometry;
+  let fitted = fitView(bounds, unit, size);
   let view = fitted;
   let ranks = rankNodes(scene, NO_MARKS);
   const frame = createFrame(() => {
@@ -65,7 +66,7 @@ export function showScene({ stage, renderer, source, onPick }: SceneParts): Scen
   const onResize = () => {
     const wasFitted = view === fitted;
     size = sizeOf(stage);
-    fitted = fitView(scene.positions, size);
+    fitted = fitView(bounds, unit, size);
     moveTo(wasFitted ? fitted : view);
   };
 
@@ -92,7 +93,7 @@ export function showScene({ stage, renderer, source, onPick }: SceneParts): Scen
     }),
     centre(node) {
       const point = { x: scene.positions[node * 2]!, y: scene.positions[node * 2 + 1]! };
-      moveTo(centreOn(view, point, scene.nodeCount, zoomRange(fitted)));
+      moveTo(centreOn(view, point, 1 / unit, zoomRange(fitted)));
       return { x: size.width / 2, y: size.height / 2 };
     },
     pan: (dx, dy) => moveTo(panBy(view, dx, dy)),

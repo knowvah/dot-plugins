@@ -27,11 +27,24 @@ export interface Details {
   attributes: Attribute[];
 }
 
+export interface DrawingsQuery {
+  type: 'drawings';
+  nodes: Uint32Array;
+  edges: Uint32Array;
+}
+/** Lists of `xdot` steps for each item, in the order of the query. */
+export interface Drawings {
+  nodes: string[][];
+  edges: string[][];
+}
+export type Query = SearchQuery | DetailsQuery | DrawingsQuery;
+export type Answer = SearchResult | Details | Drawings;
+
 /** Naming more than this many matches helps nobody, and there may be 100,000. */
 export const MAX_LISTED = 100;
 
 /** The page opens one file per worker, then asks about it. */
-export type WorkerRequest = { type: 'open'; bytes: ArrayBuffer } | { type: 'ask'; id: number; query: SearchQuery | DetailsQuery };
+export type WorkerRequest = { type: 'open'; bytes: ArrayBuffer } | { type: 'ask'; id: number; query: Query };
 
 /** `index` finds nodes and `edgeIndex` the boxes around edges. Null when there are none. */
 export interface ReadyReply {
@@ -48,4 +61,4 @@ export type FinalReply =
 export type WorkerReply =
   | { type: 'progress'; step: LoadStep }
   | FinalReply
-  | { type: 'answer'; id: number; answer: SearchResult | Details };
+  | { type: 'answer'; id: number; answer: Answer };

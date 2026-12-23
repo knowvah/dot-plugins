@@ -5,11 +5,6 @@ import { seeded } from './helpers/generate.js';
 const SIZE: Size = { width: 1280, height: 800 };
 const VIEW: View = { cx: 0.1, cy: -0.2, scale: 5_000 };
 
-function randomPositions(count: number, height: number): Float32Array {
-  const random = seeded(1);
-  return Float32Array.from({ length: count * 2 }, (_, i) => (random() - 0.5) * (i % 2 === 0 ? 1 : height));
-}
-
 describe('conversion', () => {
   it('returns the same point after going there and back', () => {
     const random = seeded(2);
@@ -33,32 +28,29 @@ describe('conversion', () => {
 });
 
 describe('fitting', () => {
+  const UNIT = 1 / 1_000;
   it.each([
-    ['wide', 0.3],
-    ['tall', 4],
-  ])('keeps every node of a %s graph on screen, inside a margin', (_, height) => {
-    const positions = randomPositions(500, height);
-    const view = fitView(positions, SIZE);
-    for (let i = 0; i < positions.length; i += 2) {
-      const { x, y } = toScreen(view, SIZE, { x: positions[i]!, y: positions[i + 1]! });
-      expect(x).toBeGreaterThan(5);
-      expect(x).toBeLessThan(SIZE.width - 5);
-      expect(y).toBeGreaterThan(5);
-      expect(y).toBeLessThan(SIZE.height - 5);
-    }
+    ['wide', { minX: -0.5, minY: -0.1, maxX: 0.7, maxY: 0.2 }],
+    ['tall', { minX: 0, minY: -2, maxX: 0.3, maxY: 3 }],
+  ])('puts a %s graph in the middle, inside a margin', (_, bounds) => {
+    const view = fitView(bounds, UNIT, SIZE);
+    const low = toScreen(view, SIZE, { x: bounds.minX, y: bounds.minY });
+    const high = toScreen(view, SIZE, { x: bounds.maxX, y: bounds.maxY });
+    expect(low.x + high.x).toBeCloseTo(SIZE.width, 6);
+    expect(low.y + high.y).toBeCloseTo(SIZE.height, 6);
+    const [width, height] = [(high.x - low.x) / SIZE.width, (low.y - high.y) / SIZE.height];
+    expect(Math.max(width, height)).toBeCloseTo(0.9, 6);
   });
 
-  it.each([
-    ['no nodes', []],
-    ['one node', [0, 0]],
-    ['nodes at one point', [0, 0, 0, 0, 0, 0]],
-  ])('has a usable scale for %s', (_, positions) => {
-    const view = fitView(new Float32Array(positions), SIZE);
-    expect(view).toEqual({ cx: 0, cy: 0, scale: 720 });
+  it('does not blow up a small graph', () => {
+    const { scale } = fitView({ minX: -0.1, minY: -0.1, maxX: 0.1, maxY: 0.1 }, 1 / 50, SIZE);
+    expect(scale / 50).toBeCloseTo(4, 6);
   });
 
-  it('has a usable scale while the container has no size', () => {
-    const { scale } = fitView(new Float32Array([-0.5, 0, 0.5, 0]), { width: 0, height: 0 });
+  it('has a usable scale for no nodes, and while the container has no size', () => {
+    const nothing = { minX: 0, minY: 0, maxX: 0, maxY: 0 };
+    expect(fitView(nothing, UNIT, SIZE)).toEqual({ cx: 0, cy: 0, scale: 720 });
+    const { scale } = fitView({ ...nothing, maxX: 1 }, UNIT, { width: 0, height: 0 });
     expect(scale).toBeGreaterThan(0);
     expect(Number.isFinite(scale)).toBe(true);
   });
@@ -108,10 +100,10 @@ it.each([
 describe('bringing a node to the middle', () => {
   const RANGE = { min: 1, max: 5_000 };
   it.each([
-    ['zooms in until labels have room', 100, 400, 1_200],
-    ['stays as close as it was', 5_000, 400, 5_000],
+    ['zooms in until labels can be read', 100, 1_200, 1_200],
+    ['stays as close as it was', 5_000, 1_200, 5_000],
     ['does not go beyond the limit', 100, 1_000_000, 5_000],
-  ])('%s', (_, scale, nodes, expected) => {
-    expect(centreOn({ cx: 0, cy: 0, scale }, { x: 0.2, y: -0.1 }, nodes, RANGE)).toEqual({ cx: 0.2, cy: -0.1, scale: expected });
+  ])('%s', (_, scale, readable, expected) => {
+    expect(centreOn({ cx: 0, cy: 0, scale }, { x: 0.2, y: -0.1 }, readable, RANGE)).toEqual({ cx: 0.2, cy: -0.1, scale: expected });
   });
 });

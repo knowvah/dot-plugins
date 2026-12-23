@@ -1,27 +1,28 @@
 import { describe, expect, it } from 'vitest';
 import type { SceneData } from '../src/data/extract.js';
 import { arrowsFor, MAX_ARROWS } from '../src/logic/arrows.js';
-import { fitView, type Size, toScreen } from '../src/logic/camera.js';
-import { NODE_RADIUS } from '../src/logic/sizes.js';
+import { type Size, toScreen } from '../src/logic/camera.js';
 import { generateMesh, generateTree, seeded } from './helpers/generate.js';
 import { growsLinearly } from './helpers/scaling.js';
-import { sceneOf } from './helpers/scenes.js';
+import { fitScene, sceneOf } from './helpers/scenes.js';
 
 const SIZE: Size = { width: 1000, height: 800 };
-const fitted = (scene: SceneData) => fitView(scene.positions, SIZE);
+const fitted = (scene: SceneData) => fitScene(scene, SIZE);
 const directed = (source: string) => source.replace(/^(strict )?graph/, '$1digraph').replaceAll('--', '->');
 
 describe('direction and place', () => {
-  it('puts the tip at the edge of the head, pointing along the edge', () => {
-    const scene = sceneOf('digraph { a [pos="0,0"]; b [pos="10,0"]; c [pos="10,8"]; a -> b; b -> c }');
-    const [right, up] = arrowsFor(scene, fitted(scene), SIZE);
+  it('puts the tip at the end of the curve, pointing the way it ends', () => {
+    const scene = sceneOf('digraph { node [width=1, height=1]; a [pos="0,0"]; b [pos="928,0"]; a -> b; b -> a [pos="e,0,36 928,36 928,600 0,600 0,50"] }');
+    const view = fitted(scene);
+    const pixels = view.scale * scene.geometry.frame.unit;
+    const [right, down] = arrowsFor(scene, view, SIZE);
     // Positions are 32-bit, so places are close rather than exact.
-    expect(right!.x).toBeCloseTo(950 - NODE_RADIUS, 3);
-    expect(right!.y).toBeCloseTo(760, 3);
+    expect(right!.x).toBeCloseTo(500 + (928 - 36 - 464) * pixels, 2);
     expect([right!.dx, right!.dy]).toEqual([1, 0]);
-    expect(up!.x).toBeCloseTo(950, 3);
-    expect(up!.y).toBeCloseTo(40 + NODE_RADIUS, 3);
-    expect([up!.dx, up!.dy]).toEqual([0, -1]);
+    expect(down!.x).toBeCloseTo(500 - 464 * pixels, 2);
+    expect(down!.y - right!.y).toBeCloseTo(-36 * pixels, 2);
+    expect(down!.dx).toBeCloseTo(0, 6);
+    expect(down!.dy).toBeCloseTo(1, 6);
   });
 
   it('points every arrow at its head on a larger graph', () => {
@@ -34,8 +35,9 @@ describe('direction and place', () => {
     );
     for (const { x, y, dx, dy } of arrows) {
       expect(Math.hypot(dx, dy)).toBeCloseTo(1, 6);
-      const aim = { x: x + dx * NODE_RADIUS, y: y + dy * NODE_RADIUS };
-      expect(heads.some((head) => Math.hypot(head.x - aim.x, head.y - aim.y) < 1e-6)).toBe(true);
+      // How far each head is from the line the arrow is on.
+      const misses = heads.map((head) => Math.abs((head.x - x) * dy - (head.y - y) * dx));
+      expect(Math.min(...misses)).toBeLessThan(0.01);
     }
   });
 });
@@ -69,9 +71,9 @@ describe('when there are none', () => {
 
   it('draws none for a head off screen, though its tail is on it', () => {
     const scene = sceneOf('digraph { a [pos="0,0"]; b [pos="10,0"]; a -> b }');
-    const view = { cx: -0.5, cy: 0, scale: 5_000 };
+    const view = { cx: -0.4, cy: 0, scale: 5_000 };
     expect(arrowsFor(scene, view, SIZE)).toEqual([]);
-    expect(arrowsFor(scene, { ...view, cx: 0.5 }, SIZE)).toHaveLength(1);
+    expect(arrowsFor(scene, { ...view, cx: 0.2 }, SIZE)).toHaveLength(1);
   });
 });
 
@@ -79,6 +81,7 @@ describe('when there are none', () => {
 function randomScene(edgeCount: number): SceneData {
   const random = seeded(1);
   return {
+    ...sceneOf('graph {}'),
     nodeCount: edgeCount,
     edgeCount,
     directed: true,

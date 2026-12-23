@@ -1,17 +1,13 @@
 import { LABEL_FONT_SIZE } from '../logic/sizes.js';
 
 /** Red, green, blue and opacity, each from 0 to 255. */
-export type Rgba = [number, number, number, number];
+type Rgba = [number, number, number, number];
 
-export const NODE_COLOR: Rgba = [190, 50, 40, 255];
-export const EDGE_COLOR: Rgba = [70, 100, 150, 90];
-export const EDGE_WIDTH = 1;
 /** Matches: large enough to find in a graph that is zoomed out. */
 export const MATCH_COLOR: Rgba = [255, 150, 0, 255];
-export const MIN_MATCH_RADIUS = 2;
-export const MATCH_RADIUS = 4;
+export const MATCH = { minRadius: 2, gap: 2, dotRadius: 6, minLineWidth: 2.5 };
 export const SELECTED_COLOR: Rgba = [0, 90, 220, 255];
-export const ARROW_COLOR = 'rgb(70, 100, 150)';
+export const ARROW_COLOR = '#000';
 export const LABEL_COLOR = '#222';
 export const LABEL_FONT = `${LABEL_FONT_SIZE}px sans-serif`;
 
