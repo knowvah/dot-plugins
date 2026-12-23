@@ -1,6 +1,6 @@
 {
   "name": "@knowvah/dot-explorer",
-  "version": "4.2.1",
+  "version": "4.3.0",
   "description": "A browser viewer for large Graphviz DOT graphs with stored positions: WebGL rendering, smooth pan and zoom, and labels — powered by deck.gl and the pure-TypeScript @knowvah/dot-engine.",
   "type": "module",
   "license": "MIT",

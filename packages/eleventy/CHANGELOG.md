@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.3.0](https://github.com/knowvah/dot-plugins/compare/eleventy-plugin-dot-v4.2.1...eleventy-plugin-dot-v4.3.0) (2026-12-23)
+
+
+### Miscellaneous Chores
+
+* **eleventy-plugin-dot:** Synchronize npm packages versions
+
 ## [4.2.1](https://github.com/knowvah/dot-plugins/compare/eleventy-plugin-dot-v4.2.0...eleventy-plugin-dot-v4.2.1) (2026-12-22)
 
 
