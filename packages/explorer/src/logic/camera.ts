@@ -56,20 +56,15 @@ export function visibleBounds(view: View, size: Size, margin: number): Bounds {
   return { minX: cx - halfWidth, minY: cy - halfHeight, maxX: cx + halfWidth, maxY: cy + halfHeight };
 }
 
-function reach(positions: Float32Array, axis: 0 | 1): number {
-  let furthest = 0;
-  for (let i = axis; i < positions.length; i += 2) furthest = Math.max(furthest, Math.abs(positions[i]!));
-  return furthest;
-}
+/** A small graph is shown at most this many pixels per point of the file, rather than as huge shapes. */
+const MAX_FITTED_ZOOM = 4;
 
-/** Shows every node. The scene is centred on 0, so the view is too. */
-export function fitView(positions: Float32Array, { width, height }: Size): View {
-  const halfWidth = reach(positions, 0);
-  const halfHeight = reach(positions, 1);
-  // A scene is 1 across, so a single point is shown at the scale of a scene that size.
-  const [x, y] = halfWidth === 0 && halfHeight === 0 ? [0.5, 0.5] : [halfWidth, halfHeight];
-  const scale = Math.min(Math.max(width, 1) / (2 * x), Math.max(height, 1) / (2 * y));
-  return { cx: 0, cy: 0, scale: FIT * scale };
+/** Shows everything within the bounds. `unit` is the size of a point in the scene. */
+export function fitView({ minX, minY, maxX, maxY }: Bounds, unit: number, { width, height }: Size): View {
+  // A scene is 1 across, so an empty one is shown at that scale.
+  const [across, up] = maxX === minX && maxY === minY ? [1, 1] : [maxX - minX, maxY - minY];
+  const scale = Math.min(Math.max(width, 1) / across, Math.max(height, 1) / up);
+  return { cx: (minX + maxX) / 2, cy: (minY + maxY) / 2, scale: Math.min(FIT * scale, MAX_FITTED_ZOOM / unit) };
 }
 
 export function zoomRange(fitted: View): ZoomRange {
@@ -114,11 +109,7 @@ export function shiftClearOf({ left, bottom }: Corner, { x, y }: Point, margin: 
   return isCovered && left > 2 * margin ? left - margin - x : 0;
 }
 
-/** Pixels between neighbours, if nodes were spread evenly, that leave room to read labels. */
-const READABLE_SPACING = 60;
-
-/** Moves a point to the middle, and zooms in if its neighbours would be too close to read. Never zooms out. */
-export function centreOn(view: View, { x, y }: Point, nodeCount: number, range: ZoomRange): View {
-  const readable = Math.min(READABLE_SPACING * Math.sqrt(nodeCount), range.max);
-  return { cx: x, cy: y, scale: Math.max(view.scale, readable) };
+/** Moves a point to the middle, and zooms in if text would be too small to read. Never zooms out. `readable` is a scale. */
+export function centreOn(view: View, { x, y }: Point, readable: number, range: ZoomRange): View {
+  return { cx: x, cy: y, scale: Math.max(view.scale, Math.min(readable, range.max)) };
 }

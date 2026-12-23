@@ -59,6 +59,8 @@ describe('positions and edges', () => {
         geometry: {
           frame: { unit: 1 / 72, left: 0, bottom: 0 }, sizes: new Float32Array(), outlines: new Uint8Array(),
           curves: new Float32Array(), curveStarts: new Uint32Array(1),
+          nodeFills: new Uint8ClampedArray(), nodeLines: new Uint8ClampedArray(), edgeLines: new Uint8ClampedArray(),
+          bounds: { minX: 0, minY: 0, maxX: 0, maxY: 0 },
         },
       },
     });

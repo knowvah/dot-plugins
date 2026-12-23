@@ -1,8 +1,8 @@
 import type { AttributeView, GraphReader } from '@knowvah/dot-engine/api';
+import type { Bounds } from '../logic/camera.js';
+import { OUTLINE } from '../logic/outline.js';
+import { overviewColors } from '../logic/overview-colors.js';
 import { parseSpline, straight } from '../logic/spline.js';
-
-/** How the overview draws a node. Other shapes are drawn as ovals. */
-export const OUTLINE = { oval: 0, box: 1, none: 2 } as const;
 
 /** Where a point of the file is in the scene: `x * unit + left`, `y * unit + bottom`. */
 export interface Frame {
@@ -23,6 +23,12 @@ export interface Geometry {
   curves: Float32Array;
   /** Edge i has segments `curveStarts[i]` up to `curveStarts[i + 1]`. */
   curveStarts: Uint32Array;
+  /** Red, green, blue and opacity: per node for its inside and its line, and per edge. */
+  nodeFills: Uint8ClampedArray;
+  nodeLines: Uint8ClampedArray;
+  edgeLines: Uint8ClampedArray;
+  /** Around all nodes and curves. */
+  bounds: Bounds;
 }
 
 const POINTS_PER_INCH = 72;
@@ -84,11 +90,14 @@ function usualDistance(positions: Float32Array, edges: Uint32Array): number {
   return count > 0 ? middleOf(lengths.subarray(0, count)) : 1 / Math.sqrt(positions.length / 2);
 }
 
-const NODE_KEYS = new Set(['width', 'height', 'shape']);
+const DRAWING = '_draw_';
+const NODE_KEYS = new Set(['width', 'height', 'shape', DRAWING]);
 
 function readNodes(reader: GraphReader, labelOf: (node: number) => string) {
   const sizes = new Float32Array(reader.nodeCount * 2);
   const outlines = new Uint8Array(reader.nodeCount);
+  const nodeFills = new Uint8ClampedArray(reader.nodeCount * 4);
+  const nodeLines = new Uint8ClampedArray(reader.nodeCount * 4);
   let known = 0;
   for (const node of reader.nodes()) {
     const values = valuesOf(node, NODE_KEYS);
@@ -99,8 +108,11 @@ function readNodes(reader: GraphReader, labelOf: (node: number) => string) {
     sizes[node.index * 2] = width ?? guess!.width;
     sizes[node.index * 2 + 1] = height ?? guess!.height;
     outlines[node.index] = outlineOf(shape);
+    const { fill, line } = overviewColors(values.get(DRAWING) ?? '');
+    nodeFills.set(fill, node.index * 4);
+    nodeLines.set(line, node.index * 4);
   }
-  return { sizes, outlines, known };
+  return { known, nodes: { sizes, outlines, nodeFills, nodeLines } };
 }
 
 /** How far along the line from the middle of a node, in the direction dx, dy, its outline is. */
@@ -126,19 +138,36 @@ function straightEdge({ positions, edges }: Layout, nodes: Pick<Geometry, 'sizes
   return straight([x + dx * start, y + dy * start], [x + dx * end, y + dy * end]);
 }
 
-const EDGE_KEYS = new Set(['pos']);
+const EDGE_KEYS = new Set(['pos', DRAWING]);
 
-function readCurves(reader: GraphReader, layout: Layout, nodes: Pick<Geometry, 'sizes' | 'outlines'>, frame: Frame) {
+function readEdges(reader: GraphReader, layout: Layout, nodes: Pick<Geometry, 'sizes' | 'outlines'>, frame: Frame) {
   const curves: number[] = [];
   const curveStarts = new Uint32Array(reader.edgeCount + 1);
+  const edgeLines = new Uint8ClampedArray(reader.edgeCount * 4);
   const { unit, left, bottom } = frame;
   for (const edge of reader.edges()) {
-    const own = parseSpline(valuesOf(edge, EDGE_KEYS).get('pos') ?? '');
+    const values = valuesOf(edge, EDGE_KEYS);
+    edgeLines.set(overviewColors(values.get(DRAWING) ?? '').line, edge.index * 4);
+    const own = parseSpline(values.get('pos') ?? '');
     if (own.length > 0) for (const [i, value] of own.entries()) curves.push(value * unit + (i % 2 === 0 ? left : bottom));
     else for (const value of straightEdge(layout, nodes, edge.index)) curves.push(value);
     curveStarts[edge.index + 1] = curves.length / 8;
   }
-  return { curves: Float32Array.from(curves), curveStarts };
+  return { curves: Float32Array.from(curves), curveStarts, edgeLines };
+}
+
+/** A curve stays within its control points. */
+function boundsOf({ positions }: Layout, sizes: Float32Array, curves: Float32Array): Bounds {
+  const bounds = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
+  const include = (x: number, y: number, halfWidth = 0, halfHeight = 0) => {
+    bounds.minX = Math.min(bounds.minX, x - halfWidth);
+    bounds.minY = Math.min(bounds.minY, y - halfHeight);
+    bounds.maxX = Math.max(bounds.maxX, x + halfWidth);
+    bounds.maxY = Math.max(bounds.maxY, y + halfHeight);
+  };
+  for (let i = 0; i < positions.length; i += 2) include(positions[i]!, positions[i + 1]!, sizes[i]! / 2, sizes[i + 1]! / 2);
+  for (let i = 0; i < curves.length; i += 2) include(curves[i]!, curves[i + 1]!);
+  return positions.length > 0 ? bounds : { minX: 0, minY: 0, maxX: 0, maxY: 0 };
 }
 
 /**
@@ -146,13 +175,14 @@ function readCurves(reader: GraphReader, layout: Layout, nodes: Pick<Geometry, '
  * be meant for dots, so nodes are drawn small enough for neighbours to fit.
  */
 export function readGeometry(reader: GraphReader, layout: Layout, frame: Frame, labelOf: (node: number) => string): Geometry {
-  const { sizes, outlines, known } = readNodes(reader, labelOf);
+  const { known, nodes } = readNodes(reader, labelOf);
+  const { sizes } = nodes;
   let { unit } = frame;
   if (known === 0 && reader.nodeCount > 1) {
     const width = middleOf(Float64Array.from({ length: reader.nodeCount }, (_, node) => sizes[node * 2]!));
     unit = Math.min(unit, usualDistance(layout.positions, layout.edges) / (width * ROOM));
   }
   for (let i = 0; i < sizes.length; i++) sizes[i]! *= unit;
-  const nodes = { sizes, outlines };
-  return { frame: { ...frame, unit }, ...nodes, ...readCurves(reader, layout, nodes, frame) };
+  const edges = readEdges(reader, layout, nodes, frame);
+  return { frame: { ...frame, unit }, ...nodes, ...edges, bounds: boundsOf(layout, sizes, edges.curves) };
 }

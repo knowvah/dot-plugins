@@ -1,24 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import type { SceneData } from '../src/data/extract.js';
-import { buildIndex, openIndex } from '../src/data/spatial.js';
-import { fitView, type Size, type View } from '../src/logic/camera.js';
+import { buildNodeIndex, openIndex } from '../src/data/spatial.js';
+import type { Size, View } from '../src/logic/camera.js';
 import { createLabelPlacer, MAX_NODES_LABELLED, type PlacedLabel } from '../src/logic/labels.js';
 import { type Marks, NO_MARKS, rankNodes } from '../src/logic/marks.js';
-import { LABEL_HEIGHT, NODE_RADIUS, SELECTED_RADIUS } from '../src/logic/sizes.js';
+import { LABEL_HEIGHT, SELECTED_GAP } from '../src/logic/sizes.js';
 import { generateMesh, generateTree } from './helpers/generate.js';
 import { growsLinearly } from './helpers/scaling.js';
-import { sceneOf } from './helpers/scenes.js';
+import { fitScene, sceneOf } from './helpers/scenes.js';
 
 const SIZE: Size = { width: 1000, height: 800 };
 const CHARACTER_WIDTH = 6;
 const measure = (text: string) => text.length * CHARACTER_WIDTH;
 
 function placerFor(scene: SceneData, marks = NO_MARKS) {
-  const place = createLabelPlacer({ scene, index: openIndex(buildIndex(scene.positions)), measure });
+  const place = createLabelPlacer({ scene, index: openIndex(buildNodeIndex(scene)), measure });
   const ranks = rankNodes(scene, marks);
   return (view: View, size: Size) => place(view, size, ranks);
 }
-const placeFitted = (scene: SceneData, marks?: Marks) => placerFor(scene, marks)(fitView(scene.positions, SIZE), SIZE);
+const placeFitted = (scene: SceneData, marks?: Marks) => placerFor(scene, marks)(fitScene(scene, SIZE), SIZE);
 const texts = (labels: PlacedLabel[]) => labels.map(({ text }) => text);
 
 function overlap(a: PlacedLabel, b: PlacedLabel): boolean {
@@ -39,8 +39,8 @@ describe('placement', () => {
   it('puts a label to the right of its node, level with it', () => {
     const [label] = placeFitted(sceneOf('graph { a [pos="0,0"] }'));
     expect(label!.text).toBe('a');
-    expect(label!.x).toBeGreaterThan(500);
-    expect(label!.x).toBeLessThan(510);
+    // Half of the default width of 54 points, at the largest scale used to fit, and a gap.
+    expect(label!.x).toBeCloseTo(500 + 27 * 4 + 3, 3);
     expect(label!.y).toBe(400);
   });
 
@@ -48,7 +48,7 @@ describe('placement', () => {
     const scene = sceneOf('graph { a [pos="0,0"] }');
     const [usual] = placeFitted(scene);
     const [selected] = placeFitted(scene, { ...NO_MARKS, selected: { kind: 'node', index: 0 } });
-    expect(selected!.x - usual!.x).toBe(SELECTED_RADIUS - NODE_RADIUS);
+    expect(selected!.x - usual!.x).toBeCloseTo(SELECTED_GAP, 6);
   });
 
   it('prefers the node with more edges, then the earlier node', () => {
@@ -77,7 +77,7 @@ describe('when to label', () => {
   it('labels only nodes on screen when zoomed in', () => {
     const scene = sceneOf(generateMesh(4_000, 1));
     const place = placerFor(scene);
-    const fitted = fitView(scene.positions, SIZE);
+    const fitted = fitScene(scene, SIZE);
     const zoomedIn: View = { ...fitted, scale: fitted.scale * 10 };
     const labels = place(zoomedIn, SIZE);
     expect(place(fitted, SIZE)).toEqual([]);
@@ -90,7 +90,7 @@ describe('when to label', () => {
     const scene = sceneOf(generateTree(500, 3));
     expect(placeFitted(scene)).toEqual(placeFitted(scene));
     const place = placerFor(scene);
-    const view = fitView(scene.positions, SIZE);
+    const view = fitScene(scene, SIZE);
     expect(place(view, SIZE)).toEqual(place(view, SIZE));
   });
 
@@ -121,7 +121,7 @@ it('takes time in proportion to the nodes on screen', () => {
   const prepare = (nodes: number) => {
     const scene = sceneOf(generateMesh(nodes, 1));
     const place = placerFor(scene);
-    const view = fitView(scene.positions, SIZE);
+    const view = fitScene(scene, SIZE);
     return () => {
       for (let i = 0; i < 5; i++) place(view, SIZE);
     };

@@ -1,7 +1,7 @@
 import Flatbush from 'flatbush';
 import type { SceneData } from './extract.js';
 
-/** Finds nodes, or the boxes around edges, that touch an area. Results are in no particular order. */
+/** Finds the boxes around nodes, or around edges, that touch an area. Results are in no particular order. */
 export interface SpatialIndex {
   search(minX: number, minY: number, maxX: number, maxY: number): number[];
 }
@@ -17,19 +17,31 @@ function build(count: number, addAll: (index: Flatbush) => void): ArrayBuffer | 
   return index.data as ArrayBuffer;
 }
 
-/** Indexes x, y pairs. */
-export function buildIndex(positions: Float32Array): ArrayBuffer | null {
-  return build(positions.length / 2, (index) => {
-    for (let i = 0; i < positions.length; i += 2) index.add(positions[i]!, positions[i + 1]!);
+export function buildNodeIndex({ nodeCount, positions, geometry: { sizes } }: SceneData): ArrayBuffer | null {
+  return build(nodeCount, (index) => {
+    for (let i = 0; i < positions.length; i += 2) {
+      const [x, y, halfWidth, halfHeight] = [positions[i]!, positions[i + 1]!, sizes[i]! / 2, sizes[i + 1]! / 2];
+      index.add(x - halfWidth, y - halfHeight, x + halfWidth, y + halfHeight);
+    }
   });
 }
 
-export function buildEdgeIndex({ positions, edges, edgeCount }: SceneData): ArrayBuffer | null {
+/** A curve stays within its control points. An edge that is not drawn is a point at its tail. */
+export function buildEdgeIndex({ positions, edges, edgeCount, geometry: { curves, curveStarts } }: SceneData): ArrayBuffer | null {
   return build(edgeCount, (index) => {
-    for (let i = 0; i < edges.length; i += 2) {
-      const [tail, head] = [edges[i]! * 2, edges[i + 1]! * 2];
-      const [x1, y1, x2, y2] = [positions[tail]!, positions[tail + 1]!, positions[head]!, positions[head + 1]!];
-      index.add(Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2));
+    for (let edge = 0; edge < edgeCount; edge++) {
+      const [start, end] = [curveStarts[edge]! * 8, curveStarts[edge + 1]! * 8];
+      const tail = edges[edge * 2]! * 2;
+      const box = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
+      const include = (x: number, y: number) => {
+        box.minX = Math.min(box.minX, x);
+        box.minY = Math.min(box.minY, y);
+        box.maxX = Math.max(box.maxX, x);
+        box.maxY = Math.max(box.maxY, y);
+      };
+      if (start === end) include(positions[tail]!, positions[tail + 1]!);
+      for (let i = start; i < end; i += 2) include(curves[i]!, curves[i + 1]!);
+      index.add(box.minX, box.minY, box.maxX, box.maxY);
     }
   });
 }

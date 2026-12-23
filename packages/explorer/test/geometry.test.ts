@@ -1,7 +1,7 @@
 import { parse, render } from '@knowvah/dot-engine';
 import { describe, expect, it } from 'vitest';
 import type { SceneData } from '../src/data/extract.js';
-import { OUTLINE } from '../src/data/geometry.js';
+import { OUTLINE } from '../src/logic/outline.js';
 import { sceneOf } from './helpers/scenes.js';
 
 /** Back to the file's points, so expectations can be read next to the source. */

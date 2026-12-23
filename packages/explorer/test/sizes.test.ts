@@ -1,17 +1,18 @@
 import { expect, it } from 'vitest';
-import { MIN_NODE_RADIUS, NODE_RADIUS, nodeRadius } from '../src/logic/sizes.js';
+import { curvePieces, faded, lineWidth } from '../src/logic/sizes.js';
 
-const FITTED = 720;
-
-it('shrinks dots of a large graph when zoomed out, and never past the limits', () => {
-  expect(nodeRadius(20, FITTED)).toBe(NODE_RADIUS);
-  const large = nodeRadius(148_201, FITTED);
-  expect(large).toBeGreaterThan(MIN_NODE_RADIUS);
-  expect(large).toBeLessThan(1);
-  expect(nodeRadius(148_201, FITTED * 50)).toBe(NODE_RADIUS);
-  expect(nodeRadius(148_201, 1)).toBe(MIN_NODE_RADIUS);
+it('lets lines grow with the graph, but keeps them visible', () => {
+  expect(lineWidth(3, 1)).toBe(3);
+  expect(lineWidth(0.01, 1)).toBe(1);
 });
 
-it('is finite without nodes', () => {
-  expect(nodeRadius(0, FITTED)).toBe(NODE_RADIUS);
+it('makes lines paler once they are drawn wider than they are', () => {
+  expect([2, 0.5, 0.25, 0.001].map(faded)).toEqual([1, 1, 0.5, 0.15]);
+});
+
+it('uses more pieces for longer curves, within limits', () => {
+  expect(curvePieces(100, 300)).toBe(10);
+  expect(curvePieces(100, 3)).toBe(3);
+  expect(curvePieces(100, 1e6)).toBe(24);
+  expect(curvePieces(0, 30)).toBe(10);
 });
