@@ -1,9 +1,9 @@
 {
-  "packages/core": "4.4.0",
-  "packages/markdown-it": "4.4.0",
-  "packages/vitepress": "4.4.0",
-  "packages/eleventy": "4.4.0",
-  "packages/docusaurus": "4.4.0",
-  "packages/react": "4.4.0",
-  "packages/explorer": "4.4.0"
+  "packages/core": "4.5.0",
+  "packages/markdown-it": "4.5.0",
+  "packages/vitepress": "4.5.0",
+  "packages/eleventy": "4.5.0",
+  "packages/docusaurus": "4.5.0",
+  "packages/react": "4.5.0",
+  "packages/explorer": "4.5.0"
 }
