@@ -1,5 +1,14 @@
 # Changelog
 
+## [4.7.0](https://github.com/knowvah/dot-plugins/compare/dot-explorer-v4.6.0...dot-explorer-v4.7.0) (2026-12-23)
+
+
+### Features
+
+* **explorer:** answer what the graph looks like around a node ([8e463a3](https://github.com/knowvah/dot-plugins/commit/8e463a3360bb04777fe0863dc14bc9a69f9cf0db))
+* **explorer:** focus on a node and merge what is far from it ([6f76bf8](https://github.com/knowvah/dot-plugins/commit/6f76bf8747dfe0e7251302c3d688bfd70116a89d))
+* **explorer:** focus on a node and merge what is far from it ([b14c9bd](https://github.com/knowvah/dot-plugins/commit/b14c9bdc70254408a5d4f13cced588b287230e28))
+
 ## [4.6.0](https://github.com/knowvah/dot-plugins/compare/dot-explorer-v4.5.0...dot-explorer-v4.6.0) (2026-12-23)
 
 

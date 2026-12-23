@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.7.0](https://github.com/knowvah/dot-plugins/compare/eleventy-plugin-dot-v4.6.0...eleventy-plugin-dot-v4.7.0) (2026-12-23)
+
+
+### Features
+
+* **explorer:** focus on a node and merge what is far from it ([6f76bf8](https://github.com/knowvah/dot-plugins/commit/6f76bf8747dfe0e7251302c3d688bfd70116a89d))
+
 ## [4.6.0](https://github.com/knowvah/dot-plugins/compare/eleventy-plugin-dot-v4.5.0...eleventy-plugin-dot-v4.6.0) (2026-12-23)
 
 
