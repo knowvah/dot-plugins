@@ -10,6 +10,7 @@ import * as vscode from 'vscode';
 import { registerExplorer, type ExplorerFeature } from './explorer-commands.js';
 import {
   PreviewManager,
+  chosenEngine,
   configuredDefaultEngine,
   configuredUseCurrentColor,
 } from './preview-manager.js';
@@ -22,13 +23,39 @@ export interface DotExtensionApi {
   explorer?: ExplorerFeature;
 }
 
+const OWN_POSITIONS = 'This file has its own positions, so the explorer keeps them. The preview uses the engine you picked.';
+
+/** Asks for the engine of the file in the active explorer or editor, and lays it out again where it is open. */
+async function selectEngine(manager: PreviewManager, explorer: ExplorerFeature): Promise<void> {
+  const explored = explorer.activeFile();
+  const doc = explored
+    ? await vscode.workspace.openTextDocument(explored)
+    : vscode.window.activeTextEditor?.document;
+  if (doc === undefined || (!explored && doc.languageId !== 'dot')) return;
+  if (!(await manager.selectEngine(doc))) return;
+  const laidOut = explorer.engineChanged(doc.uri);
+  if (!explored) return manager.showPreview(doc);
+  manager.refresh(doc);
+  if (!laidOut) void vscode.window.showInformationMessage(OWN_POSITIONS);
+}
+
+async function clearEngine(manager: PreviewManager, explorer: ExplorerFeature, uri?: vscode.Uri): Promise<void> {
+  const file = uri ?? vscode.window.activeTextEditor?.document.uri;
+  if (file === undefined) return;
+  await manager.clearOverride(file);
+  explorer.engineChanged(file);
+}
+
 export function activate(context: vscode.ExtensionContext): DotExtensionApi {
   const workerPath = vscode.Uri.joinPath(
     context.extensionUri,
     'dist',
     'render-worker.js',
   ).fsPath;
-  const explorer = registerExplorer(context.extensionUri);
+  const explorer: ExplorerFeature = registerExplorer(context.extensionUri, {
+    engineOf: (doc) => chosenEngine(context.workspaceState, doc),
+    activeFile: () => manager.activeFile(),
+  });
   const manager = new PreviewManager(context.workspaceState, workerPath, explorer.previewTimedOut);
   vscode.workspace.textDocuments.forEach((doc) => manager.refreshDiagnostics(doc));
 
@@ -39,9 +66,9 @@ export function activate(context: vscode.ExtensionContext): DotExtensionApi {
       const doc = vscode.window.activeTextEditor?.document;
       if (doc?.languageId === 'dot') manager.showPreview(doc);
     }),
-    vscode.commands.registerCommand('dot.selectEngine', () => void manager.selectEngine()),
+    vscode.commands.registerCommand('dot.selectEngine', () => void selectEngine(manager, explorer)),
     vscode.commands.registerCommand('dot.clearEngineOverride', (uri?: vscode.Uri) =>
-      void manager.clearOverride(uri),
+      void clearEngine(manager, explorer, uri),
     ),
     vscode.languages.registerCodeActionsProvider('dot', manager, {
       providedCodeActionKinds: [vscode.CodeActionKind.QuickFix],

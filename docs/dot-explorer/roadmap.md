@@ -161,17 +161,23 @@ Checks:
 
 ## M5: layout for files without positions
 
-**Try it:** open a `.gv` file with no positions, choose **Lay out**, then cancel a
-second run partway.
+Changed on 2026-12-23: the explorer uses the preview's engine instead of only `sfdp`, and
+starts at once instead of asking first.
+
+**Try it:** open `arrows.gv` from the Graphviz source with **DOT: Open in Explorer**. Pick
+another engine from the title bar. Then open a large file, and cancel its layout.
 
 Checks:
 
-- [ ] Elapsed time is shown, the view stays responsive, and cancelling takes
-      effect within 1 s.
-- [ ] Layout times are recorded for several sizes, and the warning threshold is
-      set from them.
-- [ ] The message before a large layout says it may take minutes.
-- [ ] Running out of memory shows a message and does not crash VS Code.
+- [x] Any DOT file opens, with the engine the preview would use.
+      [VS Code tests](../../packages/vscode/test/vscode/suite.ts), as for the next two.
+- [x] Elapsed time is shown, and cancelling ends the layout within 1 s.
+- [x] Closing the panel ends the layout.
+- [x] Layout times are recorded for several sizes, in
+      [design.md](design.md#files-without-positions).
+- [x] Running out of memory, and the 2-hour limit, show a message and do not crash VS Code.
+      [Tests](../../packages/vscode/src/layout-service.test.ts), and once by hand with a
+      graph of 3 million nodes in VS Code's runtime.
 
 **Version 1 is complete here.**
 

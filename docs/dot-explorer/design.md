@@ -68,11 +68,11 @@ skinparam componentStyle rectangle
 
 package "dot-plugins (MIT)" {
   [dot-vscode\npreview + explorer panel] as vscode
+  [Layout process\none per layout] as layout
   [Test page] as page
   package "@knowvah/dot-explorer" {
     [Viewer API\ncreateExplorer()] as api
     [Data worker\nparse, columns, search] as data
-    [Layout worker\ndisposable, sfdp] as layout
     [View logic (pure)\ncamera, picking, labels] as logic
     [Renderer\ndeck.gl + label canvas] as render
   }
@@ -80,18 +80,18 @@ package "dot-plugins (MIT)" {
 
 package "dot-engine (EPL-2.0)" {
   [parse + read API] as read
-  [sfdp] as sfdp
+  [layout engines] as engines
   [topfish (version 2)] as topfish
 }
 
 vscode --> api : sends file bytes
+vscode --> layout : lay out, or kill
 page --> api : sends file bytes
 api --> data : open, search, attributes
-api --> layout : lay out, or kill
 api --> logic : camera and pointer state
 logic --> render : what to draw
 data --> read : one linear pass
-layout --> sfdp : runs
+layout --> engines : runs
 data ..> topfish : fisheye, version 2
 @enduml
 ```
@@ -193,20 +193,57 @@ plugins, so that their users do not install deck.gl for nothing.
 
 Most files our users open will have no positions, so they need a layout first.
 
-| Milestone | What happens |
-|---|---|
-| M2 to M4 | A message says the file has no positions and shows the native command that adds them: `sfdp -Tdot in.gv > out.gv` |
-| M5 onward | The viewer offers to run `sfdp`, showing elapsed time and a cancel button. Above a size measured in M5, it first warns that this may take minutes |
+In VS Code the explorer lays them out by itself, with dot-engine and the engine that the
+preview would use. On websites, authors add positions before publishing. We never send
+people to native Graphviz.
 
-- Viewing, searching, selecting and labels all work for files with positions
-  before M5. Only opening a file without them depends on M5.
-- A file where only some nodes have positions is treated as having none, and the
-  message says how many are missing.
-- **No percentage.** dot-engine has no progress or cancel hook, and changing the
-  layout engines is out of scope. We show elapsed time and cancel by killing the
-  worker.
-- **Expect this to be slow.** dot-engine's `sfdp` took 89 s to produce SVG for
-  `4elt.gv`, longer than the current preview's 60 s default timeout.
+```plantuml
+@startuml
+participant "Viewer\n(webview)" as view
+participant "Extension host" as host
+participant "Layout process" as process
+
+host -> view : the file
+view -> view : parse: positions are missing
+view -> host : lay-out
+host -> process : start, then send the file and engine
+process -> process : layout, then write DOT with positions
+process -> host : the new DOT text
+host -> process : kill
+host -> view : laid-out
+view -> view : parse and draw
+@enduml
+```
+
+- **A process, not a worker thread.** In VS Code's runtime, a thread that runs out of
+  memory ends the whole extension host. A process ends alone. Both can use about 4 GB.
+- **A stack of 512 MB.** Some engines call themselves once per node along a path. With the
+  usual 1 MB, `circo` and `fdp` failed on a chain of 20,000 nodes, and on `4elt.gv`. Only
+  a thread can have a larger stack, so the layout runs in one inside its process.
+- **The viewer only asks.** Its `open` takes an optional `layout` function from the host.
+  The package stays free of dot-engine's layout code, which has another license.
+- **It starts by itself.** Elapsed time and Cancel make a warning first unnecessary.
+- **The limit is 2 hours.** The preview keeps its own, shorter one.
+- **All or nothing.** If only some nodes have positions, all are laid out.
+- **No percentage.** dot-engine has no progress or cancel hook, so we cancel by killing
+  the process.
+- **Details show a little more.** Layout adds attributes such as `width`, and nodes can
+  come back in another order.
+
+Seconds of processor time for each layout, on 2026-12-23, with dot-engine 2.14.4 in Node
+26 on an M-series Mac that was busy with other work. The first three graphs are random
+trees with 30% extra edges.
+
+| Nodes | `patchwork` | `osage` | `twopi` | `sfdp` | `neato` | `dot` | `circo` | `fdp` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1,000 | 0.3 | 0.6 | 1.2 | 5.4 | 14 | 3.8 | 55 | 161 |
+| 3,000 | 0.6 | 1.4 | 11 | 19 | 120 | 182 | over 900 | over 900 |
+| 10,000 | 1.2 | 4.9 | 344 | 72 | over 900 | over 900 | over 900 | over 900 |
+| 15,606 (`4elt.gv`) | 2.3 | 58 | 121 | 183 | 157 | over 900 | see below | see below |
+
+Runs were stopped at 900 s. `circo` and `fdp` ran out of stack on `4elt.gv`, before the
+stack was made larger; how long they need now is not known. `dot`, the default engine,
+is one of the slowest on large graphs.
 
 ## Decisions
 
@@ -412,6 +449,8 @@ style-src 'nonce-<random>';
   `src` and its own code.
 - The element's events never contain text from the file.
 - Parsing and layout never run on the UI thread, and both can be cancelled.
+- A layout's process ends with the panel, with VS Code, and within about a second if the
+  extension host crashes.
 - What the user searches for, and what the details panel shows, is never logged.
 - `dispose()` ends the workers, releases GPU buffers and the WebGL context, and
   removes listeners.
@@ -422,7 +461,7 @@ style-src 'nonce-<random>';
 
 | Risk | Effect | What we do |
 |---|---|---|
-| **Files without positions are slow to lay out** | Most users' first experience is a wait | Clear message from M2; cancel and warnings in M5; faster layout is a separate workstream |
+| **Files without positions are slow to lay out** | Most users' first experience is a wait | Elapsed time, Cancel and a choice of engines since M5; faster layout is a separate workstream |
 | **A webview cannot hold `world.gv`** | Crash on open | Did not happen in M0: all of VS Code peaked at 2.7 GB. Smaller machines are untested; fall back to parsing in the extension host |
 | **WebGL2 missing in some webviews** | No viewer | Worked in local VS Code and from a Dev Container in M3. The viewer shows a clear message |
 | **Remote sessions send the file over the network** | Slow open | [Worked from a local Dev Container](../../packages/vscode/bench/results/m3-remote.md) in M3. Not tested over a real network |

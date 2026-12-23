@@ -14,10 +14,12 @@ const watch = process.argv.includes('--watch');
 const hostOptions = {
   absWorkingDir: root,
   metafile: true,
-  // extension.ts → the host; render-worker.ts → the terminable render thread.
+  // extension.ts → the host; render-worker.ts → the terminable render thread; layout-process.ts → the
+  // explorer's layouts.
   entryPoints: {
     extension: 'src/extension.ts',
     'render-worker': 'src/render-worker.ts',
+    'layout-process': 'src/layout-process.ts',
   },
   outdir: 'dist',
   bundle: true,

@@ -74,13 +74,19 @@ stateless; the check is a language diagnostic.)
 
 ## Exploring large graphs
 
-The explorer shows graphs that are too large for the SVG preview. Run **DOT: Open in
-Explorer** from the Command Palette or the editor title menu. The extension also
+The explorer shows graphs that are too large for the SVG preview. Click **Open in
+Explorer** in the preview's title bar, or run **DOT: Open in Explorer** from the Command
+Palette or the editor title menu. The extension also
 offers it, once per file per session, for files of 500 KB or more and when the
 preview runs out of time.
 
-- **The file needs positions.** The explorer does not lay out graphs yet. If nodes
-  have no `pos`, add them with Graphviz: `sfdp -Tdot in.gv > out.gv`.
+- **Any DOT file opens.** If all nodes have a `pos`, the explorer uses it. Otherwise it
+  lays the graph out with the [engine the preview uses](#choosing-a-layout-engine), and
+  shows the engine in its title. Nothing else has to be installed.
+- **A large layout can take a long time.** The explorer shows how long it has run, and
+  **Cancel** stops it. It stops by itself after 2 hours, or if it needs more than about
+  4 GB of memory. Another engine may be much faster: use the **Select Layout Engine**
+  button in the explorer's title bar. VS Code stays responsive meanwhile.
 - **Move** by dragging or with the arrow keys. **Zoom** with the wheel, a pinch, or
   `+` and `-`. `0` shows the whole graph. Labels appear as you zoom in.
 - **Search** with `Ctrl+F` (`Cmd+F` on macOS) or `/`. It looks in names and attribute
@@ -112,7 +118,7 @@ pnpm --filter dot-vscode package      # vsce → dot-vscode-<version>.vsix
 ```
 
 `build` bundles the extension host (`dist/extension.js`), the render worker
-(`dist/render-worker.js`) and the explorer's page (`dist/explorer.js`) with esbuild,
+(`dist/render-worker.js`), the explorer's layout process (`dist/layout-process.js`) and the explorer's page (`dist/explorer.js`) with esbuild,
 inlining `@knowvah/dot-core`, `@knowvah/dot-engine` and `@knowvah/dot-explorer`, so the packaged `.vsix` ships with no `node_modules`. To debug,
 open this folder in VS Code and press **F5** (Run Extension) after a `build`.
 

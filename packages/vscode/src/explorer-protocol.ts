@@ -5,7 +5,11 @@ export type ToWebview =
   /** Show this file. Replaces the one being shown or parsed. */
   | { type: 'open'; bytes: ArrayBuffer }
   /** The document no longer matches what is shown. */
-  | { type: 'changed' };
+  | { type: 'changed' }
+  /** The file with positions, for the `lay-out` with this number. */
+  | { type: 'laid-out'; layout: number; bytes: ArrayBuffer }
+  /** `message` is for the user. */
+  | { type: 'layout-failed'; layout: number; message: string };
 
 /** What the extension may log about an open. An error's message stays out, because it may quote the file. */
 export type OpenSummary =
@@ -21,6 +25,9 @@ export type FromWebview =
   | { type: 'reload' }
   /** The file has arrived, and parsing starts. Shows how long sending took, which matters in remote sessions. */
   | { type: 'received'; byteLength: number }
+  /** The file last sent has nodes without positions. The page numbers its layouts. */
+  | { type: 'lay-out'; layout: number }
+  | { type: 'cancel-layout'; layout: number }
   | { type: 'result'; result: OpenSummary }
   /** A failure after opening, such as a lost WebGL context, or one in the page itself. */
   | { type: 'failed'; message: string }

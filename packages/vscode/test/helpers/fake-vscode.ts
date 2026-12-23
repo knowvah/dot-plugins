@@ -33,6 +33,7 @@ class EventEmitter<T> {
 export class Uri {
   private constructor(readonly path: string) {}
   static file = (path: string) => new Uri(path);
+  static parse = (text: string) => new Uri(text.replace('file://', ''));
   static joinPath = (base: Uri, ...parts: string[]) => new Uri(posix.join(base.path, ...parts));
   get fsPath() {
     return this.path;
@@ -62,6 +63,10 @@ class TabInputText {
 /** Like the real one, it throws if used after closing. */
 export class FakePanel {
   reveals = 0;
+  /** Whether it has the focus. */
+  active = false;
+  /** Everything sent to its page. */
+  posted: unknown[] = [];
   isDisposed = false;
   private currentTitle: string;
   private page = '';
@@ -91,7 +96,7 @@ export class FakePanel {
       cspSource: 'https://webview.test',
       asWebviewUri: (uri: Uri) => `https://webview.test${uri.path}`,
       onDidReceiveMessage: this.received.event,
-      postMessage: async () => true,
+      postMessage: async (message: unknown) => panel.posted.push(message) > 0,
       get html() {
         return panel.page;
       },

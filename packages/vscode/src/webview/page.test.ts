@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { ExplorerOptions, OpenResult } from '@knowvah/dot-explorer';
+import type { ExplorerOptions, OpenOptions, OpenResult } from '@knowvah/dot-explorer';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FromWebview } from '../explorer-protocol.js';
 import { startPage } from './page.js';
@@ -8,7 +8,7 @@ const READY: OpenResult = { status: 'ready', nodes: 3, edges: 2 };
 
 let sent: FromWebview[];
 /** One entry for each file opened, with the function that finishes it. */
-let opened: { bytes: ArrayBuffer; finish(result: OpenResult): void; crash(error: Error): void }[];
+let opened: { bytes: ArrayBuffer; layout: NonNullable<OpenOptions['layout']>; finish(result: OpenResult): void; crash(error: Error): void }[];
 let onError: (error: Error) => void;
 let bar: HTMLElement;
 let reload: HTMLButtonElement;
@@ -16,19 +16,20 @@ let receive: ReturnType<typeof startPage>;
 
 beforeEach(() => {
   [sent, opened] = [[], []];
-  document.body.innerHTML = '<div id="changed" hidden><button id="reload"></button></div><div id="stage"></div>';
+  document.body.innerHTML = '<div id="changed" hidden><span id="notice"></span><button id="reload"></button></div><div id="stage"></div>';
   bar = document.getElementById('changed')!;
   reload = document.getElementById('reload') as HTMLButtonElement;
   receive = startPage({
     stage: document.getElementById('stage')!,
     bar,
+    notice: document.getElementById('notice')!,
     reload,
     post: (message) => sent.push(message),
     createWorker: () => { throw new Error('No worker in this test'); },
     createExplorer: (_container, options: ExplorerOptions) => {
       onError = (error) => options.onError!(error);
       return {
-        open: (bytes) => new Promise((finish, crash) => opened.push({ bytes, finish, crash })),
+        open: (bytes, options) => new Promise((finish, crash) => opened.push({ bytes, layout: options!.layout!, finish, crash })),
         cancel: () => {},
         dispose: () => {},
       };
@@ -62,6 +63,7 @@ describe('startPage', () => {
   it('shows the bar for a change, and parses nothing', () => {
     receive({ type: 'changed' });
     expect(bar.hidden).toBe(false);
+    expect(bar.textContent).toBe('File changed');
     expect(opened).toEqual([]);
     expect(sent).toEqual([{ type: 'ready' }]);
   });
@@ -80,6 +82,52 @@ describe('startPage', () => {
     opened[0].finish(READY);
     await settle();
     expect(bar.hidden).toBe(false);
+  });
+
+  describe('a layout', () => {
+    const start = () => {
+      receive({ type: 'open', bytes: new ArrayBuffer(1) });
+      const controller = new AbortController();
+      const result = opened[0].layout(controller.signal);
+      return { controller, result };
+    };
+
+    it('is asked of the host, which answers with the bytes', async () => {
+      const { controller, result } = start();
+      expect(sent.slice(2)).toEqual([{ type: 'lay-out', layout: 1 }]);
+      const bytes = new ArrayBuffer(2);
+      receive({ type: 'laid-out', layout: 1, bytes });
+      expect(await result).toBe(bytes);
+      controller.abort();
+      expect(sent).toHaveLength(3);
+    });
+
+    it('passes on why it failed', async () => {
+      const { result } = start();
+      receive({ type: 'layout-failed', layout: 1, message: 'Out of memory' });
+      await expect(result).rejects.toThrow('Out of memory');
+    });
+
+    it('is cancelled at the host, whose late answer is ignored', () => {
+      const { controller } = start();
+      controller.abort();
+      expect(sent.slice(3)).toEqual([{ type: 'cancel-layout', layout: 1 }]);
+      receive({ type: 'laid-out', layout: 1, bytes: new ArrayBuffer(2) });
+      receive({ type: 'layout-failed', layout: 1, message: 'late' });
+      expect(sent).toHaveLength(4);
+    });
+
+    it('can be started again with Reload after Cancel, but not when another file replaced it', async () => {
+      start();
+      receive({ type: 'open', bytes: new ArrayBuffer(1) });
+      opened[0].finish({ status: 'cancelled' });
+      await settle();
+      expect(bar.hidden).toBe(true);
+      opened[1].finish({ status: 'cancelled' });
+      await settle();
+      expect(bar.hidden).toBe(false);
+      expect(bar.textContent).toBe('Layout cancelled');
+    });
   });
 
   describe('the focus', () => {

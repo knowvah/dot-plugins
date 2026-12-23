@@ -5,8 +5,9 @@ import type { FromWebview, OpenSummary, ToWebview } from '../explorer-protocol.j
 
 export interface PageParts {
   stage: HTMLElement;
-  /** Shown while the document differs from the graph. */
+  /** Shown while Reload would make a difference, with the reason in `notice`. */
   bar: HTMLElement;
+  notice: HTMLElement;
   reload: HTMLButtonElement;
   post(message: FromWebview): void;
   createWorker: ExplorerOptions['createWorker'];
@@ -28,27 +29,66 @@ function focusGraph(stage: HTMLElement): void {
   stage.querySelector<HTMLElement>('[role="application"]')?.focus();
 }
 
+interface Pending {
+  resolve(bytes: ArrayBuffer): void;
+  reject(error: Error): void;
+}
+
+/** Layouts run in the extension host. Each has a number, so that a late answer to an old one is ignored. */
+function createLayouts(post: PageParts['post']) {
+  const pending = new Map<number, Pending>();
+  let last = 0;
+  return {
+    run(signal: AbortSignal): Promise<ArrayBuffer> {
+      const layout = ++last;
+      signal.addEventListener('abort', () => {
+        if (pending.delete(layout)) post({ type: 'cancel-layout', layout });
+      }, { once: true });
+      return new Promise((resolve, reject) => {
+        pending.set(layout, { resolve, reject });
+        post({ type: 'lay-out', layout });
+      });
+    },
+    receive(message: Extract<ToWebview, { type: 'laid-out' | 'layout-failed' }>): void {
+      const { layout } = message;
+      const waiting = pending.get(layout);
+      pending.delete(layout);
+      if (message.type === 'laid-out') waiting?.resolve(message.bytes);
+      else waiting?.reject(new Error(message.message));
+    },
+  };
+}
+
 /** Tells the host the page is ready, and returns the function that takes its messages. */
 export function startPage(parts: PageParts): (message: ToWebview) => void {
-  const { stage, bar, reload, post, createWorker } = parts;
+  const { stage, bar, notice, reload, post, createWorker } = parts;
   const fail = (error: Error) => post({ type: 'failed', message: error.message });
   const explorer = parts.createExplorer(stage, { createWorker, onError: fail });
+  const layouts = createLayouts(post);
+  let lastOpen = 0;
+  const showBar = (reason: string) => {
+    notice.textContent = reason;
+    bar.hidden = false;
+  };
+  const open = async (bytes: ArrayBuffer): Promise<void> => {
+    const id = ++lastOpen;
+    const result = await explorer.open(bytes, { layout: layouts.run });
+    // Not replaced by another file, so the user pressed Cancel.
+    if (result.status === 'cancelled' && id === lastOpen) showBar('Layout cancelled');
+    focusGraph(stage);
+    post({ type: 'result', result: summarize(result) });
+  };
 
   addEventListener('focus', () => focusGraph(stage));
   reload.addEventListener('click', () => post({ type: 'reload' }));
   post({ type: 'ready' });
 
   return (message) => {
-    if (message.type === 'changed') {
-      bar.hidden = false;
-      return;
-    }
+    if (message.type === 'changed') return showBar('File changed');
+    if (message.type !== 'open') return layouts.receive(message);
     bar.hidden = true;
     // Before opening, which gives the buffer away.
     post({ type: 'received', byteLength: message.bytes.byteLength });
-    explorer.open(message.bytes).then((result) => {
-      focusGraph(stage);
-      post({ type: 'result', result: summarize(result) });
-    }).catch(fail);
+    open(message.bytes).catch(fail);
   };
 }
