@@ -100,8 +100,16 @@ describe('loading', () => {
   it('leaves the wheel to the page, and uses the worker it was given', async () => {
     const { options } = await load();
     expect(options.clickToActivate).toBe(true);
+    expect(options.controls).toBe(true);
     options.createWorker('data');
     expect(createWorker).toHaveBeenCalledWith('data');
+  });
+});
+
+describe('the on-screen controls', () => {
+  it('can be left out by the page', async () => {
+    element.setAttribute('controls', 'off');
+    expect((await load()).options.controls).toBe(false);
   });
 });
 

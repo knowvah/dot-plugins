@@ -6,6 +6,8 @@ import { hasWebGL2 } from './render/webgl.js';
 import type { Explorer, ExplorerOptions, OpenResult } from './types.js';
 
 const DEFAULT_TAG = 'dot-explorer';
+/** `controls="off"` hides the buttons to move and zoom. */
+const CONTROLS_OFF = 'off';
 /** Start this far before the element scrolls into view. */
 const LOAD_MARGIN = '200px';
 const STYLES = `
@@ -164,6 +166,7 @@ export class DotExplorerElement extends Base {
     this.#explorer = viewer.createExplorer(this.#parts!.viewer, {
       createWorker: (kind) => (this.constructor as typeof DotExplorerElement).createWorker(kind),
       clickToActivate: true,
+      controls: this.getAttribute('controls') !== CONTROLS_OFF,
       onError: () => {
         if (!load.signal.aborted) this.#fail({ reason: 'failed' });
       },
