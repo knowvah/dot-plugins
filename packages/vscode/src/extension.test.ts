@@ -258,6 +258,15 @@ describe('the explorer', () => {
     expect(panel.html).toContain('https://webview.test/extension/dist/explorer.js');
   });
 
+  it('opens the file of the active preview, whatever address the title bar gives', async () => {
+    start();
+    await preview();
+    editor.focus(undefined);
+    editor.panels[0].active = true;
+    await explore(Uri.file('webview-panel'));
+    expect(explorers().map(({ title }) => title)).toEqual(['Explore a.gv']);
+  });
+
   it('does nothing without a file', async () => {
     start();
     await explore();

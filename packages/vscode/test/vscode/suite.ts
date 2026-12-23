@@ -142,6 +142,18 @@ describe('explorer in VS Code', () => {
     assert.equal(tabs('dot.explorer')[0].isActive, true);
   });
 
+  it('opens from the button in the title bar of the preview', async () => {
+    await vscode.window.showTextDocument(writeGraph(SMALL));
+    await vscode.commands.executeCommand('dot.showPreview');
+    await vscode.commands.executeCommand('workbench.action.focusNextGroup');
+    await inWorkbench('the button', `
+      const button = document.querySelector('.editor-group-container.active .editor-actions a[aria-label^="Open in Explorer"]');
+      button?.click();
+      return button ? true : undefined;`);
+    assert.deepEqual(await nextResult(), { status: 'ready', nodes: 2, edges: 1 });
+    assert.equal(tabs('dot.explorer')[0].isActive, true);
+  });
+
   it('keeps one panel per file', async () => {
     const file = await explore(SMALL);
     await nextResult();

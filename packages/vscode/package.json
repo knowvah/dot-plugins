@@ -101,7 +101,8 @@
       {
         "command": "dot.openInExplorer",
         "title": "Open in Explorer",
-        "category": "DOT"
+        "category": "DOT",
+        "icon": "$(telescope)"
       },
       {
         "command": "dot.selectEngine",
@@ -127,6 +128,11 @@
           "command": "dot.openInExplorer"
         },
         {
+          "when": "activeWebviewPanelId == 'dot.preview'",
+          "command": "dot.openInExplorer",
+          "group": "navigation"
+        },
+        {
           "when": "resourceLangId == dot",
           "command": "dot.selectEngine"
         },
@@ -143,7 +149,7 @@
         },
         {
           "command": "dot.openInExplorer",
-          "when": "resourceLangId == dot"
+          "when": "resourceLangId == dot || activeWebviewPanelId == 'dot.preview'"
         },
         {
           "command": "dot.selectEngine",

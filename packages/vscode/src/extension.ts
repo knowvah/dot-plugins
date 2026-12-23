@@ -52,7 +52,10 @@ export function activate(context: vscode.ExtensionContext): DotExtensionApi {
     'dist',
     'render-worker.js',
   ).fsPath;
-  const explorer = registerExplorer(context.extensionUri, (doc) => chosenEngine(context.workspaceState, doc));
+  const explorer: ExplorerFeature = registerExplorer(context.extensionUri, {
+    engineOf: (doc) => chosenEngine(context.workspaceState, doc),
+    activeFile: () => manager.activeFile(),
+  });
   const manager = new PreviewManager(context.workspaceState, workerPath, explorer.previewTimedOut);
   vscode.workspace.textDocuments.forEach((doc) => manager.refreshDiagnostics(doc));
 

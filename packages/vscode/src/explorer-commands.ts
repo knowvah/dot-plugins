@@ -68,11 +68,15 @@ async function canOpen(file: vscode.Uri): Promise<boolean> {
   }
 }
 
-/** `engineOf` gives the layout engine that the preview would use for a document. */
-export function registerExplorer(
-  extensionUri: vscode.Uri,
-  engineOf: (document: vscode.TextDocument) => string,
-): ExplorerFeature {
+/** What the explorer needs to know about the preview. */
+export interface PreviewInfo {
+  /** The layout engine it would use for a document. */
+  engineOf(document: vscode.TextDocument): string;
+  /** The file in the active preview. */
+  activeFile(): vscode.Uri | undefined;
+}
+
+export function registerExplorer(extensionUri: vscode.Uri, preview: PreviewInfo): ExplorerFeature {
   const offers = createExplorerOffers();
   const log = vscode.window.createOutputChannel('DOT Explorer', { log: true });
   const messages = new vscode.EventEmitter<FromWebview>();
@@ -81,7 +85,7 @@ export function registerExplorer(
     createPanel: (title) => createPanel(extensionUri, title),
     read: async (file) => (await vscode.workspace.openTextDocument(file)).getText(),
     layouts,
-    engineOf: async (file) => engineOf(await vscode.workspace.openTextDocument(file)),
+    engineOf: async (file) => preview.engineOf(await vscode.workspace.openTextDocument(file)),
     log,
     observe: (message) => messages.fire(message),
   });
@@ -107,7 +111,8 @@ export function registerExplorer(
     messages,
     panels,
     layouts,
-    vscode.commands.registerCommand(COMMAND, (file?: vscode.Uri) => open(file)),
+    // The preview first: its title bar gives the command the address of the panel, not of the file.
+    vscode.commands.registerCommand(COMMAND, (file?: vscode.Uri) => open(preview.activeFile() ?? file)),
     vscode.window.onDidChangeActiveTextEditor(offerForSize),
     vscode.workspace.onDidChangeTextDocument((event) => panels.changed(event)),
   );

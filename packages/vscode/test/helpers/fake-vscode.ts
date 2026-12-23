@@ -33,6 +33,7 @@ class EventEmitter<T> {
 export class Uri {
   private constructor(readonly path: string) {}
   static file = (path: string) => new Uri(path);
+  static parse = (text: string) => new Uri(text.replace('file://', ''));
   static joinPath = (base: Uri, ...parts: string[]) => new Uri(posix.join(base.path, ...parts));
   get fsPath() {
     return this.path;

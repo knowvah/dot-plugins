@@ -160,6 +160,12 @@ export class PreviewManager
     panel.reveal(vscode.ViewColumn.Beside, true);
   }
 
+  /** The file in the active preview. */
+  activeFile(): vscode.Uri | undefined {
+    const active = [...this.panels].find(([, panel]) => panel.active);
+    return active && vscode.Uri.parse(active[0]);
+  }
+
   onDidChange(e: vscode.TextDocumentChangeEvent): void {
     this.refreshDiagnostics(e.document);
     const key = e.document.uri.toString();
