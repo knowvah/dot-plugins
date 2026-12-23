@@ -182,7 +182,7 @@
   },
   "devDependencies": {
     "@knowvah/dot-core": "workspace:*",
-    "@knowvah/dot-engine": "^2.14.4",
+    "@knowvah/dot-engine": "^2.15.0",
     "@knowvah/dot-explorer": "workspace:*",
     "@knowvah/dot-markdown-it": "workspace:*",
     "@types/mocha": "^10.0.10",
