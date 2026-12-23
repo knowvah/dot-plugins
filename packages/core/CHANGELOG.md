@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.6.0](https://github.com/knowvah/dot-plugins/compare/dot-core-v4.5.0...dot-core-v4.6.0) (2026-12-23)
+
+
+### Features
+
+* **explorer:** draw clusters, the background and turned pages ([3ba8bf7](https://github.com/knowvah/dot-plugins/commit/3ba8bf7eff27186634d09704695423caebce2c96))
+* **explorer:** require dot-engine 2.15.0 ([55470cb](https://github.com/knowvah/dot-plugins/commit/55470cbfa60576bf313fd371b015ff003bf1a216))
+
 ## [4.5.0](https://github.com/knowvah/dot-plugins/compare/dot-core-v4.4.0...dot-core-v4.5.0) (2026-12-23)
 
 
