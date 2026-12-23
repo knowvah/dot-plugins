@@ -81,7 +81,7 @@ package "dot-plugins (MIT)" {
 package "dot-engine (EPL-2.0)" {
   [parse + read API] as read
   [layout engines] as engines
-  [topfish (version 2)] as topfish
+  [topfish] as topfish
 }
 
 vscode --> api : sends file bytes
@@ -92,7 +92,7 @@ api --> logic : camera and pointer state
 logic --> render : what to draw
 data --> read : one linear pass
 layout --> engines : runs
-data ..> topfish : fisheye, version 2
+data ..> topfish : fisheye
 @enduml
 ```
 
@@ -100,7 +100,7 @@ data ..> topfish : fisheye, version 2
 
 | Package | Holds | Must not hold |
 |---|---|---|
-| `@knowvah/dot-engine` | Parser, read API, layouts, and later `./topfish` | Anything about rendering to a screen |
+| `@knowvah/dot-engine` | Parser, read API, layouts and `./topfish` | Anything about rendering to a screen |
 | `@knowvah/dot-explorer` (`packages/explorer`, MIT) | Workers, view logic, renderer, search box and details panel | IDE code, or code derived from `lib/topfish` |
 | `dot-vscode` | Panel, commands, when to offer the explorer | Graph logic |
 
@@ -392,6 +392,23 @@ An edge without a curve is still a straight line. How they are drawn is in
   user chooses, and the panels make room. The host keeps the corner: VS Code in the
   extension's storage, `<dot-explorer>` in the browser's.
 
+### Focus: the fisheye
+
+**Choice, approved 2026-12-23:** with Focus on, the graph is shown around one node. Nodes near
+it stay as they are. Those far away merge into dots, the larger the more they hold.
+
+- **dot-engine works out what merges and where it goes;** the explorer only shows it. The
+  worker prepares this on first use, so files that are only looked at open no slower.
+- **The worker sends pieces:** nodes that are together both before and after a change. Each has
+  a start and an end, so the page moves them without knowing how the fisheye works.
+- **On the page, dots are a small graph of their own.** The layers, exact drawing, picking and
+  labels are the same as for a file. A node that has not merged keeps its drawing, moved to
+  its new place.
+- **Edges are straight,** because the curves in the file no longer fit. Each pair of dots gets
+  one line, and only dots can be clicked. Clusters and the background are hidden.
+- **Changes take 0.45 seconds,** or none for readers who prefer less motion.
+- **One focus at a time, and no settings:** Smyrna's defaults are used.
+
 ### 5. Picking and labels
 
 **Picking.** A Flatbush spatial index (4.10.0, ISC, 3 KB gzipped), built in the
@@ -426,6 +443,8 @@ writes from what was actually bundled. The maintainer approved the wording for
 dot-engine (EPL-2.0). The build fails if a package has no license file or one we
 have not allowed. Seven `@loaders.gl` and `@math.gl` packages leave their license out
 of npm, so `packages/vscode/build/licenses/` holds copies for those exact versions.
+A package's own `THIRD-PARTY-NOTICES.md` is included too, because dot-engine bundles
+Delaunator (ISC) for the fisheye.
 
 ### 7. Switching from the SVG preview
 

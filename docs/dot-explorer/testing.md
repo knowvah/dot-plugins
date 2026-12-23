@@ -99,9 +99,9 @@ The port follows dot-engine's rules: the C source is the specification.
 
 Expected difficulties:
 
-- **Randomness.** The C code calls `srand(0)` and shuffles with `rand()`, which
-  differs between platforms. The port must reproduce the sequence of the machine
-  that made the saved results.
+- **Randomness.** The C code shuffles with `rand()`, which differs between platforms, and
+  calls `srand(0)` only in debug builds. The port must reproduce the sequence of the
+  machine that made the saved results.
 - **Precision.** The C code mixes `float` and `double`. The port must round to
   32 bits in the same places.
 - **Triangulation ties.** When four points lie on one circle, two answers are
