@@ -190,15 +190,16 @@ Then open a large file, hold an arrow key, and drag the on-screen controls to an
 
 Checks:
 
-- [x] Graphviz's sample files look as in the preview, except two that are turned on their
-      side. [Test](../../packages/explorer/test/browser/preview.test.ts).
+- [x] All 61 of Graphviz's sample files look as in the preview, apart from images.
+      [Test](../../packages/explorer/test/browser/preview.test.ts).
 - [x] Moving stays at 60 fps in both large graphs.
 - [x] Keys glide, and stop when let go.
       [Test](../../packages/explorer/test/browser/controls.test.ts), as for the next one.
 - [x] The on-screen controls work with the mouse and the keyboard, and never cover a panel.
 - [x] VS Code remembers their corner.
       [VS Code tests](../../packages/vscode/test/vscode/suite.ts).
-- [ ] Clusters and the background are drawn. This needs an addition to dot-engine.
+- [x] Clusters and the background are drawn. This needed an addition to dot-engine, 2.15.0.
+      [Test](../../packages/explorer/test/backdrop.test.ts).
 
 ## M6: topological fisheye
 

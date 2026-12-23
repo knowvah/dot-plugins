@@ -46,7 +46,7 @@
     "@knowvah/dot-engine": ">=2.0.0"
   },
   "devDependencies": {
-    "@knowvah/dot-engine": "^2.14.4",
+    "@knowvah/dot-engine": "^2.15.0",
     "@types/node": "^26.6.12",
     "jsdom": "^31.3.0",
     "tsup": "^9.0.0",

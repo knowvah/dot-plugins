@@ -1,4 +1,5 @@
 import type { GraphReader, NodeView } from '@knowvah/dot-engine/api';
+import { isTurned, turn } from './backdrop.js';
 import { type Frame, type Geometry, readGeometry } from './geometry.js';
 
 export interface SceneData {
@@ -49,17 +50,18 @@ function halfExtent(raw: Float64Array, axis: 0 | 1): { size: number; middle: num
 }
 
 /** Works in 64 bits, so detail far from the origin survives the change to 32. NaN marks a missing point. */
-function normalise(raw: Float64Array): { positions: Float32Array; frame: Frame } {
+function normalise(raw: Float64Array, turned: boolean): { positions: Float32Array; frame: Frame } {
   const extents = [halfExtent(raw, 0), halfExtent(raw, 1)] as const;
   // A point has no size to scale by, so it is shown as if the scene were an inch across.
   const size = Math.max(extents[0].size, extents[1].size) || LONE_POINT_SIZE;
   const positions = Float32Array.from(raw, (value, i) =>
     Number.isNaN(value) ? 0 : (value / 2 - extents[i % 2 === 0 ? 0 : 1].middle) / size,
   );
-  return { positions, frame: { unit: 0.5 / size, left: 0 - extents[0].middle / size, bottom: 0 - extents[1].middle / size } };
+  return { positions, frame: { unit: 0.5 / size, left: 0 - extents[0].middle / size, bottom: 0 - extents[1].middle / size, turned } };
 }
 
 function readNodes(reader: GraphReader) {
+  const turned = isTurned(reader);
   const raw = new Float64Array(reader.nodeCount * 2).fill(NaN);
   const offsets = new Uint32Array(reader.nodeCount + 1);
   const texts: string[] = [];
@@ -71,10 +73,9 @@ function readNodes(reader: GraphReader) {
     const position = node.position();
     if (!position) continue;
     positioned++;
-    raw[node.index * 2] = position.x;
-    raw[node.index * 2 + 1] = position.y;
+    raw.set(turn(position.x, position.y, turned), node.index * 2);
   }
-  return { ...normalise(raw), labels: { text: texts.join(''), offsets }, positioned };
+  return { ...normalise(raw, turned), labels: { text: texts.join(''), offsets }, positioned };
 }
 
 function readEdges(reader: GraphReader): Uint32Array {

@@ -4,12 +4,15 @@ import { OUTLINE } from '../logic/outline.js';
 import { overviewColors } from '../logic/overview-colors.js';
 import { parseSpline, straight } from '../logic/spline.js';
 import { toWebColors } from '../logic/web-colors.js';
+import { type BackdropItem, readBackdrop, turn } from './backdrop.js';
 
-/** Where a point of the file is in the scene: `x * unit + left`, `y * unit + bottom`. */
+/** Where a point of the file is in the scene: `x * unit + left`, `y * unit + bottom`, after `turn`. */
 export interface Frame {
   unit: number;
   left: number;
   bottom: number;
+  /** Whether the picture is turned a quarter to the left. */
+  turned: boolean;
 }
 
 /** What the graph looks like, in scene units. */
@@ -30,7 +33,9 @@ export interface Geometry {
   edgeLines: Uint8ClampedArray;
   /** Whether the file says how to draw its items. If not, `default-steps.ts` makes that up. */
   hasSteps: boolean;
-  /** Around all nodes and curves. */
+  /** The page and its clusters. */
+  backdrop: BackdropItem[];
+  /** Around all of it. */
   bounds: Bounds;
 }
 
@@ -98,7 +103,7 @@ const LABEL_DRAWING = '_ldraw_';
 const NODE_KEYS = new Set(['width', 'height', 'shape', DRAWING, LABEL_DRAWING]);
 const BLACK = [0, 0, 0, 255];
 
-function readNodes(reader: GraphReader, labelOf: (node: number) => string) {
+function readNodes(reader: GraphReader, turned: boolean, labelOf: (node: number) => string) {
   const sizes = new Float32Array(reader.nodeCount * 2);
   const outlines = new Uint8Array(reader.nodeCount);
   const nodeFills = new Uint8ClampedArray(reader.nodeCount * 4);
@@ -111,8 +116,8 @@ function readNodes(reader: GraphReader, labelOf: (node: number) => string) {
     const [width, height] = [inches(values.get('width')), inches(values.get('height'))];
     if (width !== undefined && height !== undefined) known++;
     const guess = width === undefined || height === undefined ? sizeFor(labelOf(node.index), shape) : undefined;
-    sizes[node.index * 2] = width ?? guess!.width;
-    sizes[node.index * 2 + 1] = height ?? guess!.height;
+    const size = [width ?? guess!.width, height ?? guess!.height];
+    sizes.set(turned ? size.reverse() : size, node.index * 2);
     outlines[node.index] = outlineOf(shape);
     const { fill, line } = overviewColors(toWebColors(values.get(DRAWING) ?? '', () => node.attributes()));
     nodeFills.set(shape === 'point' && !values.get(DRAWING) ? BLACK : fill, node.index * 4);
@@ -152,21 +157,24 @@ function readEdges(reader: GraphReader, layout: Layout, nodes: Pick<Geometry, 's
   const curveStarts = new Uint32Array(reader.edgeCount + 1);
   const edgeLines = new Uint8ClampedArray(reader.edgeCount * 4);
   let hasSteps = false;
-  const { unit, left, bottom } = frame;
+  const { unit, left, bottom, turned } = frame;
   for (const edge of reader.edges()) {
     const values = valuesOf(edge, EDGE_KEYS);
     edgeLines.set(overviewColors(toWebColors(values.get(DRAWING) ?? '', () => edge.attributes())).line, edge.index * 4);
     if (values.get(DRAWING)) hasSteps = true;
     const own = parseSpline(values.get('pos') ?? '');
-    if (own.length > 0) for (const [i, value] of own.entries()) curves.push(value * unit + (i % 2 === 0 ? left : bottom));
-    else for (const value of straightEdge(layout, nodes, edge.index)) curves.push(value);
+    for (let i = 0; i < own.length; i += 2) {
+      const [x, y] = turn(own[i]!, own[i + 1]!, turned);
+      curves.push(x * unit + left, y * unit + bottom);
+    }
+    if (own.length === 0) for (const value of straightEdge(layout, nodes, edge.index)) curves.push(value);
     curveStarts[edge.index + 1] = curves.length / 8;
   }
   return { hasSteps, edges: { curves: Float32Array.from(curves), curveStarts, edgeLines } };
 }
 
 /** A curve stays within its control points. */
-function boundsOf({ positions }: Layout, sizes: Float32Array, curves: Float32Array): Bounds {
+function boundsOf({ positions }: Layout, sizes: Float32Array, curves: Float32Array, backdrop: BackdropItem[]): Bounds {
   const bounds = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
   const include = (x: number, y: number, halfWidth = 0, halfHeight = 0) => {
     bounds.minX = Math.min(bounds.minX, x - halfWidth);
@@ -176,6 +184,10 @@ function boundsOf({ positions }: Layout, sizes: Float32Array, curves: Float32Arr
   };
   for (let i = 0; i < positions.length; i += 2) include(positions[i]!, positions[i + 1]!, sizes[i]! / 2, sizes[i + 1]! / 2);
   for (let i = 0; i < curves.length; i += 2) include(curves[i]!, curves[i + 1]!);
+  for (const { bounds: { minX, minY, maxX, maxY } } of backdrop) {
+    include(minX, minY);
+    include(maxX, maxY);
+  }
   return positions.length > 0 ? bounds : { minX: 0, minY: 0, maxX: 0, maxY: 0 };
 }
 
@@ -184,7 +196,7 @@ function boundsOf({ positions }: Layout, sizes: Float32Array, curves: Float32Arr
  * be meant for dots, so nodes are drawn small enough for neighbours to fit.
  */
 export function readGeometry(reader: GraphReader, layout: Layout, frame: Frame, labelOf: (node: number) => string): Geometry {
-  const { known, hasSteps, nodes } = readNodes(reader, labelOf);
+  const { known, hasSteps, nodes } = readNodes(reader, frame.turned, labelOf);
   const { sizes } = nodes;
   let { unit } = frame;
   if (known === 0 && reader.nodeCount > 1) {
@@ -193,6 +205,7 @@ export function readGeometry(reader: GraphReader, layout: Layout, frame: Frame, 
   }
   for (let i = 0; i < sizes.length; i++) sizes[i]! *= unit;
   const { edges, hasSteps: edgesHaveSteps } = readEdges(reader, layout, nodes, frame);
-  const bounds = boundsOf(layout, sizes, edges.curves);
-  return { frame: { ...frame, unit }, ...nodes, ...edges, hasSteps: hasSteps || edgesHaveSteps, bounds };
+  const backdrop = readBackdrop(reader, frame);
+  const bounds = boundsOf(layout, sizes, edges.curves, backdrop);
+  return { frame: { ...frame, unit }, ...nodes, ...edges, hasSteps: hasSteps || edgesHaveSteps, backdrop, bounds };
 }

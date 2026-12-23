@@ -24,8 +24,8 @@ const MAX_SIZE = 2_400;
 /** Out of 255, after a slight blur. Thin lines may be half a pixel apart. */
 const VISIBLE = 60;
 
-/** Clusters, the background and the label of the graph are not drawn yet, and images never are. */
-const NOT_DRAWN = ':scope > polygon, :scope > text, :scope > g.cluster, image';
+/** The explorer never loads anything a file asks for. */
+const NOT_DRAWN = 'image';
 
 /** The SVG as an image, and where point 0,0 of the file is in it. */
 async function drawPreview(svg: string) {
@@ -33,7 +33,8 @@ async function drawPreview(svg: string) {
   const graph = root.querySelector('g.graph')!;
   graph.querySelectorAll(NOT_DRAWN).forEach((element) => element.remove());
   const [, , width, height] = root.getAttribute('viewBox')!.split(' ').map(Number) as [number, number, number, number];
-  const [, own, left, top] = /scale\((\S+) .*translate\((\S+) (\S+)\)/.exec(graph.getAttribute('transform')!)!.map(Number) as number[];
+  const [, own, angle, left, top] =
+    /scale\((\S+) .*rotate\((\S+)\).*translate\((\S+) (\S+)\)/.exec(graph.getAttribute('transform')!)!.map(Number) as number[];
   const zoom = Math.min(ZOOM, MAX_SIZE / Math.max(width, height));
   const size: Size = { width: Math.ceil(width * zoom), height: Math.ceil(height * zoom) };
   root.setAttribute('width', String(width * zoom));
@@ -42,7 +43,8 @@ async function drawPreview(svg: string) {
   image.src = `data:image/svg+xml,${encodeURIComponent(new XMLSerializer().serializeToString(root))}`;
   await image.decode();
   const pixelsPerPoint = zoom * own!;
-  return { image, size, pixelsPerPoint, origin: { x: left! * pixelsPerPoint, y: top! * pixelsPerPoint } };
+  const origin = new DOMMatrix().scale(pixelsPerPoint).rotate(angle!).translate(left!, top!).transformPoint({ x: 0, y: 0 });
+  return { image, size, pixelsPerPoint, origin };
 }
 
 async function drawingOf(scene: SceneData, columns: ReturnType<typeof createColumns>, view: View, size: Size): Promise<Drawing> {
@@ -89,7 +91,7 @@ async function compare(xdot: string, svg: string): Promise<Comparison> {
   const stage = document.createElement('div');
   Object.assign(stage.style, { position: 'relative', width: `${size.width}px`, height: `${size.height}px` });
   document.body.replaceChildren(stage);
-  createExactCanvas(stage, scene.geometry.frame).draw(view, await drawingOf(scene, createColumns(reader), view, size));
+  createExactCanvas(stage, scene.geometry).draw(view, await drawingOf(scene, createColumns(reader), view, size));
   const canvas = stage.querySelector('canvas')!;
   const { marks, different } = findDifferences(pixelsOf(image, size), pixelsOf(canvas, size), size);
   const picture = document.createElement('canvas');

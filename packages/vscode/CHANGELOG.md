@@ -2,14 +2,16 @@
 
 ## 1.7.0
 
-- **The explorer shows the real drawing.** Shapes, curves, arrowheads, fonts and colors
-  look as they do in the preview. Graphs with more than 4,000 items in view show an
-  overview with every curve and node, and the full drawing once you zoom in. Clusters
-  and the background are not shown yet.
+- **The explorer shows the real drawing.** Shapes, curves, arrowheads, clusters, fonts
+  and colors look as they do in the preview. Graphs with more than 4,000 items in view show an
+  overview with every curve and node, and the full drawing once you zoom in. Images
+  are not shown.
 - **Moving is smooth.** Hold an arrow key, `+` or `-`. `Shift` makes the arrows faster.
 - **On-screen controls** to move and zoom. Drag them to the corner you like, and the
   explorer remembers it.
 - **Deeper graphs can be laid out,** such as very long chains of nodes.
+- **Bundles `@knowvah/dot-engine` 2.15.0** (was 2.14.4), which lets the explorer read
+  clusters.
 
 ## 1.6.0
 

@@ -57,7 +57,7 @@ describe('positions and edges', () => {
         nodeCount: 0, edgeCount: 0, directed: false, positions: new Float32Array(),
         edges: new Uint32Array(), labels: { text: '', offsets: new Uint32Array(1) },
         geometry: {
-          frame: { unit: 1 / 72, left: 0, bottom: 0 }, sizes: new Float32Array(), outlines: new Uint8Array(),
+          frame: { unit: 1 / 72, left: 0, bottom: 0, turned: false }, backdrop: [], sizes: new Float32Array(), outlines: new Uint8Array(),
           curves: new Float32Array(), curveStarts: new Uint32Array(1),
           nodeFills: new Uint8ClampedArray(), nodeLines: new Uint8ClampedArray(), edgeLines: new Uint8ClampedArray(),
           hasSteps: false, bounds: { minX: 0, minY: 0, maxX: 0, maxY: 0 },

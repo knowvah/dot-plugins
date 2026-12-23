@@ -10,7 +10,7 @@ const IMPORT = /\b(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g;
 /** Which files may load a package. Type-only imports are erased, but follow the same rule. */
 const RULES = [
   { name: 'vscode', pattern: /^vscode$/, allowed: [] },
-  { name: 'dot-engine', pattern: /^@knowvah\/dot-engine/, allowed: ['data/columns.ts', 'data/extract.ts', 'data/geometry.ts', 'data/handle-file.ts'] },
+  { name: 'dot-engine', pattern: /^@knowvah\/dot-engine/, allowed: ['data/backdrop.ts', 'data/columns.ts', 'data/extract.ts', 'data/geometry.ts', 'data/handle-file.ts'] },
   { name: 'deck.gl', pattern: /^@(deck|luma|loaders)\.gl\//, allowed: ['render/curve-layer.ts', 'render/deck.ts', 'render/node-layer.ts'] },
 ];
 
