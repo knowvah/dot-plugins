@@ -11,13 +11,13 @@ In version 1 a user can:
 1. See the whole graph, and pan and zoom smoothly.
 2. Find nodes by name or attribute value and jump to a result.
 3. Select nodes or edges and read their attributes.
-4. See labels when zoomed in far enough to read them.
+4. See the graph as Graphviz draws it, once zoomed in far enough to read it.
 
 Version 2 adds the topological fisheye: full detail around a chosen node, with
 distant nodes merged into coarser clusters.
 
-**Out of scope:** 3D, editing, `gvpr` scripts, Smyrna's settings dialogs, full
-`xdot` fidelity, replacing the SVG preview for normal diagrams, and making the
+**Out of scope:** 3D, editing, `gvpr` scripts, Smyrna's settings dialogs, images,
+replacing the SVG preview for normal diagrams, and making the
 layout engines faster (a separate workstream).
 
 ## Targets
@@ -207,8 +207,8 @@ host -> view : the file
 view -> view : parse: positions are missing
 view -> host : lay-out
 host -> process : start, then send the file and engine
-process -> process : layout, then write DOT with positions
-process -> host : the new DOT text
+process -> process : layout, then write xdot
+process -> host : the xdot text
 host -> process : kill
 host -> view : laid-out
 view -> view : parse and draw
@@ -217,9 +217,12 @@ view -> view : parse and draw
 
 - **A process, not a worker thread.** In VS Code's runtime, a thread that runs out of
   memory ends the whole extension host. A process ends alone. Both can use about 4 GB.
-- **A stack of 512 MB.** Some engines call themselves once per node along a path. With the
+- **A stack of 2 GB.** Some engines call themselves once per node along a path. With the
   usual 1 MB, `circo` and `fdp` failed on a chain of 20,000 nodes, and on `4elt.gv`. Only
-  a thread can have a larger stack, so the layout runs in one inside its process.
+  a thread can have a larger stack, so the layout runs in one inside its process. Only
+  what is used takes memory.
+- **`xdot`, not plain DOT.** It is DOT text with the exact drawing of every node and edge,
+  so the explorer looks like the preview. It is about three times larger.
 - **The viewer only asks.** Its `open` takes an optional `layout` function from the host.
   The package stays free of dot-engine's layout code, which has another license.
 - **It starts by itself.** Elapsed time and Cancel make a warning first unnecessary.
@@ -351,9 +354,40 @@ policy by running each candidate, not by searching its source.
 
 ### 4. Edges
 
-**Choice:** straight lines in version 1. Both test graphs have only node
-positions, and individual curves are not visible at these sizes. Splines stored in
-a file are ignored. Directed graphs show an arrowhead only when zoomed in.
+**Changed on 2026-12-23:** curves, as stored in the file. Version 1 drew straight lines.
+An edge without a curve is still a straight line. How they are drawn is in
+[the next section](#the-real-drawing).
+
+### The real drawing
+
+**Choice:** two layers, decided on 2026-12-23.
+
+| | Overview | Exact drawing |
+|---|---|---|
+| Shown | More than 4,000 items in view | Otherwise, so small graphs start with it |
+| Drawn by | The graphics card, through deck.gl | A 2D canvas |
+| Shows | Every curve, and every node as an oval or a box | Every step in the file except images |
+| Data | In the page all the time | Fetched from the worker around the view; the oldest are dropped |
+
+- **The limit of 4,000** was measured: 3,700 shapes take 6 ms to draw, so moving stays at
+  60 fps.
+- **Checked against the preview.** [A test](../../packages/explorer/test/browser/preview.test.ts)
+  draws the SVG and the explorer in one browser and compares them. Of Graphviz's 61 sample
+  files, 59 match. The other two are turned on their side, which the explorer cannot know.
+- **Colors are the preview's.** Graphviz and the web disagree on `green`, `gray`, `grey`,
+  `maroon` and `purple`. The preview shows the web's, so the explorer does too.
+- **Files without drawing steps** get plain ovals and boxes. If those would overlap, as in
+  `world.gv`, the graph is spread out until neighbors fit.
+- **Missing:** clusters, the background and the graph's own label. `readGraph` in dot-engine
+  does not give their attributes yet.
+
+### Moving around
+
+- **Keys glide** while held, by time and not by frame, so they are equally fast on any
+  screen. Readers who prefer less motion get steps.
+- **On-screen controls** serve those without a wheel or a keyboard. They sit in a corner the
+  user chooses, and the panels make room. The host keeps the corner: VS Code in the
+  extension's storage, `<dot-explorer>` in the browser's.
 
 ### 5. Picking and labels
 
@@ -365,7 +399,8 @@ worker and transferred.
 - Rejected: reading back a GPU picking buffer, which stalls the GPU and cannot be
   tested without one.
 
-**Labels.** Drawn as text on a 2D canvas above the graph, so no file content ever
+**Labels.** The exact drawing has its own text. These are for the overview: beside nodes that
+have room for it, and otherwise only for matches and the selection. Drawn as text on a 2D canvas above the graph, so no file content ever
 becomes HTML.
 
 1. Query the index for nodes on screen. Draw nothing if there are too many to

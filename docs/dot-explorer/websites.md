@@ -22,10 +22,10 @@ the plugin for your site are simpler, and need no JavaScript.
    import { encodeBytes, parse, render } from '@knowvah/dot-engine';
 
    const graph = parse(readFileSync('in.gv'));
-   writeFileSync('network.gv', encodeBytes(render(graph, 'dot', { engine: 'dot' })));
+   writeFileSync('network.gv', encodeBytes(render(graph, 'xdot', { engine: 'dot' })));
    ```
 
-   Then run `node lay-out.mjs`. The engine can also be `neato`, `fdp`, `sfdp`, `circo`,
+   `xdot` is DOT text that also holds the exact drawing. Then run `node lay-out.mjs`. The engine can also be `neato`, `fdp`, `sfdp`, `circo`,
    `twopi`, `osage` or `patchwork`. Graphs with thousands of nodes can take minutes.
 
 3. Put `network.gv` where your site keeps static files. Readers download the whole

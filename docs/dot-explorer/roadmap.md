@@ -181,6 +181,25 @@ Checks:
 
 **Version 1 is complete here.**
 
+## M5b: the real drawing
+
+Added on 2026-12-23, because the explorer should look like the preview.
+
+**Try it:** open `arrows.gv` from the Graphviz source in the preview and in the explorer.
+Then open a large file, hold an arrow key, and drag the on-screen controls to another corner.
+
+Checks:
+
+- [x] Graphviz's sample files look as in the preview, except two that are turned on their
+      side. [Test](../../packages/explorer/test/browser/preview.test.ts).
+- [x] Moving stays at 60 fps in both large graphs.
+- [x] Keys glide, and stop when let go.
+      [Test](../../packages/explorer/test/browser/controls.test.ts), as for the next one.
+- [x] The on-screen controls work with the mouse and the keyboard, and never cover a panel.
+- [x] VS Code remembers their corner.
+      [VS Code tests](../../packages/vscode/test/vscode/suite.ts).
+- [ ] Clusters and the background are drawn. This needs an addition to dot-engine.
+
 ## M6: topological fisheye
 
 **Try it:** click a node in `4elt.gv`. Detail stays around it, distant nodes
