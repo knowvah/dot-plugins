@@ -18,32 +18,40 @@ const exactInk = (page: Page) =>
   });
 
 test('keeps answering while a large file is parsed, and stops when cancelled', async ({ page }) => {
-  // Make the file first. Playwright's own way of choosing one keeps the page busy while it copies the bytes.
-  await page.evaluate((source) => {
+  const started = page.waitForEvent('worker');
+  // All of it in the page: on a busy machine, a look from outside may come too late. Making the file here also avoids
+  // Playwright's own way of choosing one, which keeps the page busy while it copies the bytes.
+  const { message, longestTask } = await page.evaluate((source) => new Promise<{ message: string; longestTask: number }>((resolve) => {
     const transfer = new DataTransfer();
     transfer.items.add(new File([source], 'graph.gv'));
-    // The page's own work, not the time between events: on a busy machine the page may have to wait for a processor.
-    const state = Object.assign(globalThis, { longestTask: 0 });
     const start = performance.now();
-    new PerformanceObserver((list) => {
-      for (const { startTime, duration } of list.getEntries()) {
-        if (startTime >= start) state.longestTask = Math.max(state.longestTask, duration);
-      }
-    }).observe({ type: 'longtask' });
+    // The page's own work, not the time between events, because the page may have to wait for a processor.
+    let longestTask = 0;
+    const note = (entries: PerformanceEntryList) => {
+      for (const { startTime, duration } of entries) if (startTime >= start) longestTask = Math.max(longestTask, duration);
+    };
+    const tasks = new PerformanceObserver((list) => note(list.getEntries()));
+    tasks.observe({ type: 'longtask' });
+    const stage = document.getElementById('stage')!;
+    const messages = new MutationObserver(() => {
+      const [message, seconds] = /Parsing… (\d+\.\d) s/.exec(stage.textContent!) ?? [];
+      if (!message || Number(seconds) < 0.4) return;
+      messages.disconnect();
+      document.getElementById('cancel')!.click();
+      note(tasks.takeRecords());
+      resolve({ message, longestTask });
+    });
+    messages.observe(stage, { subtree: true, childList: true, characterData: true });
     dispatchEvent(new DragEvent('drop', { dataTransfer: transfer, cancelable: true }));
-  }, generateMesh(120_000, 1));
-  await vi.waitFor(async () => expect(await messageOf(page)).toMatch(/^Parsing… 0\.[4-9] s$/), {
-    timeout: 20_000, interval: 20,
-  });
-  expect(page.workers()).toHaveLength(1);
-  await page.click('#cancel');
+  }), generateMesh(120_000, 1));
+  expect(message).toMatch(/^Parsing… \d+\.\d s$/);
+  // A parse on the page itself would be one task as long as the parse so far.
+  expect(longestTask).toBeLessThan(300);
+  await started;
   await waitForStatus(page, 'cancelled');
   expect(await page.textContent('#status')).toBe('Cancelled graph.gv');
   expect(await messageOf(page)).toBe('');
   await noWorkers(page);
-  const longestTask = await page.evaluate(() => (globalThis as unknown as { longestTask: number }).longestTask);
-  // A parse on the page itself would be one task as long as the parse so far.
-  expect(longestTask).toBeLessThan(300);
 });
 
 test('brings back the same picture, with the selection and matches, after losing the WebGL context', async ({ page }) => {
