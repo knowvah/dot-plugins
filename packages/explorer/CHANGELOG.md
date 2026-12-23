@@ -1,5 +1,22 @@
 # Changelog
 
+## [4.5.0](https://github.com/knowvah/dot-plugins/compare/dot-explorer-v4.4.0...dot-explorer-v4.5.0) (2026-12-23)
+
+
+### Features
+
+* **explorer:** draw curves, node sizes and colors ([0b50048](https://github.com/knowvah/dot-plugins/commit/0b50048f83585a55063ec9e6926c8cbf5c8db770))
+* **explorer:** glide with keys, and add on-screen controls ([11a893b](https://github.com/knowvah/dot-plugins/commit/11a893b96abd3df77024be32c86c98980ad3282d))
+* **explorer:** show the real drawing from the file ([1651883](https://github.com/knowvah/dot-plugins/commit/165188370ed6c9fd3c3b8e4fa46397c749912042))
+
+## [4.4.0](https://github.com/knowvah/dot-plugins/compare/dot-explorer-v4.3.0...dot-explorer-v4.4.0) (2026-12-23)
+
+
+### Features
+
+* **explorer:** let the host lay out files without positions ([047b428](https://github.com/knowvah/dot-plugins/commit/047b428c482700730cd05b4189fc0cbadcb41655))
+* **explorer:** let the host lay out files without positions ([f20707f](https://github.com/knowvah/dot-plugins/commit/f20707f8136cb9ead3045a398646dd58bd3ca07e))
+
 ## [4.3.0](https://github.com/knowvah/dot-plugins/compare/dot-explorer-v4.2.1...dot-explorer-v4.3.0) (2026-12-23)
 
 
