@@ -22,13 +22,14 @@ test('keeps answering while a large file is parsed, and stops when cancelled', a
   await page.evaluate((source) => {
     const transfer = new DataTransfer();
     transfer.items.add(new File([source], 'graph.gv'));
-    const state = Object.assign(globalThis, { longestGap: 0 });
-    let last = performance.now();
-    setInterval(() => {
-      const now = performance.now();
-      state.longestGap = Math.max(state.longestGap, now - last);
-      last = now;
-    }, 10);
+    // The page's own work, not the time between events: on a busy machine the page may have to wait for a processor.
+    const state = Object.assign(globalThis, { longestTask: 0 });
+    const start = performance.now();
+    new PerformanceObserver((list) => {
+      for (const { startTime, duration } of list.getEntries()) {
+        if (startTime >= start) state.longestTask = Math.max(state.longestTask, duration);
+      }
+    }).observe({ type: 'longtask' });
     dispatchEvent(new DragEvent('drop', { dataTransfer: transfer, cancelable: true }));
   }, generateMesh(120_000, 1));
   await vi.waitFor(async () => expect(await messageOf(page)).toMatch(/^Parsing… 0\.[4-9] s$/), {
@@ -40,9 +41,9 @@ test('keeps answering while a large file is parsed, and stops when cancelled', a
   expect(await page.textContent('#status')).toBe('Cancelled graph.gv');
   expect(await messageOf(page)).toBe('');
   await noWorkers(page);
-  const longestGap = await page.evaluate(() => (globalThis as unknown as { longestGap: number }).longestGap);
-  // A parse on the page itself would leave one gap as long as the parse so far.
-  expect(longestGap).toBeLessThan(300);
+  const longestTask = await page.evaluate(() => (globalThis as unknown as { longestTask: number }).longestTask);
+  // A parse on the page itself would be one task as long as the parse so far.
+  expect(longestTask).toBeLessThan(300);
 });
 
 test('brings back the same picture, with the selection and matches, after losing the WebGL context', async ({ page }) => {
