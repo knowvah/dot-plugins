@@ -1,5 +1,6 @@
 import type { Attribute } from './columns.js';
 import type { SceneData } from './extract.js';
+import type { FocusedGraph } from './focus.js';
 
 export type LoadStep = 'parsing' | 'preparing';
 export type ItemKind = 'node' | 'edge';
@@ -37,8 +38,15 @@ export interface Drawings {
   nodes: string[][];
   edges: string[][];
 }
-export type Query = SearchQuery | DetailsQuery | DrawingsQuery;
-export type Answer = SearchResult | Details | Drawings;
+/** What the graph looks like around a node. */
+export interface FocusQuery {
+  type: 'focus';
+  node: number;
+  /** The node that has the focus now. Missing while the graph is shown as in the file. */
+  from?: number | undefined;
+}
+export type Query = SearchQuery | DetailsQuery | DrawingsQuery | FocusQuery;
+export type Answer = SearchResult | Details | Drawings | FocusedGraph;
 
 /** Naming more than this many matches helps nobody, and there may be 100,000. */
 export const MAX_LISTED = 100;

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createDataClient } from '../src/data/client.js';
+import type { FocusedGraph } from '../src/data/focus.js';
 import { sceneOf } from './helpers/scenes.js';
 import type { FinalReply, LoadStep } from '../src/data/protocol.js';
 import { FakeWorker, fakeWorkers } from './helpers/fake-worker.js';
@@ -127,6 +128,17 @@ describe('an open file', () => {
     worker.reply({ type: 'answer', id: asked()[1]!.id, answer: DETAILS });
     worker.reply({ type: 'answer', id: asked()[0]!.id, answer: FOUND });
     expect([await found, await details]).toEqual([FOUND, DETAILS]);
+  });
+
+  it('asks for a focus, and drops the answer to an older one', async () => {
+    const { client, worker, asked } = await openFile();
+    const [older, newer] = [client.focus(4), client.focus(5, 2)];
+    await vi.waitFor(() => expect(asked()).toHaveLength(2));
+    expect(asked().map(({ query }) => query)).toEqual([{ type: 'focus', node: 4, from: undefined }, { type: 'focus', node: 5, from: 2 }]);
+    const answer = {} as FocusedGraph;
+    worker.reply({ type: 'answer', id: asked()[1]!.id, answer });
+    expect(await older).toBeUndefined();
+    expect(await newer).toBe(answer);
   });
 
   it('asks for drawings', async () => {

@@ -11,13 +11,13 @@ function handle(source: string) {
 afterEach(() => void vi.restoreAllMocks());
 
 it('replies with the scene and working indexes, and keeps the names', () => {
-  const { reply, columns, steps } = handle('digraph { a [pos="0,0"]; b [pos="10,0"]; a -> b }');
+  const { reply, file, steps } = handle('digraph { a [pos="0,0"]; b [pos="10,0"]; a -> b }');
   expect(steps).toEqual(['parsing', 'preparing']);
   if (reply.type !== 'ready') throw new Error(`Unexpected reply: ${reply.type}`);
   expect([reply.scene.nodeCount, reply.scene.edgeCount]).toEqual([2, 1]);
   expect(openIndex(reply.index).search(0, -1, 1, 1)).toEqual([1]);
   expect(openIndex(reply.edgeIndex).search(-0.1, -1, 0.1, 1)).toEqual([0]);
-  expect(columns!.names.text).toBe('ab');
+  expect(file!.columns.names.text).toBe('ab');
 });
 
 it('reports the exact line and column of a syntax error, without logging it', () => {
@@ -37,9 +37,9 @@ it('is ready with no index for an empty graph', () => {
 it('asks for a layout, with exact counts, if any node has no position', () => {
   const positioned = ['a', 'b', 'c'].map((name, i) => `${name} [pos="${i},0"]`);
   const others = ['d', 'e', 'f', 'g', 'h', 'i', 'j'];
-  const { reply, columns } = handle(`graph { ${[...positioned, ...others].join('; ')} }`);
+  const { reply, file } = handle(`graph { ${[...positioned, ...others].join('; ')} }`);
   expect(reply).toEqual({ type: 'needs-layout', nodes: 10, positioned: 3 });
-  expect(columns).toBeUndefined();
+  expect(file).toBeUndefined();
 });
 
 it('reports a failure that has no location by its message alone', () => {

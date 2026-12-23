@@ -32,6 +32,11 @@ it('opens a file, gives its buffers away, then answers questions about it', () =
   send({ type: 'ask', id: 7, query: { type: 'search', text: 'b' } });
   expect(scope.postMessage).toHaveBeenLastCalledWith(
     { type: 'answer', id: 7, answer: { nodes: Uint32Array.of(1), names: ['b'] } }, []);
+
+  // The scene has been given away, but the worker can still work on the graph.
+  send({ type: 'ask', id: 8, query: { type: 'focus', node: 1 } });
+  const [reply, given] = scope.postMessage.mock.lastCall!;
+  expect([given, reply]).toEqual([[], { type: 'answer', id: 8, answer: expect.objectContaining({ origin: { x: 0.5, y: 0.5 } }) }]);
 });
 
 it('gives nothing away with an error, or for the missing indexes of an empty graph', () => {

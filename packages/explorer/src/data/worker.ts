@@ -1,5 +1,4 @@
-import { answer } from './answer.js';
-import type { GraphColumns } from './columns.js';
+import { answer, type OpenFile } from './answer.js';
 import { handleFile } from './handle-file.js';
 import type { WorkerReply, WorkerRequest } from './protocol.js';
 
@@ -18,15 +17,16 @@ function buffersOf(reply: WorkerReply): ArrayBufferLike[] {
   return [...arrays.map(({ buffer }) => buffer), ...indexes];
 }
 
-let columns: GraphColumns | undefined;
+let file: OpenFile | undefined;
 
 scope.onmessage = ({ data }) => {
   if (data.type === 'open') {
-    const { reply, columns: kept } = handleFile(data.bytes, (step) => scope.postMessage({ type: 'progress', step }, []));
-    columns = kept;
+    const { reply, file: kept } = handleFile(data.bytes, (step) => scope.postMessage({ type: 'progress', step }, []));
+    file = kept;
     scope.postMessage(reply, buffersOf(reply));
   } else {
-    // The page asks only after a `ready` reply, which comes with columns.
-    scope.postMessage({ type: 'answer', id: data.id, answer: answer(columns!, data.query) }, []);
+    // The page asks only after a `ready` reply, which comes with a file.
+    // Answers are copied, not given away: the worker keeps the last focus.
+    scope.postMessage({ type: 'answer', id: data.id, answer: answer(file!, data.query) }, []);
   }
 };

@@ -47,10 +47,13 @@ async function drawPreview(svg: string) {
   return { image, size, pixelsPerPoint, origin };
 }
 
+const NO_FOCUS = () => {
+  throw new Error('Not used here');
+};
 async function drawingOf(scene: SceneData, columns: ReturnType<typeof createColumns>, view: View, size: Size): Promise<Drawing> {
   const exact = createExact({
     source: { scene, nodes: openIndex(buildNodeIndex(scene)), edges: openIndex(buildEdgeIndex(scene)) },
-    client: { drawings: async (query) => answer(columns, { type: 'drawings', ...query }) as Drawings },
+    client: { drawings: async (query) => answer({ columns, focus: NO_FOCUS }, { type: 'drawings', ...query }) as Drawings },
     onArrived: () => {},
   });
   await exact.prepare(view, size);
