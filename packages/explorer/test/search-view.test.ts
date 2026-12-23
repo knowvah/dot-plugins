@@ -11,7 +11,7 @@ let search: ReturnType<typeof createSearch>;
 let graph: ReturnType<typeof fakeGraph>;
 
 const fakeGraph = () => ({
-  ready: Promise.resolve(), destroy: vi.fn(), setMatches: vi.fn<GraphView['setMatches']>(), jumpTo: vi.fn<GraphView['jumpTo']>(),
+  ready: Promise.resolve(), destroy: vi.fn(), setMatches: vi.fn<GraphView['setMatches']>(), jumpTo: vi.fn<GraphView['jumpTo']>(), toggleFocus: vi.fn(),
   fit: vi.fn(), glide: { press: vi.fn(), release: vi.fn(), stop: vi.fn() },
 });
 

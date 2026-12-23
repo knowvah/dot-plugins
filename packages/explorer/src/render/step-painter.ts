@@ -193,11 +193,15 @@ const PAINTERS: { [Op in DrawStep['op']]: (context: Context, pen: Pen, step: Ste
   font: (_, pen, { name, size }) => void (pen.font = { name, size }),
   flags: (_, pen, { bits }) => void (pen.flags = bits),
   style: (_, pen, { style }) => setStyle(pen, style),
+  move: (context, _, { dx, dy }) => context.translate(dx, dy),
 };
 
 /** Draws one list of steps. The context must already turn points of the file, y up, into pixels. */
 export function paintSteps(context: Context, steps: readonly DrawStep[]): void {
   const pen = newPen();
+  const isMoved = steps[0]?.op === 'move';
+  if (isMoved) context.save();
   context.miterLimit = MITER_LIMIT;
   for (const step of steps) (PAINTERS[step.op] as (context: Context, pen: Pen, step: DrawStep) => void)(context, pen, step);
+  if (isMoved) context.restore();
 }

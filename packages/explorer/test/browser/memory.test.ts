@@ -4,8 +4,8 @@ import { browserTests, chooseFile, goToMatch, noWorkers, openGraph, searchFor, s
 import { generateTree } from '../helpers/generate.js';
 
 const test = browserTests();
-/** Each new view compiles its shaders in software, which takes about a second, and longer in CI. */
-const MANY_VIEWS_MS = 180_000;
+/** Only to end a test that hangs. Drawing in software takes seconds per round, and far longer on a busy machine. */
+const MANY_VIEWS_MS = 600_000;
 
 interface Usage {
   heap: number;
@@ -28,7 +28,7 @@ function growth(usage: Usage[], key: keyof Usage): number {
   return lowest(usage.slice(-5)) - lowest(usage.slice(3, 8));
 }
 
-test('leaves no workers behind and stops using more memory after 20 rounds of opening, searching and closing', async ({ page }) => {
+test('leaves no workers behind and stops using more memory after 20 rounds of opening, searching, focusing and closing', async ({ page }) => {
   const session = await page.context().newCDPSession(page);
   const nodes = 3_000;
   const source = generateTree(nodes, 1);
@@ -37,6 +37,9 @@ test('leaves no workers behind and stops using more memory after 20 rounds of op
     await openGraph(page, source);
     await searchFor(page, 'host 1');
     await goToMatch(page, 'n1');
+    await page.click('#stage button[aria-pressed="false"]');
+    await page.locator('#stage button[aria-pressed="true"]').waitFor();
+    await settle(page);
     await page.click('#close');
     await settle(page);
     usage.push(await readUsage(session));

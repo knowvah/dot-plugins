@@ -1,3 +1,4 @@
+import type { SceneData } from '../data/extract.js';
 import type { View } from '../logic/camera.js';
 import { type Marks, NO_MARKS } from '../logic/marks.js';
 
@@ -6,6 +7,7 @@ export interface Surface {
   /** Settles when the graph is first drawn, or cannot be. */
   readonly ready: Promise<void>;
   setView(view: View, marksOnly: boolean): void;
+  setScene(scene: SceneData, marks: Marks): void;
   setMarks(marks: Marks): void;
   /** May itself report a lost context. */
   destroy(): void;
@@ -17,6 +19,7 @@ export interface SurfaceEvents {
 }
 
 export interface SurfaceState {
+  scene: SceneData;
   view: View;
   marks: Marks;
   marksOnly: boolean;
@@ -28,10 +31,11 @@ const LOST_WHILE_STARTING = 'The WebGL context was lost before the graph could b
 
 /**
  * Keeps one surface alive. deck.gl stays blank after its WebGL context is lost, so a lost
- * surface is replaced by a new one with the same camera and marks.
+ * surface is replaced by a new one with the same graph, camera and marks.
  */
 export function keepSurface(start: StartSurface, onError: (error: Error) => void) {
   let current: Surface | undefined;
+  let scene: SceneData;
   let view: View;
   let marks = NO_MARKS;
   let marksOnly = false;
@@ -59,7 +63,7 @@ export function keepSurface(start: StartSurface, onError: (error: Error) => void
       end();
       tryBegin();
     };
-    const surface = start({ view, marks, marksOnly }, { onLost: whenCurrent(replace), onError: whenCurrent(onError) });
+    const surface = start({ scene, view, marks, marksOnly }, { onLost: whenCurrent(replace), onError: whenCurrent(onError) });
     current = surface;
     const onDrawn = () => {
       drawn = hasDrawn = true;
@@ -76,8 +80,8 @@ export function keepSurface(start: StartSurface, onError: (error: Error) => void
   };
 
   return {
-    mount(...initial: [view: View, marksOnly: boolean]): Promise<void> {
-      [view, marksOnly] = initial;
+    mount(...initial: [scene: SceneData, view: View, marksOnly: boolean]): Promise<void> {
+      [scene, view, marksOnly] = initial;
       return new Promise((resolve, reject) => {
         mountSettled = { resolve, reject };
         tryBegin();
@@ -86,6 +90,10 @@ export function keepSurface(start: StartSurface, onError: (error: Error) => void
     setView(...next: [view: View, marksOnly: boolean]): void {
       [view, marksOnly] = next;
       current?.setView(...next);
+    },
+    setScene(...next: [scene: SceneData, marks: Marks]): void {
+      [scene, marks] = next;
+      current?.setScene(...next);
     },
     setMarks(next: Marks): void {
       marks = next;

@@ -113,3 +113,13 @@ export function shiftClearOf({ left, bottom }: Corner, { x, y }: Point, margin: 
 export function centreOn(view: View, { x, y }: Point, readable: number, range: ZoomRange): View {
   return { cx: x, cy: y, scale: Math.max(view.scale, Math.min(readable, range.max)) };
 }
+
+/**
+ * A view on the way between two others, with `part` from 0 to 1. The point 0,0 crosses the screen in a straight
+ * line, which is what the eye follows when that is the node that was clicked.
+ */
+export function viewBetween(from: View, to: View, part: number): View {
+  const scale = from.scale * (to.scale / from.scale) ** part;
+  const across = (a: number, b: number) => (a * from.scale * (1 - part) + b * to.scale * part) / scale;
+  return { cx: across(from.cx, to.cx), cy: across(from.cy, to.cy), scale };
+}

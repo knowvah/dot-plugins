@@ -4,7 +4,10 @@ import type { View } from '../src/logic/camera.js';
 import { type Marks, NO_MARKS } from '../src/logic/marks.js';
 import { keepSurface, type Surface, type SurfaceEvents, type SurfaceState } from '../src/render/surface.js';
 import { assertWebGL2 } from '../src/render/webgl.js';
+import { sceneOf } from './helpers/scenes.js';
 
+const SCENE = sceneOf('graph { a }');
+const OTHER = sceneOf('graph { b }');
 const VIEW: View = { cx: 0, cy: 0, scale: 1 };
 const MOVED: View = { cx: 0.3, cy: 0.2, scale: 50 };
 const MARKS: Marks = { matches: Uint32Array.of(1, 2), selected: { kind: 'edge', index: 0 } };
@@ -19,7 +22,7 @@ function fakeSurfaces() {
     let fail!: (error: Error) => void;
     const ready = new Promise<void>((resolve, reject) => ([draw, fail] = [resolve, reject]));
     // Like deck.gl, ending a surface can itself report a lost context.
-    const surface = { ready, setView: vi.fn(), setMarks: vi.fn(), destroy: vi.fn(() => events.onLost()) };
+    const surface = { ready, setView: vi.fn(), setScene: vi.fn(), setMarks: vi.fn(), destroy: vi.fn(() => events.onLost()) };
     all.push({ state, events, surface, draw, fail });
     return surface;
   };
@@ -30,7 +33,7 @@ async function mounted() {
   const { all, start } = fakeSurfaces();
   const onError = vi.fn();
   const keeper = keepSurface(start, onError);
-  const ready = keeper.mount(VIEW, false);
+  const ready = keeper.mount(SCENE, VIEW, false);
   all[0]!.draw();
   await ready;
   return { all, onError, keeper };
@@ -41,18 +44,26 @@ describe('a lost context', () => {
     const { all, keeper, onError } = await mounted();
     keeper.setView(MOVED, true);
     expect(all[0]!.surface.setView).toHaveBeenCalledWith(MOVED, true);
-    expect(all[0]!.state).toEqual({ view: VIEW, marks: NO_MARKS, marksOnly: false });
+    expect(all[0]!.state).toEqual({ scene: SCENE, view: VIEW, marks: NO_MARKS, marksOnly: false });
     keeper.setMarks(MARKS);
     expect(all[0]!.surface.setMarks).toHaveBeenCalledWith(MARKS);
     all[0]!.events.onLost();
     expect(all).toHaveLength(2);
-    expect(all[1]!.state).toEqual({ view: MOVED, marks: MARKS, marksOnly: true });
+    expect(all[1]!.state).toEqual({ scene: SCENE, view: MOVED, marks: MARKS, marksOnly: true });
     expect(all[0]!.surface.destroy).toHaveBeenCalledTimes(1);
     all[0]!.events.onLost();
     expect(all).toHaveLength(2);
     keeper.setView(VIEW, false);
     expect(all[1]!.surface.setView).toHaveBeenCalledWith(VIEW, false);
     expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('is rebuilt with the graph that was shown last', async () => {
+    const { all, keeper } = await mounted();
+    keeper.setScene(OTHER, MARKS);
+    expect(all[0]!.surface.setScene).toHaveBeenCalledWith(OTHER, MARKS);
+    all[0]!.events.onLost();
+    expect(all[1]!.state).toEqual({ scene: OTHER, view: VIEW, marks: MARKS, marksOnly: false });
   });
 
   it('can be rebuilt again after a second loss', async () => {
@@ -105,7 +116,7 @@ describe('a failed rebuild', () => {
       if (++calls > 1) throw new Error('Cannot create');
       return start(state, events);
     }, onError);
-    const ready = keeper.mount(VIEW, false);
+    const ready = keeper.mount(SCENE, VIEW, false);
     all[0]!.draw();
     await ready;
     all[0]!.events.onLost();
@@ -117,7 +128,7 @@ describe('mounting', () => {
   it('rejects if the first surface fails, without calling onError', async () => {
     const { all, start } = fakeSurfaces();
     const onError = vi.fn();
-    const ready = keepSurface(start, onError).mount(VIEW, false);
+    const ready = keepSurface(start, onError).mount(SCENE, VIEW, false);
     all[0]!.fail(new Error('Bad driver'));
     await expect(ready).rejects.toThrow('Bad driver');
     expect(onError).not.toHaveBeenCalled();
@@ -126,7 +137,7 @@ describe('mounting', () => {
   it('settles if destroyed before the first draw', async () => {
     const { all, start } = fakeSurfaces();
     const keeper = keepSurface(start, vi.fn());
-    const ready = keeper.mount(VIEW, false);
+    const ready = keeper.mount(SCENE, VIEW, false);
     keeper.destroy();
     expect(await ready).toBeUndefined();
     expect(all[0]!.surface.destroy).toHaveBeenCalledTimes(1);

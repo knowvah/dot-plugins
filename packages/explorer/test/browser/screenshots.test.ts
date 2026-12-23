@@ -1,6 +1,6 @@
 import type { Page } from 'playwright';
 import { expect } from 'vitest';
-import { browserTests, chooseFile, goToMatch, openGraph, pressKeys, REMOTE_BROWSER, searchFor, settle, waitForStatus } from '../helpers/browser.js';
+import { browserTests, chooseFile, goToMatch, openGraph, pressKeys, REMOTE_BROWSER, searchFor, settle, waitForFocus, waitForStatus } from '../helpers/browser.js';
 import { checkBaseline, compareImages, MAX_CHANGED_PIXELS } from '../helpers/compare-images.js';
 import { generateMesh, generateTree } from '../helpers/generate.js';
 
@@ -60,6 +60,13 @@ screenshotTest('draws clusters and the background of a page on its side', async 
     a -> b [pos="e,133,40 87,40 100,40 115,40 125,40", _draw_="c 7 -#000000 B 4 87 40 100 40 115 40 125 40 "]
   }`);
   await checkBaseline('clusters', await stageImage(page), update);
+});
+
+screenshotTest('draws the graph around one node', async ({ page }) => {
+  await openGraph(page, generateMesh(2000, 1));
+  await page.getByRole('button', { name: 'Focus' }).click();
+  await waitForFocus(page, true);
+  await checkBaseline('focus', await stageImage(page), update);
 });
 
 screenshotTest('explains what to do when a graph has no positions', async ({ page }) => {

@@ -134,3 +134,10 @@ describe('text', () => {
     expect(drawn('S 5 -invis T 0 0 0 9 1 -a ')).toEqual([]);
   });
 });
+
+it('moves a list of steps, and only that list', () => {
+  const { context, log } = recordingContext();
+  paintSteps(context, [{ op: 'move', dx: 3, dy: -4 }, ...parseXdot('e 1 2 5 5 ')]);
+  expect(only(log, 'save', 'translate', 'ellipse', 'restore').map((entry) => entry.split(' ').slice(0, 3).join(' ')))
+    .toEqual(['save', 'translate 3 -4', 'ellipse 1 2', 'restore']);
+});

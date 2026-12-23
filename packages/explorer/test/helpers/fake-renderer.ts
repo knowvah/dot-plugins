@@ -37,6 +37,10 @@ export function fakeRenderers(mount: () => Promise<void> = async () => {}) {
         renderer.views.push(view);
         renderer.drawing = drawing;
       },
+      setScene(scene, marks) {
+        renderer.scene = scene;
+        renderer.marks = marks;
+      },
       setMarks: (marks) => void (renderer.marks = marks),
       setLabels: (labels) => void (renderer.labels = labels),
       destroy: vi.fn<() => void>(),

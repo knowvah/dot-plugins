@@ -9,13 +9,14 @@ import { fillParent } from './style.js';
 export interface ExactCanvas {
   /** Without a drawing it shows only the page and its clusters. */
   draw(view: View, drawing: Drawing | undefined): void;
+  setBackdrop(backdrop: Geometry['backdrop']): void;
   destroy(): void;
 }
 
 /** A 2D canvas with the drawing from the file. Text is only ever drawn, so it cannot become HTML. */
 export function createExactCanvas(container: HTMLElement, geometry: Pick<Geometry, 'frame' | 'backdrop'>): ExactCanvas {
   const { unit, left, bottom, turned } = geometry.frame;
-  const backdropIn = createBackdrop(geometry.backdrop);
+  let backdropIn = createBackdrop(geometry.backdrop);
   const canvas = document.createElement('canvas');
   // For tests: this is not the canvas of the graphics card.
   canvas.dataset['layer'] = 'exact';
@@ -41,6 +42,7 @@ export function createExactCanvas(container: HTMLElement, geometry: Pick<Geometr
       else context.setTransform(zoom, 0, 0, -zoom, x, y);
       for (const steps of [...behind, ...(drawing ?? [])]) paintSteps(context, steps);
     },
+    setBackdrop: (backdrop) => void (backdropIn = createBackdrop(backdrop)),
     destroy: () => canvas.remove(),
   };
 }

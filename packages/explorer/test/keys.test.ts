@@ -3,13 +3,13 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { attachKeys } from '../src/view/keys.js';
 
 const glide = { press: vi.fn(), release: vi.fn() };
-const fit = vi.fn();
+const [fit, toggleFocus] = [vi.fn(), vi.fn()];
 let element: HTMLElement;
 let detach: () => void;
 
 beforeEach(() => {
   element = document.createElement('div');
-  detach = attachKeys(element, { glide, fit });
+  detach = attachKeys(element, { glide, fit, toggleFocus });
 });
 afterEach(() => {
   detach();
@@ -78,4 +78,15 @@ it('lets go and listens no more after being detached', () => {
   expect(glide.release.mock.calls).toEqual([['left']]);
   send('keydown', 'ArrowRight');
   expect(glide.press).toHaveBeenCalledTimes(1);
+});
+
+it('turns the focus on or off with F, once for each press', () => {
+  expect(send('keydown', 'f').defaultPrevented).toBe(true);
+  send('keydown', 'f', { repeat: true });
+  expect(toggleFocus).toHaveBeenCalledTimes(1);
+  send('keydown', 'F', { shiftKey: true });
+  expect(toggleFocus).toHaveBeenCalledTimes(2);
+  // This is the search.
+  expect(send('keydown', 'f', { ctrlKey: true }).defaultPrevented).toBe(false);
+  expect(toggleFocus).toHaveBeenCalledTimes(2);
 });
