@@ -229,6 +229,23 @@ describe('explorer in VS Code', () => {
     assert.doesNotMatch(log + JSON.stringify(messages), /secret/);
   });
 
+  it('keeps the on-screen controls where the user put them, for the next file', async () => {
+    const corner = (move: boolean) => inWebview<string>('the controls', `
+      const handle = page.querySelector('[aria-label^="Move these controls"]');
+      if (${move}) handle?.click();
+      return handle?.getAttribute('aria-label').split('at the ')[1];`);
+    await explore(SMALL);
+    await nextResult();
+    assert.equal(await corner(false), 'bottom right.');
+    assert.equal(await corner(true), 'bottom left.');
+    await until('the report', () => messages.find(({ type }) => type === 'controls-moved'));
+    await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+    await explore(SMALL);
+    await nextResult(2);
+    assert.equal(await corner(false), 'bottom left.');
+    for (let i = 0; i < 3; i++) await corner(true); // Back to where the next test expects them.
+  });
+
   describe('a file without positions', () => {
     const withoutPositions = (nodes: number) => generateMesh(nodes, 1).replace(/pos="[^"]*", /g, '');
     const title = (text: string) =>
@@ -266,6 +283,24 @@ describe('explorer in VS Code', () => {
       });
       assert.doesNotMatch(log, /secret_node/);
       await processesEnd();
+    });
+
+    it('is drawn as in the preview, not as a plain oval', async () => {
+      await explore('digraph { a [shape=box, style=filled, fillcolor="#ff0000", label="", width=3, height=3] }');
+      await nextResult();
+      // In a square corner of the box, where an oval of that size would have nothing.
+      const red = await inWebview<number>('the drawing', `
+        const canvas = page.querySelector('#stage canvas[data-layer="exact"]');
+        const { width, height } = canvas;
+        const { data } = canvas.getContext('2d').getImageData(0, 0, width, height);
+        const isRed = (x, y) => { const i = 4 * (y * width + x); return data[i] > 200 && data[i + 1] < 50 && data[i + 3] > 200; };
+        let [left, right, top, bottom, count] = [width, 0, height, 0, 0];
+        for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (isRed(x, y)) {
+          count++;
+          [left, right, top, bottom] = [Math.min(left, x), Math.max(right, x), Math.min(top, y), Math.max(bottom, y)];
+        }
+        return count === 0 ? undefined : count / ((right - left + 1) * (bottom - top + 1));`);
+      assert.ok(red > 0.95, `${red} of the box is red`); // An oval would fill 0.79.
     });
 
     it('can be cancelled while it is laid out, and started again', async () => {
