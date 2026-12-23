@@ -51,6 +51,13 @@ resolved defaults with the output of the C build.
 - **Lost context:** forced with the `WEBGL_lose_context` extension, then compared
   with the screenshot from before.
 
+## Websites
+
+- **Real builds:** webpack and VitePress build small sites with a copy of the built
+  package, as npm would install it. A linked package would hide problems.
+- **In a real browser:** late loading, failures, several on one page, a strict content
+  policy, scrolling and swiping past, and moving to another page.
+
 ## Performance
 
 CI machines have no GPU and vary in speed, so they cannot measure frame rate.
