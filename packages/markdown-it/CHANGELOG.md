@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.8.0](https://github.com/knowvah/dot-plugins/compare/dot-markdown-it-v4.7.0...dot-markdown-it-v4.8.0) (2026-12-24)
+
+
+### Miscellaneous Chores
+
+* **dot-markdown-it:** Synchronize npm packages versions
+
 ## [4.7.0](https://github.com/knowvah/dot-plugins/compare/dot-markdown-it-v4.6.0...dot-markdown-it-v4.7.0) (2026-12-23)
 
 
