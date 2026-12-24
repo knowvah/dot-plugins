@@ -39,3 +39,18 @@ test('brings back the same picture of a focus after losing the WebGL context', a
   await page.waitForSelector('#stage canvas:not([data-layer]):not([data-lost])', { state: 'attached' });
   await expect.poll(async () => compareImages(await pictureOf(page), before).changed).toBe(0);
 });
+
+test('draws arrowheads around a node of a directed graph', async ({ page }) => {
+  const pictures = [];
+  for (const source of [GRAPH, GRAPH.replace('graph', 'digraph').replaceAll('--', '->')]) {
+    await openGraph(page, source);
+    await button(page).click();
+    await waitForFocus(page, true);
+    await page.mouse.move(0, 0);
+    pictures.push(await pictureOf(page));
+  }
+  // Only the heads differ: some pixels each, for a few edges.
+  const { changed } = compareImages(pictures[0]!, pictures[1]!);
+  expect(changed).toBeGreaterThan(50);
+  expect(changed).toBeLessThan(5_000);
+});

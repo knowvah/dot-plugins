@@ -147,7 +147,9 @@ fits on the screen. A larger dot holds more nodes.
 - It starts at the selected node, or else at the one nearest the middle.
 - Click a node to move the focus to it. Click a dot to move the focus to a node inside it.
 - Stepping through search matches moves the focus too. A dot is highlighted if it holds a match.
-- Edges are straight lines, and clusters and the background are hidden.
+- Edges are straight lines. In a directed graph they have arrowheads between nodes that are not
+  merged. Lines to a dot have none, because they may stand for edges in both directions.
+- Clusters and the background are hidden.
 - The first use of a large file takes a moment to prepare.
 
 ### What is drawn

@@ -1,4 +1,5 @@
 import type { SceneData } from '../data/extract.js';
+import { arrowhead } from './arrow.js';
 import { OUTLINE } from './outline.js';
 import type { DrawStep } from './xdot.js';
 
@@ -8,7 +9,6 @@ const LINE_HEIGHT = 16.8;
 /** From the middle of a line of text down to its baseline. */
 const BASELINE = 4.2;
 const TEXT_MARGIN = 8;
-const ARROW = { length: 10, halfWidth: 3.5 };
 
 /** Text up to a line break, which also says how that line is aligned. The last line has no break. */
 const LINE = /((?:[^\\\n]|\\(?![nlr]))*)(\\[nlr]|\n|$)/gs;
@@ -46,17 +46,6 @@ export function nodeSteps({ positions, labels, geometry }: SceneData, node: numb
   const colors: DrawStep[] = [{ op: 'fill', paint: hex(nodeFills, node) }, { op: 'pen', paint: hex(nodeLines, node) }];
   const label = labels.text.slice(labels.offsets[node], labels.offsets[node + 1]);
   return [...(outlines[node] === OUTLINE.none ? [] : [...colors, shape]), ...labelSteps(label, { x, y, width, height })];
-}
-
-/** At the end of a curve, pointing the way it ends. */
-function arrowhead(points: number[]): DrawStep[] {
-  const [fromX, fromY, x, y] = points.slice(-4) as [number, number, number, number];
-  const length = Math.hypot(x - fromX, y - fromY);
-  if (length === 0) return [];
-  const [dx, dy] = [(x - fromX) / length, (y - fromY) / length];
-  const [backX, backY] = [x - dx * ARROW.length, y - dy * ARROW.length];
-  const [sideX, sideY] = [-dy * ARROW.halfWidth, dx * ARROW.halfWidth];
-  return [{ op: 'polygon', filled: true, points: [x, y, backX + sideX, backY + sideY, backX - sideX, backY - sideY] }];
 }
 
 /** The same for an edge. Its curves are drawn one by one, because they may not be connected. */

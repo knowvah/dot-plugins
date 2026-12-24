@@ -406,6 +406,9 @@ it stay as they are. Those far away merge into dots, the larger the more they ho
   its new place.
 - **Edges are straight,** because the curves in the file no longer fit. Each pair of dots gets
   one line, and only dots can be clicked. Clusters and the background are hidden.
+- **Arrowheads only between nodes that have not merged,** at one end or both. A line to a
+  merged dot may stand for many edges, in both directions. The heads are always plain:
+  `arrowhead`, `arrowsize` and `dir` are ignored.
 - **Changes take 0.45 seconds,** or none for readers who prefer less motion.
 - **One focus at a time, and no settings:** Smyrna's defaults are used.
 

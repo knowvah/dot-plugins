@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createFocus, focusSource } from '../src/data/focus.js';
+import { ARROW_AT } from '../src/logic/arrow.js';
 import { createDotPainter, createDotScene, dotsOf, mix } from '../src/logic/dot-scene.js';
 import { fakeFisheye } from './helpers/fake-fisheye.js';
 import { sceneOf } from './helpers/scenes.js';
@@ -81,6 +82,20 @@ describe.each([['', 'as it is'], ['rotate=90;', 'turned']])('the exact drawing w
     expect(toScene(line.points[0], line.points[1])[0]).toBeCloseTo(curves[24]!, 5);
     expect(toScene(line.points[2], line.points[3])[0]).toBeCloseTo(curves[30]!, 5);
   });
+});
+
+it('draws an arrowhead at each end that has one, with its tip where the line ends', () => {
+  const { source, dots, scene } = setUp();
+  const arrows = Uint8Array.of(0, ARROW_AT.end, ARROW_AT.start, ARROW_AT.start | ARROW_AT.end);
+  const { edgeSteps } = createDotPainter(source, { ...dots, arrows });
+  const drawn = [0, 1, 2, 3].map((edge) => {
+    const steps = edgeSteps(scene, edge);
+    const { points: [fromX, , toX] } = steps.find(({ op }) => op === 'line') as { points: number[] };
+    const heads = steps.filter(({ op }) => op === 'polygon') as unknown as { filled: boolean; points: number[] }[];
+    // Which end the tip is on, and which way the rest of the head lies.
+    return heads.map(({ filled, points: [tip, , back] }) => [filled, tip === toX ? 'end' : tip === fromX ? 'start' : 'neither', Math.sign(back! - tip!)]);
+  });
+  expect(drawn).toEqual([[], [[true, 'end', -1]], [[true, 'start', 1]], [[true, 'start', 1], [true, 'end', -1]]]);
 });
 
 it.each(['box', 'ellipse'])('ends a line in the middle of a node without a size: %s', (shape) => {
