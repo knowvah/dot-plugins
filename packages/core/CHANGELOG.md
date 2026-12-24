@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.8.0](https://github.com/knowvah/dot-plugins/compare/dot-core-v4.7.0...dot-core-v4.8.0) (2026-12-24)
+
+
+### Miscellaneous Chores
+
+* **dot-core:** Synchronize npm packages versions
+
 ## [4.7.0](https://github.com/knowvah/dot-plugins/compare/dot-core-v4.6.0...dot-core-v4.7.0) (2026-12-23)
 
 

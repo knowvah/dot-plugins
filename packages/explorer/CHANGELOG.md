@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.8.0](https://github.com/knowvah/dot-plugins/compare/dot-explorer-v4.7.0...dot-explorer-v4.8.0) (2026-12-24)
+
+
+### Features
+
+* **explorer:** draw arrowheads in Focus ([adf748a](https://github.com/knowvah/dot-plugins/commit/adf748ad5354010764590ae8d5f2f0014ae91785))
+* **explorer:** draw arrowheads in Focus ([f670fcb](https://github.com/knowvah/dot-plugins/commit/f670fcbc85cde98e5767af67ff7d9840724e44e5))
+
 ## [4.7.0](https://github.com/knowvah/dot-plugins/compare/dot-explorer-v4.6.0...dot-explorer-v4.7.0) (2026-12-23)
 
 

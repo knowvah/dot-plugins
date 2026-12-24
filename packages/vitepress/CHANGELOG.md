@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.8.0](https://github.com/knowvah/dot-plugins/compare/vitepress-plugin-dot-v4.7.0...vitepress-plugin-dot-v4.8.0) (2026-12-24)
+
+
+### Miscellaneous Chores
+
+* **vitepress-plugin-dot:** Synchronize npm packages versions
+
 ## [4.7.0](https://github.com/knowvah/dot-plugins/compare/vitepress-plugin-dot-v4.6.0...vitepress-plugin-dot-v4.7.0) (2026-12-23)
 
 
