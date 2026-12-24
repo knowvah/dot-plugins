@@ -1,6 +1,7 @@
 import type { SceneData } from '../data/extract.js';
 import type { Dots } from '../data/focus.js';
 import type { Frame } from '../data/geometry.js';
+import { ARROW_AT, arrowhead } from './arrow.js';
 import type { Bounds, Point } from './camera.js';
 import { OUTLINE } from './outline.js';
 import type { Drawing, DrawStep } from './xdot.js';
@@ -11,8 +12,8 @@ const EDGE = [128, 128, 128, 255] as const;
 const NUMBERS_PER_CURVE = 8;
 
 const css = (color: readonly number[]) => `#${color.map((value) => value.toString(16).padStart(2, '0')).join('')}`;
-const [EDGE_PEN, MERGED_FILL, MERGED_PEN]: DrawStep[] = [
-  { op: 'pen', paint: css(EDGE) }, { op: 'fill', paint: css(MERGED.fill) }, { op: 'pen', paint: css(MERGED.line) },
+const [EDGE_PEN, EDGE_FILL, MERGED_FILL, MERGED_PEN]: DrawStep[] = [
+  { op: 'pen', paint: css(EDGE) }, { op: 'fill', paint: css(EDGE) }, { op: 'fill', paint: css(MERGED.fill) }, { op: 'pen', paint: css(MERGED.line) },
 ];
 
 function repeated(color: readonly number[], count: number): Uint8ClampedArray {
@@ -102,12 +103,16 @@ export interface DotPainter {
 }
 
 /** Draws dots exactly: a single node as in the file, but in its new place. */
-export function createDotPainter({ positions: homes, geometry: { frame } }: SceneData, { counts, nodes }: Dots): DotPainter {
+export function createDotPainter({ positions: homes, geometry: { frame } }: SceneData, { counts, nodes, arrows }: Dots): DotPainter {
   const pointAt = (values: Float32Array, i: number) => toFile(frame, values[i * 2]!, values[i * 2 + 1]!);
   return {
     edgeSteps({ geometry: { curves } }, edge) {
       const [from, to] = [pointAt(curves, edge * 4), pointAt(curves, edge * 4 + 3)];
-      return [EDGE_PEN!, { op: 'line', points: [from.x, from.y, to.x, to.y] }];
+      const headAt = (end: number, back: Point, tip: Point) => (arrows[edge]! & end ? arrowhead([back.x, back.y, tip.x, tip.y]) : []);
+      return [
+        EDGE_PEN!, EDGE_FILL!, { op: 'line', points: [from.x, from.y, to.x, to.y] },
+        ...headAt(ARROW_AT.start, to, from), ...headAt(ARROW_AT.end, from, to),
+      ];
     },
     dotSteps({ positions, geometry: { sizes } }, dot, stepsOf) {
       const { x, y } = pointAt(positions, dot);

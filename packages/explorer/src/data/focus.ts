@@ -1,3 +1,4 @@
+import { ARROW_AT } from '../logic/arrow.js';
 import type { Bounds, Point } from '../logic/camera.js';
 import type { SceneData } from './extract.js';
 
@@ -32,6 +33,8 @@ export interface Dots {
   nodes: Uint32Array;
   /** Two dots per edge. */
   edges: Uint32Array;
+  /** Which ends of each edge have an arrowhead, as in `ARROW_AT`. */
+  arrows: Uint8Array;
   /** For every node, its dot. */
   dotOf: Uint32Array;
 }
@@ -54,7 +57,7 @@ export interface FocusedGraph {
 }
 
 /** What the worker keeps of a scene, because the scene itself goes to the page. */
-export type FocusSource = Pick<SceneData, 'positions' | 'edges'> & { sizes: Float32Array; bounds: Bounds };
+export type FocusSource = Pick<SceneData, 'positions' | 'edges' | 'directed'> & { sizes: Float32Array; bounds: Bounds };
 
 /** Empty space around the nodes near the focus: each gets this many times its own area. */
 const ROOM = 4;
@@ -65,8 +68,8 @@ type Placed = FisheyeView & { sizes: Float32Array };
 
 const pointAt = (positions: Float32Array, place: number): Point => ({ x: positions[place * 2]!, y: positions[place * 2 + 1]! });
 
-export const focusSource = ({ positions, edges, geometry: { sizes, bounds } }: SceneData): FocusSource =>
-  ({ positions: positions.slice(), edges: edges.slice(), sizes: sizes.slice(), bounds });
+export const focusSource = ({ positions, edges, directed, geometry: { sizes, bounds } }: SceneData): FocusSource =>
+  ({ positions: positions.slice(), edges: edges.slice(), directed, sizes: sizes.slice(), bounds });
 
 function boundsOf(positions: Float32Array, sizes?: Float32Array): Bounds {
   const bounds = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
@@ -134,6 +137,22 @@ function edgesBetween(edges: Uint32Array, dotOf: Uint32Array, dotCount: number):
   return found;
 }
 
+/** Only lines between two single nodes have arrows. One to a merged dot may stand for many edges, in both directions. */
+function arrowsOf(source: FocusSource, { edges, counts, dotOf }: Pick<Dots, 'edges' | 'counts' | 'dotOf'>): Uint8Array {
+  const arrows = new Uint8Array(edges.length / 2);
+  if (!source.directed) return arrows;
+  const keyOf = (from: number, to: number) => from * counts.length + to;
+  const directions = new Set<number>();
+  for (let i = 0; i < source.edges.length; i += 2) {
+    const [tail, head] = [dotOf[source.edges[i]!]!, dotOf[source.edges[i + 1]!]!];
+    if (counts[tail] === 1 && counts[head] === 1) directions.add(keyOf(tail, head));
+  }
+  return arrows.map((_, i) => {
+    const [from, to] = [edges[i * 2]!, edges[i * 2 + 1]!];
+    return (directions.has(keyOf(from, to)) ? ARROW_AT.end : 0) | (directions.has(keyOf(to, from)) ? ARROW_AT.start : 0);
+  });
+}
+
 /** Splits the nodes into sets that are together both `before` and `after`. */
 function piecesOf(before: FisheyeView, after: FisheyeView) {
   const known = new Map<number, number>();
@@ -176,15 +195,17 @@ function pairsAt(values: Float32Array, places: ArrayLike<number>): Float32Array 
 const relativeTo = ({ x, y }: Point, positions: Float32Array) => positions.map((value, i) => value - (i % 2 === 0 ? x : y));
 
 /** Every dot starts in the middle of its nodes. */
-function fromFile({ positions }: FocusSource, after: Placed, origin: Point): MovingDots {
+function fromFile({ positions }: FocusSource, after: Placed, arrows: Uint8Array, origin: Point): MovingDots {
   const { positions: ends, sizes, counts, representatives: nodes, itemOf: dotOf } = after;
   return {
-    positions: relativeTo(origin, homesOf(after, positions)), ends, sizes, endSizes: sizes, counts, nodes, dotOf, edges: after.edges,
+    positions: relativeTo(origin, homesOf(after, positions)), ends, sizes, endSizes: sizes, counts, nodes, dotOf, edges: after.edges, arrows,
   };
 }
 
-function between({ edges, sizes: own }: FocusSource, before: Placed, after: Placed, origin: Point): MovingDots {
+function between(source: FocusSource, before: Placed, after: Placed, origin: Point): MovingDots {
+  const own = source.sizes;
   const { pieceOf: dotOf, nodes, counts } = piecesOf(before, after);
+  const edges = edgesBetween(source.edges, dotOf, nodes.length);
   const starts = nodes.map((node) => before.itemOf[node]!);
   const ends = nodes.map((node) => after.itemOf[node]!);
   const itself = pairsAt(own, nodes);
@@ -193,7 +214,7 @@ function between({ edges, sizes: own }: FocusSource, before: Placed, after: Plac
   return {
     positions: relativeTo(origin, pairsAt(before.positions, starts)), ends: pairsAt(after.positions, ends),
     sizes: sizesIn(before.sizes, starts), endSizes: sizesIn(after.sizes, ends),
-    counts, nodes, dotOf, edges: edgesBetween(edges, dotOf, nodes.length),
+    counts, nodes, dotOf, edges, arrows: arrowsOf(source, { edges, counts, dotOf }),
   };
 }
 
@@ -219,10 +240,11 @@ export function createFocus(source: FocusSource, createFisheye: CreateFisheye) {
       if (old !== node && old !== from) views.delete(old);
     }
     const { positions, sizes, counts, representatives: nodes, edges, itemOf: dotOf } = after;
+    const arrows = arrowsOf(source, { edges, counts, dotOf });
     const origin = before ? pointAt(before.positions, before.itemOf[node]!) : pointAt(source.positions, node);
     return {
-      dots: { positions, sizes, counts, nodes, edges, dotOf }, bounds: boundsOf(positions, sizes), origin,
-      moving: before ? between(source, before, after, origin) : fromFile(source, after, origin),
+      dots: { positions, sizes, counts, nodes, edges, arrows, dotOf }, bounds: boundsOf(positions, sizes), origin,
+      moving: before ? between(source, before, after, origin) : fromFile(source, after, arrows, origin),
     };
   };
 }

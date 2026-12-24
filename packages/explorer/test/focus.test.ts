@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { type CreateFisheye, createFocus, type FocusedGraph, focusSource } from '../src/data/focus.js';
+import { ARROW_AT } from '../src/logic/arrow.js';
 import { fakeFisheye } from './helpers/fake-fisheye.js';
 import { sceneOf } from './helpers/scenes.js';
 
@@ -90,6 +91,41 @@ describe('moving to another focus', () => {
 
   it('joins the pieces with every edge once', () => {
     expect(pairs(moving.edges)).toEqual([[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8]]);
+  });
+});
+
+describe('the arrows between nodes', () => {
+  /** n0 to n11 in a row, with these edges. */
+  const row = (kind: string, edges: string) => sceneOf(
+    `${kind} { node [width=1, height=0.5]; ${Array.from({ length: 12 }, (_, i) => `n${i} [pos="${i * 100},0"];`).join(' ')} ${edges} }`);
+  const EDGES = 'n0 -> n1; n2 -> n1; n2 -> n3; n3 -> n2; n3 -> n4; n4 -> n8';
+
+  it('point the way the edges go, or both ways, and never at or from a merged dot', () => {
+    const { dots, moving } = focusOn(row('digraph', EDGES))(1);
+    expect(pairs(dots.edges)).toEqual([[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]]);
+    expect([...dots.arrows]).toEqual([ARROW_AT.end, ARROW_AT.start, ARROW_AT.start | ARROW_AT.end, 0, 0]);
+    expect(moving.arrows).toEqual(dots.arrows);
+  });
+
+  it('do not depend on the order in which the fisheye gives the two dots', () => {
+    const swapped: CreateFisheye = (graph) => ({
+      focus(node, size) {
+        const view = fakeFisheye(graph).focus(node, size);
+        return { ...view, edges: Uint32Array.from(view.edges, (_, i) => view.edges[i ^ 1]!) };
+      },
+    });
+    const { dots } = createFocus(focusSource(row('digraph', EDGES)), swapped)(1);
+    expect([...dots.arrows]).toEqual([ARROW_AT.start, ARROW_AT.end, ARROW_AT.start | ARROW_AT.end, 0, 0]);
+  });
+
+  it('stay on the way to another focus', () => {
+    const { moving } = focusOn(row('digraph', 'n1 -> n0; n4 -> n8; n9 -> n8; n10 -> n11'))(10, 1);
+    expect(pairs(moving.edges)).toEqual([[0, 1], [4, 5], [5, 6], [7, 8]]);
+    expect([...moving.arrows]).toEqual([ARROW_AT.start, 0, ARROW_AT.start, ARROW_AT.end]);
+  });
+
+  it('are missing in an undirected graph', () => {
+    expect([...focusOn(row('graph', EDGES.replaceAll('->', '--')))(1).dots.arrows]).toEqual([0, 0, 0, 0, 0]);
   });
 });
 
