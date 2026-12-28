@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.10.0](https://github.com/knowvah/dot-plugins/compare/eleventy-plugin-dot-v4.9.0...eleventy-plugin-dot-v4.10.0) (2026-12-28)
+
+
+### Features
+
+* support the nop, nop1 and nop2 engines ([ee048e8](https://github.com/knowvah/dot-plugins/commit/ee048e896031d057f7bd5ca5b3d964b09363e2c1))
+* support the nop, nop1 and nop2 engines ([503d2d0](https://github.com/knowvah/dot-plugins/commit/503d2d093ea751e2d60bbb1a34d49da5097543d5))
+
 ## [4.9.0](https://github.com/knowvah/dot-plugins/compare/eleventy-plugin-dot-v4.8.0...eleventy-plugin-dot-v4.9.0) (2026-12-28)
 
 
