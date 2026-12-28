@@ -53,7 +53,7 @@ commit appears in.
 
 ## How a release happens
 
-Releases are automated — you never bump a version or publish by hand:
+npm releases are automated — you never bump a version or publish by hand:
 
 1. Land Conventional-Commit PRs on `main`.
 2. [release-please](https://github.com/googleapis/release-please) maintains a
@@ -70,5 +70,17 @@ Releases are automated — you never bump a version or publish by hand:
 A new package needs its first version published to npm by hand: npm only lets
 you add a trusted publisher to a package that already exists.
 
-`dot-vscode` is `private` and excluded from the npm release; it ships to the VS
-Code Marketplace / Open VSX separately.
+## Releasing the VS Code extension
+
+`dot-vscode` is `private` and excluded from the npm release. Its version is set by
+hand:
+
+1. In a PR, raise `version` in `packages/vscode/package.json` and add an entry to
+   `packages/vscode/CHANGELOG.md`. If the bundled dot-engine changed, update its
+   version in `packages/vscode/README.md`.
+2. After it merges, run the **Publish VS Code Extension** workflow on `main`, or push
+   a `dot-vscode-v<version>` tag. It publishes one `.vsix` to the VS Code
+   Marketplace and Open VSX.
+
+A store that already has the version is skipped and the run still succeeds, so a
+green run without a new version has published nothing.

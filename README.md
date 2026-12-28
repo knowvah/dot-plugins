@@ -47,6 +47,6 @@ and provenance attestations are attached automatically. At publish time each
 package is packed with `pnpm pack`, so the adapters' `workspace:*` dep on
 `@knowvah/dot-core` is rewritten to the real version in the published tarball.
 
-The `dot-vscode` extension is `private` (excluded from the npm release). It
-publishes separately to the VS Code Marketplace / Open VSX via
-`pnpm --filter dot-vscode package` → `vsce publish` / `ovsx publish`.
+The `dot-vscode` extension is `private` (excluded from the npm release) and has its
+own version. The **Publish VS Code Extension** workflow sends it to the VS Code
+Marketplace and Open VSX; see [CONTRIBUTING.md](CONTRIBUTING.md#releasing-the-vs-code-extension).

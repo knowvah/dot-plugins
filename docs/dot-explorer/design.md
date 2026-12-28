@@ -553,12 +553,12 @@ style-src 'nonce-<random>';
 | **A webview cannot hold `world.gv`** | Crash on open | Did not happen in M0: all of VS Code peaked at 2.7 GB. Smaller machines are untested; fall back to parsing in the extension host |
 | **WebGL2 missing in some webviews** | No viewer | Worked in local VS Code and from a Dev Container in M3. The viewer shows a clear message |
 | **Remote sessions send the file over the network** | Slow open | [Worked from a local Dev Container](../../packages/vscode/bench/results/m3-remote.md) in M3. Not tested over a real network |
-| **The fisheye's triangulation is too slow** | `world.gv` would take minutes to prepare | See below |
+| **The fisheye's triangulation is too slow** | `world.gv` would take minutes to prepare | Solved in M6: it takes 0.58 s. See below |
 | **deck.gl gets in the way later** | Rework in the viewer | Keep it behind a small interface; our own WebGL2 renderer met the same targets in M0 |
 
 **The fisheye's triangulation.** Smyrna triangulates every node once when it
 builds the hierarchy (`makeHier` in `cmd/smyrna/hier.c`), and then only the
-visible nodes on each focus change. dot-engine's `delaunayTri` slows down
+visible nodes on each focus change. Before M6, dot-engine's `delaunayTri` slowed down
 quadratically: 0.09 s for 2,000 points, 0.34 s for 4,000 and 1.8 s for 8,000.
-Extrapolated, `world.gv` would take about 10 minutes. M6 needs a faster
-triangulation that gives the same edges.
+Extrapolated, `world.gv` would have taken about 10 minutes. The fisheye now uses
+Delaunator, which gives the same edges; see the [M6 checks](roadmap.md#m6-topological-fisheye).
