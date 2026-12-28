@@ -1,4 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest';
+import { dataUri, pngOf } from './helpers/images.js';
 import type { WorkerReply, WorkerRequest } from '../src/data/protocol.js';
 
 /** Stands in for the worker's own global. */
@@ -44,4 +45,11 @@ it('gives nothing away with an error, or for the missing indexes of an empty gra
   expect(scope.postMessage.mock.lastCall).toEqual([expect.objectContaining({ type: 'error' }), []]);
   open('graph {}');
   expect(scope.postMessage.mock.lastCall![1]).toHaveLength(10);
+});
+
+it('gives the data of images away too', () => {
+  open(`graph { graph [_image_0_="${dataUri('image/png', pngOf(2, 2, [0, 0, 0, 255]))}"]; a [pos="0,0"] }`);
+  const [ready, transfer] = scope.postMessage.mock.lastCall! as [WorkerReply, unknown[]];
+  if (ready.type !== 'ready') throw new Error(`Unexpected reply: ${ready.type}`);
+  expect(transfer).toContain(ready.scene.geometry.images.get('_image_0_')!.bytes.buffer);
 });

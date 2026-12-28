@@ -4,12 +4,14 @@ import { readGraph } from '@knowvah/dot-engine/api';
 import { answer } from '../../src/data/answer.js';
 import { createColumns } from '../../src/data/columns.js';
 import { extract, type SceneData } from '../../src/data/extract.js';
+import { readImages } from '../../src/data/images.js';
 import type { Drawings } from '../../src/data/protocol.js';
 import { buildEdgeIndex, buildNodeIndex, openIndex } from '../../src/data/spatial.js';
 import type { Size, View } from '../../src/logic/camera.js';
 import type { Drawing } from '../../src/logic/xdot.js';
 import { createExactCanvas } from '../../src/render/exact-canvas.js';
 import { createExact } from '../../src/view/exact.js';
+import { MAX_DIFFERENT } from './max-different.js';
 
 export interface Comparison {
   /** Pixels that look different, for every pixel that is not blank in the preview. */
@@ -23,9 +25,11 @@ const ZOOM = 2;
 const MAX_SIZE = 2_400;
 /** Out of 255, after a slight blur. Thin lines may be half a pixel apart. */
 const VISIBLE = 60;
+/** Images arrive after the rest. */
+const IMAGES_WITHIN_MS = 5_000;
 
-/** The explorer never loads anything a file asks for. */
-const NOT_DRAWN = 'image';
+/** The explorer draws only images whose data is in the file. */
+const NOT_DRAWN = 'image:not([*|href^="data:"])';
 
 /** The SVG as an image, and where point 0,0 of the file is in it. */
 async function drawPreview(svg: string) {
@@ -86,7 +90,7 @@ function findDifferences(preview: Uint8ClampedArray, explorer: Uint8ClampedArray
 
 async function compare(xdot: string, svg: string): Promise<Comparison> {
   const reader = readGraph(parse(xdot));
-  const { scene } = extract(reader);
+  const { scene } = extract(reader, readImages(reader));
   const { image, size, pixelsPerPoint, origin } = await drawPreview(svg);
   const { unit, left, bottom } = scene.geometry.frame;
   const scale = pixelsPerPoint / unit;
@@ -96,7 +100,14 @@ async function compare(xdot: string, svg: string): Promise<Comparison> {
   document.body.replaceChildren(stage);
   createExactCanvas(stage, scene.geometry).draw(view, await drawingOf(scene, createColumns(reader), view, size));
   const canvas = stage.querySelector('canvas')!;
-  const { marks, different } = findDifferences(pixelsOf(image, size), pixelsOf(canvas, size), size);
+  const compareNow = () => findDifferences(pixelsOf(image, size), pixelsOf(canvas, size), size);
+  let found = compareNow();
+  const deadline = performance.now() + (scene.geometry.images.size > 0 ? IMAGES_WITHIN_MS : 0);
+  while (found.different > MAX_DIFFERENT && performance.now() < deadline) {
+    await new Promise(requestAnimationFrame);
+    found = compareNow();
+  }
+  const { marks, different } = found;
   const picture = document.createElement('canvas');
   [picture.width, picture.height] = [size.width * 3, size.height];
   const context = picture.getContext('2d')!;

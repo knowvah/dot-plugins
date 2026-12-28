@@ -3,10 +3,11 @@ import { FONT_FLAG, parseXdot } from '../src/logic/xdot.js';
 import { paintSteps } from '../src/render/step-painter.js';
 import { recordingContext, UNKNOWN_COLOR } from './helpers/recording-context.js';
 
+const NO_IMAGES = () => undefined;
 /** What was done, without the settings that checking a color makes. */
 function paint(source: string): string[] {
   const { context, log } = recordingContext();
-  paintSteps(context, parseXdot(source));
+  paintSteps(context, parseXdot(source), NO_IMAGES);
   return log;
 }
 const only = (log: string[], ...names: string[]) => log.filter((entry) => names.includes(entry.split(/[ =]/)[0]!));
@@ -53,9 +54,9 @@ describe('style', () => {
 
   it('starts afresh with every list', () => {
     const { context, log } = recordingContext();
-    paintSteps(context, parseXdot('S 6 -dashed c 7 -#ff0000 e 0 0 1 1 '));
+    paintSteps(context, parseXdot('S 6 -dashed c 7 -#ff0000 e 0 0 1 1 '), NO_IMAGES);
     log.length = 0;
-    paintSteps(context, parseXdot('e 0 0 1 1 '));
+    paintSteps(context, parseXdot('e 0 0 1 1 '), NO_IMAGES);
     expect(only(log, 'strokeStyle', 'setLineDash')).toEqual(['strokeStyle=#000000', 'setLineDash []']);
   });
 });
@@ -66,7 +67,7 @@ describe('a color that a canvas does not know', () => {
   it('is black, not the last color used', () => {
     const { context, log } = recordingContext();
     context.fillStyle = '#ff0000';
-    paintSteps(context, parseXdot(`C ${length} -${UNKNOWN_COLOR} E 0 0 1 1 `));
+    paintSteps(context, parseXdot(`C ${length} -${UNKNOWN_COLOR} E 0 0 1 1 `), NO_IMAGES);
     expect(log[log.indexOf('fill') - 1]).toBe(`fillStyle=${black}`);
   });
 
@@ -137,7 +138,29 @@ describe('text', () => {
 
 it('moves a list of steps, and only that list', () => {
   const { context, log } = recordingContext();
-  paintSteps(context, [{ op: 'move', dx: 3, dy: -4 }, ...parseXdot('e 1 2 5 5 ')]);
+  paintSteps(context, [{ op: 'move', dx: 3, dy: -4 }, ...parseXdot('e 1 2 5 5 ')], NO_IMAGES);
   expect(only(log, 'save', 'translate', 'ellipse', 'restore').map((entry) => entry.split(' ').slice(0, 3).join(' ')))
     .toEqual(['save', 'translate 3 -4', 'ellipse 1 2', 'restore']);
+});
+
+describe('images', () => {
+  const NAME = '_image_0_';
+  const drawn = (source: string, known = [NAME]) => {
+    const { context, log } = recordingContext();
+    paintSteps(context, parseXdot(source), (name) => (known.includes(name) ? ({} as CanvasImageSource) : undefined));
+    return only(log, 'save', 'translate', 'scale', 'drawImage', 'restore', 'ellipse');
+  };
+  const oval = (x: number) => `ellipse ${x} 0 1 1 0 0 ${-2 * Math.PI} true`;
+
+  it('draws one upright from its lower left corner, in its place among the steps', () => {
+    expect(drawn(`e 1 0 1 1 I 10 20 30 40 9 -${NAME} e 2 0 1 1 `)).toEqual([
+      oval(1), 'save', 'translate 10 60', 'scale 1 -1', 'drawImage gradient 0 0 30 40', 'restore', oval(2),
+    ]);
+  });
+
+  it('skips one that is not there, not visible or without a size, and goes on', () => {
+    expect(drawn('I 0 0 9 9 5 -x.png e 1 0 1 1 ')).toEqual([oval(1)]);
+    expect(drawn(`I 0 0 0 9 9 -${NAME} I 0 0 9 -1 9 -${NAME} e 1 0 1 1 `)).toEqual([oval(1)]);
+    expect(drawn(`S 5 -invis I 0 0 9 9 9 -${NAME}`)).toEqual([]);
+  });
 });

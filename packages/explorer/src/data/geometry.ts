@@ -1,5 +1,6 @@
 import type { AttributeView, GraphReader } from '@knowvah/dot-engine/api';
 import type { Bounds } from '../logic/camera.js';
+import type { EmbeddedImages } from '../logic/image-size.js';
 import { OUTLINE } from '../logic/outline.js';
 import { overviewColors } from '../logic/overview-colors.js';
 import { parseSpline, straight } from '../logic/spline.js';
@@ -35,6 +36,8 @@ export interface Geometry {
   hasSteps: boolean;
   /** The page and its clusters. */
   backdrop: BackdropItem[];
+  /** What the drawing steps may show as images. */
+  images: EmbeddedImages;
   /** Around all of it. */
   bounds: Bounds;
 }
@@ -195,7 +198,7 @@ function boundsOf({ positions }: Layout, sizes: Float32Array, curves: Float32Arr
  * Reads curves and sizes, and makes up what the file leaves out. If it gives no sizes at all, its positions may
  * be meant for dots, so nodes are drawn small enough for neighbours to fit.
  */
-export function readGeometry(reader: GraphReader, layout: Layout, frame: Frame, labelOf: (node: number) => string): Geometry {
+export function readGeometry(reader: GraphReader, layout: Layout, frame: Frame, labelOf: (node: number) => string): Omit<Geometry, 'images'> {
   const { known, hasSteps, nodes } = readNodes(reader, frame.turned, labelOf);
   const { sizes } = nodes;
   let { unit } = frame;

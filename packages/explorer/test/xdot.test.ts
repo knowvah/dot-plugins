@@ -36,10 +36,18 @@ it('reads both kinds of gradient', () => {
   ]);
 });
 
-it('counts text in bytes, and skips images', () => {
-  const steps = parseXdot('T 0 0 0 9 6 -東京 T 0 0 0 9 4 -🚀 T 0 0 1 9 2 -é I 0 0 9 9 5 -x.png T 0 0 0 9 3 -- P');
+it('counts text in bytes', () => {
+  const steps = parseXdot('T 0 0 0 9 6 -東京 T 0 0 0 9 4 -🚀 T 0 0 1 9 2 -é T 0 0 0 9 3 -- P');
   expect(steps.map((step) => (step.op === 'text' ? [step.text, step.align] : step.op))).toEqual([
     ['東京', 0], ['🚀', 0], ['é', 1], ['- P', 0],
+  ]);
+});
+
+it('reads the place, size and name of an image, whatever the name', () => {
+  expect(parseXdot('I 1 -2 30 4.5 9 -_image_0_ I 0 0 9 9 5 -x.png e 1 1 1 1 ')).toEqual([
+    { op: 'image', x: 1, y: -2, width: 30, height: 4.5, name: '_image_0_' },
+    { op: 'image', x: 0, y: 0, width: 9, height: 9, name: 'x.png' },
+    expect.objectContaining({ op: 'oval' }),
   ]);
 });
 
