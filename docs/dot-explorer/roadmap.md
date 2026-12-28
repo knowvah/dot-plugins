@@ -190,7 +190,7 @@ Then open a large file, hold an arrow key, and drag the on-screen controls to an
 
 Checks:
 
-- [x] All 61 of Graphviz's sample files look as in the preview, apart from images.
+- [x] All 61 of Graphviz's sample files look as in the preview, apart from images in other files.
       [Test](../../packages/explorer/test/browser/preview.test.ts).
 - [x] Moving stays at 60 fps in both large graphs.
 - [x] Keys glide, and stop when let go.

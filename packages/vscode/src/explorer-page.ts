@@ -7,7 +7,7 @@ const NONCE_BYTES = 16;
 
 /** The policy in docs/dot-explorer/design.md, "VS Code webview". Do not loosen it. */
 const contentPolicy = (nonce: string) =>
-  `default-src 'none'; script-src 'nonce-${nonce}'; worker-src blob:; style-src 'nonce-${nonce}'`;
+  `default-src 'none'; script-src 'nonce-${nonce}'; worker-src blob:; img-src blob:; style-src 'nonce-${nonce}'`;
 
 // The viewer always draws on white, so only the bar follows the theme.
 const STYLE = `
