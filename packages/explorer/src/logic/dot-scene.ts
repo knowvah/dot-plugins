@@ -82,11 +82,11 @@ export function createDotScene(source: SceneData, dots: Dots, bounds: Bounds): (
   const fixed = { nodeCount, edgeCount, directed: false, edges, labels: labelsOf(source, dots) };
   const curveStarts = Uint32Array.from({ length: edgeCount + 1 }, (_, i) => i);
   const edgeLines = repeated(EDGE, edgeCount);
-  const { frame, hasSteps } = source.geometry;
+  const { frame, hasSteps, images } = source.geometry;
   return ({ positions, sizes }) => ({
     ...fixed, positions,
     geometry: {
-      ...looks, frame, hasSteps, bounds, sizes, curveStarts, edgeLines, backdrop: [],
+      ...looks, frame, hasSteps, bounds, sizes, curveStarts, edgeLines, images, backdrop: [],
       curves: linesBetween(edges, { positions, sizes }, looks.outlines),
     },
   });

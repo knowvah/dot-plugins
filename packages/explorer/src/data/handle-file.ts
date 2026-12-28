@@ -5,6 +5,7 @@ import type { OpenFile } from './answer.js';
 import { createColumns } from './columns.js';
 import { extract } from './extract.js';
 import { createFocus, focusSource } from './focus.js';
+import { readImages } from './images.js';
 import type { FinalReply, LoadStep } from './protocol.js';
 import { buildEdgeIndex, buildNodeIndex } from './spatial.js';
 
@@ -37,7 +38,7 @@ export function handleFile(bytes: ArrayBuffer, onProgress: (step: LoadStep) => v
     onProgress('parsing');
     const reader = readGraph(parseQuietly(bytes));
     onProgress('preparing');
-    const { scene, positioned } = extract(reader);
+    const { scene, positioned } = extract(reader, readImages(reader));
     if (positioned < scene.nodeCount) {
       return { reply: { type: 'needs-layout', nodes: scene.nodeCount, positioned } };
     }

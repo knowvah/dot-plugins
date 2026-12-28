@@ -1,4 +1,5 @@
 import type { GraphReader, NodeView } from '@knowvah/dot-engine/api';
+import type { EmbeddedImages } from '../logic/image-size.js';
 import { isTurned, turn } from './backdrop.js';
 import { type Frame, type Geometry, readGeometry } from './geometry.js';
 
@@ -88,11 +89,11 @@ function readEdges(reader: GraphReader): Uint32Array {
 }
 
 /** Copies what the viewer needs into arrays that can be transferred, so the graph can be dropped. */
-export function extract(reader: GraphReader): Extraction {
+export function extract(reader: GraphReader, images: EmbeddedImages = new Map()): Extraction {
   const { positions, frame, labels, positioned } = readNodes(reader);
   const { nodeCount, edgeCount, directed } = reader;
   const edges = readEdges(reader);
   const labelAt = (node: number) => labels.text.slice(labels.offsets[node], labels.offsets[node + 1]);
-  const geometry = readGeometry(reader, { positions, edges }, frame, labelAt);
+  const geometry = { ...readGeometry(reader, { positions, edges }, frame, labelAt), images };
   return { scene: { nodeCount, edgeCount, directed, positions, edges, labels, geometry }, positioned };
 }

@@ -76,7 +76,8 @@ pass `createWorker`:
   });
   ```
 
-A content policy needs `worker-src 'self'`, and `connect-src` for the graph file.
+A content policy needs `worker-src 'self'`, and `connect-src` for the graph file. For SVG
+images inside a graph file it also needs `img-src blob:`. Without it, only those are missing.
 
 ## Use it from code
 
@@ -162,7 +163,11 @@ fits on the screen. A larger dot holds more nodes.
   arrowheads appear as you zoom in.
 - **Clusters, the background and the graph's own label** are drawn behind the rest, also in
   the overview. A page turned on its side, as with `rotate=90`, is turned here too.
-- **Not drawn:** images, because the explorer loads nothing that a file asks for.
+- **Images whose data is in the file** are drawn: PNG, JPEG and SVG. Each is an attribute of
+  the graph, such as `_image_0_="data:image/png;base64,…"`, and an `I` step draws it by that
+  name. The overview leaves them out.
+- **Not drawn:** all other images, such as a path or a URL, because the explorer loads
+  nothing that a file asks for. Nor is a single image of more than 16.8 million pixels.
 
 ### Search and details
 
@@ -202,8 +207,9 @@ await esbuild.build({
 });
 ```
 
-A page with a content policy needs `worker-src blob:`. It does not need
-`unsafe-eval`, `unsafe-inline` or network access.
+A page with a content policy needs `worker-src blob:`, and `img-src blob:` to draw SVG
+images that are inside a file. It does not need `unsafe-eval`, `unsafe-inline` or network
+access.
 
 ## Tested sizes
 

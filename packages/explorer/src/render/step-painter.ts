@@ -3,6 +3,8 @@ import { type DrawStep, FONT_FLAG, type Gradient, type Paint } from '../logic/xd
 
 type Context = CanvasRenderingContext2D;
 type Fill = string | CanvasGradient;
+/** Finds a decoded image by the name in a step. */
+export type FindImage = (name: string) => CanvasImageSource | undefined;
 type StepOf<Op extends DrawStep['op']> = DrawStep & { op: Op };
 
 /** What the steps so far have set. Every list of steps starts afresh. */
@@ -165,7 +167,19 @@ function drawText(context: Context, pen: Pen, { x, y, align, text }: StepOf<'tex
   context.restore();
 }
 
-const PAINTERS: { [Op in DrawStep['op']]: (context: Context, pen: Pen, step: StepOf<Op>) => void } = {
+function drawImage(context: Context, pen: Pen, { x, y, width, height, name }: StepOf<'image'>, find: FindImage): void {
+  const image = pen.isHidden || !(width > 0 && height > 0) ? undefined : find(name);
+  if (!image) return;
+  context.save();
+  // The drawing has y up, but an image must not be upside down.
+  context.translate(x, y + height);
+  context.scale(1, -1);
+  context.drawImage(image, 0, 0, width, height);
+  context.restore();
+}
+
+type Painter<Step> = (context: Context, pen: Pen, step: Step, find: FindImage) => void;
+const PAINTERS: { [Op in DrawStep['op']]: Painter<StepOf<Op>> } = {
   oval(context, pen, { x, y, rx, ry, filled }) {
     context.beginPath();
     // Clockwise as seen on screen, like SVG, so that dashes are in the same places.
@@ -186,6 +200,7 @@ const PAINTERS: { [Op in DrawStep['op']]: (context: Context, pen: Pen, step: Ste
     finishShape(context, pen);
   },
   text: drawText,
+  image: drawImage,
   fill(context, pen, { paint }) {
     pen.fill = typeof paint === 'object' && paint.kind === 'radial' ? paint : paintOf(context, paint);
   },
@@ -196,12 +211,15 @@ const PAINTERS: { [Op in DrawStep['op']]: (context: Context, pen: Pen, step: Ste
   move: (context, _, { dx, dy }) => context.translate(dx, dy),
 };
 
-/** Draws one list of steps. The context must already turn points of the file, y up, into pixels. */
-export function paintSteps(context: Context, steps: readonly DrawStep[]): void {
+/**
+ * Draws one list of steps. The context must already turn points of the file, y up, into pixels. An image that
+ * `find` does not have is left out.
+ */
+export function paintSteps(context: Context, steps: readonly DrawStep[], find: FindImage): void {
   const pen = newPen();
   const isMoved = steps[0]?.op === 'move';
   if (isMoved) context.save();
   context.miterLimit = MITER_LIMIT;
-  for (const step of steps) (PAINTERS[step.op] as (context: Context, pen: Pen, step: DrawStep) => void)(context, pen, step);
+  for (const step of steps) (PAINTERS[step.op] as Painter<DrawStep>)(context, pen, step, find);
   if (isMoved) context.restore();
 }
