@@ -1,7 +1,7 @@
 # DOT (Graphviz) Preview & Syntax — VS Code extension
 
-Syntax highlighting and a **live SVG preview** for Graphviz **DOT** (`.dot` /
-`.gv`) files, powered by the pure-TypeScript
+A **live SVG preview**, syntax highlighting, and an **interactive explorer for very
+large graphs**, for Graphviz **DOT** (`.dot` / `.gv`) files. Powered by the pure-TypeScript
 [@knowvah/dot-engine](https://www.npmjs.com/package/@knowvah/dot-engine) (via
 [`@knowvah/dot-core`](../core)). Rendering happens **in the extension host** —
 no external Graphviz install, no `dot` binary on your PATH, no network.
@@ -20,13 +20,14 @@ binary. The `dot` layout is the closest match. The force-directed layouts,
   file to inline SVG in a webview beside the editor and re-renders as you type.
   Pick the layout engine per file with a leading line-comment directive, e.g.
   `// engine: neato` (see below); the panel title shows the active engine.
+- **Explorer for large graphs** — `DOT: Open in Explorer` pans and zooms smoothly
+  through graphs with tens of thousands of nodes. Search names and attributes, click a
+  node to read its details, or focus on one part and merge the rest into dots. See
+  [Exploring large graphs](#exploring-large-graphs).
 - **Markdown preview** — ` ```dot ` fenced code blocks render as inline SVG in
   VS Code's built-in Markdown preview (build-time, no client scripts). Per-block
   directives work: ` ```dot engine=neato `, ` ```dot no-render ` (leave as a
   highlighted code block).
-- **Explorer for large graphs** — `DOT: Open in Explorer` pans and zooms smoothly
-  through graphs with tens of thousands of nodes, and finds and inspects them. See
-  [Exploring large graphs](#exploring-large-graphs).
 - **Readable in every theme** — diagrams keep Graphviz's black on white by default.
   The `dot.preview.useCurrentColor` setting makes them follow the editor's
   foreground color instead.
@@ -107,8 +108,8 @@ preview runs out of time.
   **Reload** to show the new version. An open search is repeated.
 - **Large graphs start as an overview** with every curve and node. The full drawing, with
   text and arrowheads, shows once at most 4,000 items are in view.
-- **Images show only if their data is in the file,** as plantuml-engine writes them. For
-  images in other files, use the preview.
+- **Images show only if their data is in the file.** For images in other files, use the
+  preview.
 - **A file with positions but no drawing,** as `dot -Tdot` writes, gets plain shapes. Use
   `-Txdot` to keep the drawing.
 - **Files over 50 MB cannot be opened,** because VS Code does not share them with

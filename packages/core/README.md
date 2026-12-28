@@ -19,7 +19,7 @@ npm i @knowvah/dot-core @knowvah/dot-engine
 
 | Import | Environment | Exports |
 | --- | --- | --- |
-| `@knowvah/dot-core` | Node / build | `renderDotHtml`, `resolveConfig`, `parseFenceInfo`, `normalizeEngine`, `escapeHtml`, `toInlineSvg`, `currentColorRemap`, types |
+| `@knowvah/dot-core` | Node / build | `renderDotHtml`, `renderDotSvg`, `resolveConfig`, `parseFenceInfo`, `normalizeEngine`, `engineErrorText`, `escapeHtml`, `toInlineSvg`, `currentColorRemap`, types |
 | `@knowvah/dot-core/browser` | browser | `renderDiagram` (async DOT → `{ svg }` \| `{ error }`) |
 | `@knowvah/dot-core/element` | browser | `<dot-diagram>` custom element + `defineDotDiagram()` |
 
@@ -112,6 +112,12 @@ fence info-string (`engine=neato`, `no-render`, `client` / `build`).
 lowercased) at every entry point — `parseFenceInfo`, `resolveConfig`, and both
 render functions — so `engine=Neato`, `NEATO`, and `neato` are equivalent
 wherever an engine is accepted. `normalizeEngine(name)` is exported for reuse.
+
+With `@knowvah/dot-engine` 2.20 or later, `nop`, `nop1` and `nop2` draw a graph that
+already has positions, such as the output of `dot -Tdot`. Every node needs a `pos`.
+`nop2` also keeps the edge routes; the others draw them anew.
+
+`engineErrorText(error)` gives the one sentence to show for an error from the engine.
 
 ## Stability
 

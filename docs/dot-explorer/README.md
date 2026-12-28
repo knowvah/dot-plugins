@@ -3,8 +3,8 @@
 Planning documents for `@knowvah/dot-explorer`, an interactive viewer for DOT
 graphs that are too large for the SVG preview.
 
-Status, 2026-12-22: M0 to M4 are done, and so is M4b, the explorer on websites. M5,
-layout for files without positions, is next.
+Status, 2026-12-27: every milestone, M0 to M6, is done. That includes layout for files
+without positions, the real drawing, and Focus, the topological fisheye.
 
 | Document | What it answers |
 |---|---|

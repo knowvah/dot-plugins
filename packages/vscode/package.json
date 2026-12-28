@@ -1,8 +1,8 @@
 {
   "name": "dot-vscode",
   "displayName": "DOT (Graphviz) Preview & Syntax",
-  "description": "Syntax highlighting and live SVG preview for Graphviz DOT (.dot / .gv) files — powered by the pure-TypeScript @knowvah/dot-engine.",
-  "version": "1.8.0",
+  "description": "Live SVG preview, syntax highlighting, and an interactive explorer for very large graphs, for Graphviz DOT (.dot / .gv) files. No Graphviz install needed.",
+  "version": "1.9.0",
   "private": true,
   "license": "MIT",
   "publisher": "knowvah",
@@ -21,7 +21,10 @@
     "gv",
     "diagram",
     "preview",
-    "svg"
+    "svg",
+    "graph explorer",
+    "large graphs",
+    "graph visualization"
   ],
   "homepage": "https://github.com/knowvah/dot-plugins/tree/main/packages/vscode#readme",
   "repository": {

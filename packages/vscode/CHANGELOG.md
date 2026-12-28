@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.9.0
+
+- **Images in the explorer.** Images whose data is in the DOT file itself are now drawn.
+  For images in other files, use the preview.
+- **Arrowheads in Focus.** Lines between two single nodes show their arrowheads. Lines to
+  a dot that stands for several nodes do not.
+- **New engines: `nop`, `nop1` and `nop2`.** They draw a graph with the positions it
+  already has, such as the output of `dot -Tdot`. `nop2` also keeps the edge routes.
+- **Clearer errors.** When a graph cannot be drawn, the message now gives the reason, such
+  as which node has no position.
+- **Bundles `@knowvah/dot-engine` 2.21.3** (was 2.16.0). It adds `splines=compound` for
+  `fdp`, `overlap=voronoi`, and `smoothing` and `rotation` for `sfdp`.
+  Some `neato`, `fdp` and `sfdp` diagrams may place nodes differently than before.
+
 ## 1.8.0
 
 - **Focus in the explorer.** Press `F`, or the button between `+` and `-`, to keep detail
