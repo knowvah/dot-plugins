@@ -11,8 +11,10 @@ import { isGvError, tryRenderSvg } from '@knowvah/dot-engine';
 import type { EngineName, GvError, RenderResult } from '@knowvah/dot-engine';
 import {
   currentColorRemap,
+  engineErrorText,
   escapeHtml,
   normalizeEngine,
+  RENDER_ERROR,
   toInlineSvg,
   type DotPluginOptions,
   type RenderMode,
@@ -26,7 +28,6 @@ import {
 // `engine=foo` reaches, or a non-string source. Both paths below turn any throw
 // into the same GvError the readable error panel already renders.
 
-const GENERIC_RENDER_CODE = 'RENDER_ERROR';
 const DEFAULT_RENDER_MESSAGE = 'The DOT graph could not be rendered.';
 
 function messageOf(e: unknown): string {
@@ -47,7 +48,7 @@ function toGvError(e: unknown): GvError {
   if (!isGvError(e)) {
     return {
       type: 'render',
-      code: GENERIC_RENDER_CODE,
+      code: RENDER_ERROR,
       message,
       friendlyMessage: message || DEFAULT_RENDER_MESSAGE,
     };
@@ -57,10 +58,15 @@ function toGvError(e: unknown): GvError {
     type,
     code,
     message,
-    friendlyMessage: friendlyMessage || message,
+    friendlyMessage: engineErrorText({ code, message, friendlyMessage }),
     ...(location !== undefined && { location }),
     ...(expected !== undefined && { expected }),
   };
+}
+
+function renderInProcess(dot: string, engine: EngineName): RenderResult {
+  const { svg, errors } = tryRenderSvg(dot, engine);
+  return errors ? { errors: errors.map(toGvError) } : { svg };
 }
 
 // --- child-process worker (the `timeout` safe-mode) -------------------------
@@ -102,7 +108,7 @@ function parseChildOutput(out: string): RenderResult {
   const { svg, errors, threw } = parsed as ChildOutput;
   if (threw !== undefined) return { errors: [toGvError(threw)] };
   if (typeof svg === 'string') return { svg };
-  if (Array.isArray(errors)) return { errors };
+  if (Array.isArray(errors)) return { errors: errors.map(toGvError) };
   throw new TypeError('the worker process wrote an unexpected result');
 }
 
@@ -153,7 +159,7 @@ function childErrorResult(err: unknown, timeout: number): RenderResult {
     errors: [
       {
         type: 'render',
-        code: 'RENDER_ERROR',
+        code: RENDER_ERROR,
         message: String((err as Error)?.message ?? err),
         friendlyMessage,
       },
@@ -236,7 +242,7 @@ export function renderDotSvg(
     const eng = normalizeEngine(engine) as EngineName; // case-insensitive engine names
     result = cfg.timeout
       ? renderInChild(dot, eng, cfg.timeout)
-      : tryRenderSvg(dot, eng);
+      : renderInProcess(dot, eng);
   } catch (e) {
     // dot-engine 2.x throws (not returns) for an unregistered engine or a
     // non-string source; a bad diagram must never fail the whole build.

@@ -2,7 +2,7 @@
  * Browser-safe pure helpers and option types shared by the build-time
  * markdown-it plugin and the client-side Vue component. No Node built-ins here.
  */
-import type { EngineName } from '@knowvah/dot-engine';
+import type { EngineName, GvError } from '@knowvah/dot-engine';
 
 /** How a diagram is rendered: at build time (inline static SVG) or client-side. */
 export type RenderMode = 'build' | 'client';
@@ -73,6 +73,20 @@ export function escapeHtml(s: string): string {
  */
 export function normalizeEngine(engine: string): string {
   return engine.trim().toLowerCase();
+}
+
+/** The engine's code for a render that failed for a reason only `message` gives. */
+export const RENDER_ERROR = 'RENDER_ERROR' satisfies GvError['code'];
+
+/**
+ * The one sentence to show for an error from the engine. That is its friendly
+ * text, except for a `RENDER_ERROR`: there it only says that the graph could not
+ * be rendered, and `message` says why, such as which node has no position.
+ */
+export function engineErrorText(
+  { code, message, friendlyMessage }: Pick<GvError, 'code' | 'message' | 'friendlyMessage'>,
+): string {
+  return code === RENDER_ERROR ? message || friendlyMessage : friendlyMessage || message;
 }
 
 /** A parsed fence info-string. */

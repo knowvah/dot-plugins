@@ -12,6 +12,7 @@ export {
   parseFenceInfo,
   escapeHtml,
   normalizeEngine,
+  engineErrorText,
   toInlineSvg,
   currentColorRemap,
   type DotPluginOptions,

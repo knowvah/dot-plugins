@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 /** The layout process's pure core: one graph in, the same graph with positions and drawing steps out. */
 // All from one entry point: `/render` is a second copy of the engine, which fails on a graph parsed by this one.
+import { engineErrorText } from '@knowvah/dot-core';
 import { agseterrf, encodeBytes, isGvError, parse, render } from '@knowvah/dot-engine';
 
 export interface LayoutRequest {
@@ -17,8 +18,8 @@ export type LayoutReply =
 
 function describe(error: unknown): string {
   if (!isGvError(error)) return error instanceof Error ? error.message : String(error);
-  const { friendlyMessage, message, location } = error;
-  const text = friendlyMessage || message;
+  const { location } = error;
+  const text = engineErrorText(error);
   return location ? `Line ${location.line}, column ${location.column}: ${text}` : text;
 }
 

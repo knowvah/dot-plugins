@@ -104,14 +104,31 @@ describe('renderDiagram (browser, async)', () => {
 
   it('maps an UNSUPPORTED_FEATURE RenderError to a friendly error', async () => {
     const state = await renderDiagram(
-      'graph { splines=compound; a -- b }',
-      'fdp',
+      'graph { overlap=prism; label_scheme=1; a -- "|edgelabel|1" -- b }',
+      'sfdp',
       false,
     );
     expect(state.svg).toBeUndefined();
     expect(state.error).toBe(
       'The graph uses a Graphviz feature that dot-engine does not support yet.',
     );
+  });
+
+  it('says which node has no position with a nop engine', async () => {
+    const state = await renderDiagram('digraph { a [pos="0,0"]; a -> b }', 'nop2', false);
+    expect(state.svg).toBeUndefined();
+    expect(state.error).toMatch(/^node b .*has no position/);
+  });
+
+  it('keeps the edge routes of the file with nop2', async () => {
+    const dot = 'digraph { a [pos="0,0"]; b [pos="100,0"]; a -> b [pos="e,73,0 27,0 40,30 60,30 63,5"] }';
+    const { svg } = await renderDiagram(dot, 'nop2', false);
+    expect(svg).toContain('M54,-18C67,-48 87,-48 90,-23');
+  });
+
+  it('keeps the friendly text of a syntax error', async () => {
+    const { error } = await renderDiagram('digraph { a -> }', 'dot', false);
+    expect(error).toBe('There is a syntax error in the DOT source.');
   });
 
   it('maps a non-string source TypeError to its message', async () => {

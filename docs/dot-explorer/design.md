@@ -239,14 +239,19 @@ trees with 30% extra edges.
 
 | Nodes | `patchwork` | `osage` | `twopi` | `sfdp` | `neato` | `dot` | `circo` | `fdp` |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| 1,000 | 0.3 | 0.6 | 1.2 | 5.4 | 14 | 3.8 | 55 | 161 |
-| 3,000 | 0.6 | 1.4 | 11 | 19 | 120 | 182 | over 900 | over 900 |
+| 1,000 | 0.3 | 0.6 | 1.2 | 5.4 | 14 | 3.8 \* | 55 | 161 |
+| 3,000 | 0.6 | 1.4 | 11 | 19 | 120 | 77 \* | over 900 | over 900 |
 | 10,000 | 1.2 | 4.9 | 344 | 72 | over 900 | over 900 | over 900 | over 900 |
 | 15,606 (`4elt.gv`) | 2.3 | 58 | 121 | 183 | 157 | over 900 | see below | see below |
 
 Runs were stopped at 900 s. `circo` and `fdp` ran out of stack on `4elt.gv`, before the
 stack was made larger; how long they need now is not known. `dot`, the default engine,
 is one of the slowest on large graphs.
+
+\* Measured again on 2026-12-27 with dot-engine 2.21.3, on new random graphs of the same
+kind. Each is the middle of three graphs: 3.1 to 7.9 s at 1,000 nodes, and 36 to 196 s at
+3,000. The time for `dot` depends heavily on the graph. When the extra edges all pointed
+away from the root, 3,000 nodes took 4.3 to 6.7 s (in Node 25).
 
 ## Decisions
 

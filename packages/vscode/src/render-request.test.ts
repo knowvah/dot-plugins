@@ -42,11 +42,18 @@ describe('handleRenderRequest (render worker core)', () => {
 
   it('returns an unsupported Graphviz feature as an error', () => {
     const result = handleRenderRequest({
-      dot: 'graph { splines=compound; a -- b }',
-      engine: 'fdp',
+      dot: 'graph { overlap=prism; label_scheme=1; a -- "|edgelabel|1" -- b }',
+      engine: 'sfdp',
     });
     expect(result.svg).toBeUndefined();
     expect(result.error?.code).toBe('UNSUPPORTED_FEATURE');
+  });
+
+  it('says which node has no position with a nop engine', () => {
+    const result = handleRenderRequest({ dot: 'digraph { a [pos="0,0"]; a -> b }', engine: 'nop' });
+    expect(result.svg).toBeUndefined();
+    // The preview shows only this text.
+    expect(result.error?.friendlyMessage).toMatch(/^node b .*has no position/);
   });
 
   it('produces a structured-clone-safe result for postMessage', () => {
