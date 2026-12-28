@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.9.0](https://github.com/knowvah/dot-plugins/compare/dot-explorer-v4.8.0...dot-explorer-v4.9.0) (2026-12-28)
+
+
+### Features
+
+* **explorer:** draw images that are embedded in the file ([fe959cf](https://github.com/knowvah/dot-plugins/commit/fe959cf1a7109d5656e36c6de356d3803a09098d))
+* **explorer:** draw images that are embedded in the file ([aa6d519](https://github.com/knowvah/dot-plugins/commit/aa6d5190514da2a23d41eeadca260d81a343ef59)), refs [#98](https://github.com/knowvah/dot-plugins/issues/98)
+
 ## [4.8.0](https://github.com/knowvah/dot-plugins/compare/dot-explorer-v4.7.0...dot-explorer-v4.8.0) (2026-12-24)
 
 
