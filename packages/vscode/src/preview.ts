@@ -26,11 +26,15 @@ export const BUILTIN_ENGINES: readonly BuiltinEngine[] = [
   'twopi',
   'osage',
   'patchwork',
+  // These draw the positions already in the file.
+  'nop',
+  'nop1',
+  'nop2',
 ];
 
 // A per-file engine directive in a leading line comment, e.g. `// engine: neato`
 // or `# engine = fdp`.
-const ENGINE_DIRECTIVE = /\bengine\s*[:=]\s*([A-Za-z]+)/i;
+const ENGINE_DIRECTIVE = /\bengine\s*[:=]\s*([A-Za-z][A-Za-z0-9]*)/i;
 
 function isLineComment(line: string): boolean {
   return line.startsWith('//') || line.startsWith('#');

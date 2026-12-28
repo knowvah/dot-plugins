@@ -6,7 +6,7 @@
  * This is the `@knowvah/dot-core/browser` entry point.
  */
 import type { EngineName } from '@knowvah/dot-engine';
-import { currentColorRemap, normalizeEngine, toInlineSvg } from './shared.js';
+import { currentColorRemap, engineErrorText, normalizeEngine, toInlineSvg } from './shared.js';
 
 /** The rendered outcome: `svg` on success, `error` on failure. */
 export interface DiagramState {
@@ -18,7 +18,7 @@ type DotEngine = typeof import('@knowvah/dot-engine');
 
 /** The user-facing text for anything the engine (or its import) can throw. */
 function errorMessage(e: unknown, engine: DotEngine | undefined): string {
-  if (engine?.isGvError(e)) return e.friendlyMessage;
+  if (engine?.isGvError(e)) return engineErrorText(e);
   return e instanceof Error ? e.message : String(e);
 }
 

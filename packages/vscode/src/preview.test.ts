@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import {
+  BUILTIN_ENGINES,
   previewDocument,
   parseEngineDirective,
   findEngineDirective,
@@ -23,6 +25,16 @@ describe('findEngineDirective', () => {
     const d = findEngineDirective('// title\n\n#  engine = fdp\ndigraph {}');
     expect(d?.engine).toBe('fdp');
     expect(d?.line).toBe(2);
+  });
+
+  it('reads the digit of nop2, and includes it in the range', () => {
+    expect(findEngineDirective('// engine: nop2\ndigraph {}')).toEqual({
+      engine: 'nop2', line: 0, start: 3, end: 15,
+    });
+  });
+
+  it('ignores a name that only starts like an engine', () => {
+    expect(findEngineDirective('// engine: dot2\ndigraph {}')).toBeUndefined();
   });
 
   it('returns undefined when there is no directive', () => {
@@ -116,4 +128,9 @@ describe('previewDocument', () => {
     const error = 'Render timed out after 100 ms.';
     expect(previewDocument({ error, timedOut: true }, CSP)).toBe(previewDocument({ error }, CSP));
   });
+});
+
+it('offers the same engines in the setting as in the picker', () => {
+  const { contributes } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  expect(contributes.configuration.properties['dot.preview.defaultEngine'].enum).toEqual(BUILTIN_ENGINES);
 });

@@ -6,7 +6,7 @@ Syntax highlighting and a **live SVG preview** for Graphviz **DOT** (`.dot` /
 [`@knowvah/dot-core`](../core)). Rendering happens **in the extension host** —
 no external Graphviz install, no `dot` binary on your PATH, no network.
 
-**Matches Graphviz 16.1.3.** The bundled engine, `@knowvah/dot-engine` 2.16.0, is
+**Matches Graphviz 16.1.3.** The bundled engine, `@knowvah/dot-engine` 2.21.3, is
 a TypeScript port of Graphviz that is tested against the Graphviz 16.1.3 C
 binary. The `dot` layout is the closest match. The force-directed layouts,
 `sfdp` most of all, can place nodes differently. See the engine's
@@ -45,9 +45,10 @@ There are three ways to set the engine, in **precedence order** (highest first):
 
 1. **A remembered per-file selection.** Run **DOT: Select Layout Engine** (title
    bar, Command Palette) and pick from `dot`, `neato`, `fdp`, `sfdp`, `circo`,
-   `twopi`, `osage`, `patchwork`. A non-default pick is remembered for that file
-   (in workspace state) and reused whenever you preview it. Picking the engine
-   the file would use anyway clears the remembered selection.
+   `twopi`, `osage`, `patchwork`, `nop`, `nop1`, `nop2`. A non-default pick is
+   remembered for that file (in workspace state) and reused whenever you preview
+   it. Picking the engine the file would use anyway clears the remembered
+   selection.
 2. **An in-file directive** in a leading line comment (before the graph):
 
    ```dot
@@ -59,6 +60,10 @@ There are three ways to set the engine, in **precedence order** (highest first):
    before the graph body (later comments are ignored).
 3. **The `dot.preview.defaultEngine` setting** — used when a file has neither a
    remembered selection nor a directive.
+
+`nop`, `nop1` and `nop2` draw a graph with the positions it already has, such as the
+output of `dot -Tdot`. Every node needs a `pos`. `nop2` also keeps the edge routes; the
+others draw them anew.
 
 The preview panel title shows the engine in use (e.g. `Preview graph.dot
 (neato)`). `dot.preview.defaultEngine` also sets the default for ` ```dot `

@@ -44,9 +44,13 @@ wrapper on the server and fills in the SVG on mount (client-side).
 | Prop | Type | Default | |
 | --- | --- | --- | --- |
 | `dot` | `string` | — | Raw DOT source (required). |
-| `engine` | `string` | `"dot"` | `dot` · `neato` · `fdp` · `sfdp` · `circo` · `twopi` · `osage` · `patchwork`. |
+| `engine` | `string` | `"dot"` | `dot` · `neato` · `fdp` · `sfdp` · `circo` · `twopi` · `osage` · `patchwork`, or `nop` · `nop1` · `nop2` (see below). |
 | `wrapperClass` | `string` | `"dot-diagram"` | Wrapper class (error panel: `<class>-error`). |
 | `useCurrentColor` | `boolean` | `false` | Remap black → `currentColor` for theme-aware diagrams. |
+
+`nop`, `nop1` and `nop2` draw a graph that already has positions, such as the output of
+`dot -Tdot`. Every node needs a `pos`. `nop2` also keeps the edge routes; the others draw
+them anew. They need `@knowvah/dot-engine` 2.20 or later.
 
 ## Very large graphs
 

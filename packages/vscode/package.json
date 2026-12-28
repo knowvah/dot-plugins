@@ -47,7 +47,10 @@
             "circo",
             "twopi",
             "osage",
-            "patchwork"
+            "patchwork",
+            "nop",
+            "nop1",
+            "nop2"
           ],
           "default": "dot",
           "markdownDescription": "Default layout engine for previews when a file has no `// engine: …` directive and no remembered per-file selection. A remembered selection (DOT: Select Layout Engine) and an in-file directive both override this."
@@ -182,7 +185,7 @@
   },
   "devDependencies": {
     "@knowvah/dot-core": "workspace:*",
-    "@knowvah/dot-engine": "^2.16.0",
+    "@knowvah/dot-engine": "^2.21.3",
     "@knowvah/dot-explorer": "workspace:*",
     "@knowvah/dot-markdown-it": "workspace:*",
     "@types/mocha": "^10.0.10",

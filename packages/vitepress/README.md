@@ -179,6 +179,10 @@ export default defineConfig({
 
 Engines: `dot`, `neato`, `fdp`, `sfdp`, `circo`, `twopi`, `osage`, `patchwork`.
 
+With `@knowvah/dot-engine` 2.20 or later there are also `nop`, `nop1` and `nop2`, for
+a graph that already has positions, such as the output of `dot -Tdot`. Every node
+needs a `pos`. `nop2` also keeps the edge routes; `nop` and `nop1` draw them anew.
+
 ## Security
 
 The rendered SVG is derived from the DOT source. **For untrusted, user-supplied

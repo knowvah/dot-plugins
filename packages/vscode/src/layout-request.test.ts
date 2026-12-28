@@ -12,8 +12,12 @@ function nodesOf(reply: ReturnType<typeof layOut>) {
   }));
 }
 
+/** These draw a graph with the positions it has, so they cannot place nodes. */
+const NOP_ENGINES = BUILTIN_ENGINES.filter((engine) => engine.startsWith('nop'));
+const PLACING_ENGINES = BUILTIN_ENGINES.filter((engine) => !NOP_ENGINES.includes(engine));
+
 describe('layOut', () => {
-  it.each(BUILTIN_ENGINES)('gives every node a place with %s, and keeps its attributes', (engine) => {
+  it.each(PLACING_ENGINES)('gives every node a place with %s, and keeps its attributes', (engine) => {
     const nodes = nodesOf(layOut({ source: encode('digraph { a [HOST="é"]; b; c; a -> b -> c; a -> c }'), engine }));
     expect(nodes.map(({ name }) => name).sort()).toEqual(['a', 'b', 'c']);
     expect(nodes.find(({ name }) => name === 'a')!.attributes.HOST).toBe('é');
@@ -29,13 +33,13 @@ describe('layOut', () => {
     a -> b [label=box arrowhead=box headlabel=head taillabel=tail]
     b -> r:p [xlabel=outside]; r -> h [label=<<b>bold</b>>]
   }`;
-  it.each(BUILTIN_ENGINES)('lays out labels of every kind with %s', (engine) => {
+  it.each(PLACING_ENGINES)('lays out labels of every kind with %s', (engine) => {
     const nodes = nodesOf(layOut({ source: encode(LABELLED), engine }));
     expect(nodes.map(({ name }) => name).sort()).toEqual(['a', 'b', 'h', 'r']);
     expect(nodes.filter(({ position }) => position === null)).toEqual([]);
   });
 
-  it.each(BUILTIN_ENGINES)('gives the exact drawing of every node and edge with %s', (engine) => {
+  it.each(PLACING_ENGINES)('gives the exact drawing of every node and edge with %s', (engine) => {
     const reply = layOut({ source: encode('digraph { a -> b [color=red] }'), engine });
     if (!('source' in reply)) throw new Error(reply.error);
     const graph = readGraph(parse(reply.source));
@@ -43,6 +47,23 @@ describe('layOut', () => {
     expect([...graph.nodes()].map(drawn)).toEqual([true, true]);
     // Patchwork fills the page with nodes, and draws no edges.
     expect([...graph.edges()].map(drawn)).toEqual([engine !== 'patchwork']);
+  });
+
+  it('knows all three nop engines', () => {
+    expect(NOP_ENGINES).toEqual(['nop', 'nop1', 'nop2']);
+  });
+
+  it.each(NOP_ENGINES)('keeps the places in the file with %s, and adds the exact drawing', (engine) => {
+    const nodes = nodesOf(layOut({ source: encode('digraph { a [pos="0,0"]; b [pos="100,40"]; a -> b }'), engine }));
+    const [a, b] = nodes.map(({ position }) => position!) as [{ x: number; y: number }, { x: number; y: number }];
+    expect([b.x - a.x, b.y - a.y]).toEqual([100, 40]);
+    expect(nodes.every(({ attributes }) => '_draw_' in attributes)).toBe(true);
+  });
+
+  it.each(NOP_ENGINES)('says which node has no position with %s', (engine) => {
+    expect(layOut({ source: encode('digraph { a [pos="0,0"]; a -> b }'), engine })).toEqual({
+      error: expect.stringMatching(/^node b .*has no position/),
+    });
   });
 
   it('gives the place of a syntax error, and prints nothing', () => {

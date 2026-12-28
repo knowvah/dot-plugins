@@ -111,11 +111,19 @@ const UNKNOWN_ENGINE_PANEL = 'The argument &quot;engine&quot; is invalid';
 const WORKER_FALLBACK_TEXT = 'could not be rendered in the worker process';
 const UNSUPPORTED_FEATURE_TEXT =
   'The graph uses a Graphviz feature that dot-engine does not support yet.';
-// fdp's cluster-avoiding edge routing (clusteredges.c) is unported and loud in
-// dot-engine; neato mode=hier, the earlier fixture, was ported in 2.7.0.
-const UNSUPPORTED_FEATURE_DOT = 'graph { splines=compound; a -- b }';
-const UNSUPPORTED_FEATURE_ENGINE = 'fdp';
-const UNSUPPORTED_FEATURE_DETAIL = 'splines=compound';
+// sfdp cannot yet keep label nodes apart with this overlap. fdp's
+// splines=compound, the earlier fixture, was ported by 2.21.
+const UNSUPPORTED_FEATURE_DOT = 'graph { overlap=prism; label_scheme=1; a -- "|edgelabel|1" -- b }';
+const UNSUPPORTED_FEATURE_ENGINE = 'sfdp';
+const UNSUPPORTED_FEATURE_DETAIL = 'label_scheme=1';
+// The nop engines need a `pos` on every node. The engine's friendly text only
+// says that the graph could not be laid out, which would hide the reason.
+const NO_POSITION_DOT = 'digraph { a [pos="0,0"]; a -> b }';
+const NO_POSITION_TEXT = 'has no position';
+const GENERIC_TEXT = 'could not be laid out or rendered';
+/** Two nodes, and an edge with a bend that no engine would choose. */
+const POSITIONED_DOT = 'digraph { a [pos="0,0"]; b [pos="100,0"]; a -> b [pos="e,73,0 27,0 40,30 60,30 63,5"] }';
+const KEPT_ROUTE = 'M54,-18C67,-48 87,-48 90,-23';
 
 describe('renderDotSvg / renderDotHtml (dot-engine 2.0 error contract)', () => {
   it('returns the engine TypeError as a structured error (in-process)', () => {
@@ -171,6 +179,23 @@ describe('renderDotSvg / renderDotHtml (dot-engine 2.0 error contract)', () => {
     expect(html).toContain(UNSUPPORTED_FEATURE_TEXT);
     expect(html).toContain(UNSUPPORTED_FEATURE_DETAIL);
     expect(html).not.toContain(WORKER_FALLBACK_TEXT);
+  });
+
+  it.each([
+    ['in-process', CFG],
+    ['child process', resolveConfig({ timeout: 15000 })],
+  ])('says which node has no position with a nop engine (%s)', (_, cfg) => {
+    const html = renderDotHtml(NO_POSITION_DOT, 'nop2', cfg);
+    expect(html).toContain('dot-diagram-error');
+    expect(html).toContain(NO_POSITION_TEXT);
+    expect(html).not.toContain(GENERIC_TEXT);
+    expect(html).not.toContain(WORKER_FALLBACK_TEXT);
+  });
+
+  it('keeps the positions and edge routes of the file with engine=nop2', () => {
+    const { engine } = parseFenceInfo('dot engine=nop2');
+    expect(engine).toBe('nop2');
+    expect(renderDotHtml(POSITIONED_DOT, engine!, CFG)).toContain(KEPT_ROUTE);
   });
 
   it('keeps the syntax-error location through the child process', () => {
