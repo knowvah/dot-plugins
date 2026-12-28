@@ -6,6 +6,7 @@ import { basename, join } from 'node:path';
 import { after, afterEach, before, describe, it } from 'mocha';
 import * as vscode from 'vscode';
 import { generateMesh } from '../../../explorer/test/helpers/generate.js';
+import { dataUri, pngOf, svgOf } from '../../../explorer/test/helpers/images.js';
 import type { FromWebview } from '../../src/explorer-protocol.js';
 import type { DotExtensionApi } from '../../src/extension.js';
 import { focusWindow, inWebview, inWorkbench, pressShortcut, until } from './devtools.js';
@@ -170,6 +171,20 @@ describe('explorer in VS Code', () => {
     const page = await inWebview('the graph', `
       return page.querySelector('#stage canvas') && { images: page.querySelectorAll('img').length };`);
     assert.deepEqual(page, { images: 0 });
+  });
+
+  it('draws images that are in the file, which its content policy allows', async () => {
+    const step = (x: number, name: string) => `I ${x - 30} -30 60 60 9 -${name} `;
+    const node = (name: string, x: number, image: string) => `${name} [pos="${x},0", width=1, height=1, _draw_="${step(x, image)}"];`;
+    await explore(`graph { graph [_image_0_="${dataUri('image/png', pngOf(8, 8, [255, 0, 0, 255]))}",
+      _image_1_="${dataUri('image/svg+xml', Buffer.from(svgOf('<rect width="20" height="10" fill="#00f"/>')))}"];
+      ${node('png', 0, '_image_0_')} ${node('svg', 100, '_image_1_')} }`);
+    await nextResult();
+    await inWebview('both images', `
+      const canvas = page.querySelector('#stage canvas[data-layer="exact"]');
+      const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+      const has = (part) => data.some((value, i) => i % 4 === part && value > 200 && data[i - part + 3] > 200);
+      return has(0) && has(2) ? true : undefined;`);
   });
 
   it('shows a bar after an edit, and parses again only on Reload', async () => {

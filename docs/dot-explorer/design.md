@@ -16,8 +16,8 @@ In version 1 a user can:
 Version 2 adds the topological fisheye: full detail around a chosen node, with
 distant nodes merged into coarser clusters.
 
-**Out of scope:** 3D, editing, `gvpr` scripts, Smyrna's settings dialogs, images,
-replacing the SVG preview for normal diagrams, and making the
+**Out of scope:** 3D, editing, `gvpr` scripts, Smyrna's settings dialogs, images
+from outside the file, replacing the SVG preview for normal diagrams, and making the
 layout engines faster (a separate workstream).
 
 ## Targets
@@ -366,14 +366,14 @@ An edge without a curve is still a straight line. How they are drawn is in
 |---|---|---|
 | Shown | More than 4,000 items in view | Otherwise, so small graphs start with it |
 | Drawn by | The graphics card, through deck.gl | A 2D canvas |
-| Shows | Every curve, and every node as an oval or a box | Every step in the file except images |
+| Shows | Every curve, and every node as an oval or a box | Every step in the file. Images only if their data is in it |
 | Data | In the page all the time | Fetched from the worker around the view; the oldest are dropped |
 
 - **The limit of 4,000** was measured: 3,700 shapes take 6 ms to draw, so moving stays at
   60 fps.
 - **Checked against the preview.** [A test](../../packages/explorer/test/browser/preview.test.ts)
   draws the SVG and the explorer in one browser and compares them. Of Graphviz's 61 sample
-  files, all 61 match, apart from images.
+  files, all 61 match, apart from images in other files.
 - **Colors are the preview's.** Graphviz and the web disagree on `green`, `gray`, `grey`,
   `maroon` and `purple`. The preview shows the web's, so the explorer does too.
 - **Files without drawing steps** get plain ovals and boxes. If those would overlap, as in
@@ -383,6 +383,25 @@ An edge without a curve is still a straight line. How they are drawn is in
   page with the scene. Reading them needs dot-engine 2.15.0.
 - **Two things are not in the file's steps,** so the explorer adds them as the preview does:
   the margin around the page, and turning a page on its side.
+
+### Images
+
+Only images whose data is in the file are drawn. The format is the one of plantuml-engine's
+ADR-004: each image is an attribute of the graph, `_image_<n>_`, with a `data:` URI, and `I`
+steps use that name. So a repeated image is stored, sent and decoded once, and steps stay
+short.
+
+- **A name is only looked up, never loaded.** A URL, a path or a `data:` URI in the step
+  itself finds nothing, and the step is skipped.
+- **The worker unpacks them** and reads their size from the header, so neither blocks the
+  page. It drops what is not a PNG, JPEG or SVG, and any image over 4,096 × 4,096 pixels.
+- **Decoding starts when an image is first in view.** The rest is drawn at once, and all of
+  it again when the image is ready. A broken image is skipped.
+- **At most 128 MB is kept,** decoded. Images out of view make room for new ones. If those in
+  view do not fit together, some are left out.
+- **An SVG becomes a picture once,** with 512 pixels on its longer side. It is read by an
+  image element, which runs no scripts and loads nothing. That takes `img-src blob:` in the
+  page's content policy. PNG and JPEG need nothing.
 
 ### Moving around
 
@@ -478,6 +497,7 @@ is a separate panel with its own narrow policy:
 default-src 'none';
 script-src 'nonce-<random>';
 worker-src blob:;
+img-src blob:;
 style-src 'nonce-<random>';
 ```
 
@@ -487,6 +507,8 @@ style-src 'nonce-<random>';
   Each worker is built as a single file and embedded in the main script as text,
   so the policy needs no `connect-src`. The main script is loaded from the
   extension's `dist` folder, with the nonce.
+- **Images.** `img-src blob:` is only for SVG images inside a file. A page can make a `blob:`
+  address only from data it already has, so this lets nothing in from outside.
 - **Sending the file.** The host posts the open document's text as an
   `ArrayBuffer`. VS Code's API docs say these are transferred efficiently for
   extensions targeting 1.57 or later; ours targets 1.150.
@@ -504,7 +526,8 @@ style-src 'nonce-<random>';
 ## Security and cleanup
 
 - Names, labels and attribute values are shown as text, never as HTML.
-- `image` and `URL` values are shown but never fetched or opened automatically.
+- `image` and `URL` values are shown but never fetched or opened automatically. Images are
+  drawn only from data inside the file.
 - No `unsafe-eval`. The viewer uses no network. `<dot-explorer>` downloads only its
   `src` and its own code.
 - The element's events never contain text from the file.
