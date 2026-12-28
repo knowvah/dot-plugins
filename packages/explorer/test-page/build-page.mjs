@@ -34,7 +34,7 @@ export async function buildScript() {
  * @param {string} nonce
  */
 export const contentPolicy = (nonce) =>
-  `default-src 'none'; script-src 'nonce-${nonce}'; worker-src blob:; style-src 'nonce-${nonce}'`;
+  `default-src 'none'; script-src 'nonce-${nonce}'; worker-src blob:; img-src blob:; style-src 'nonce-${nonce}'`;
 
 /**
  * The page with a new nonce.

@@ -107,7 +107,8 @@ preview runs out of time.
   **Reload** to show the new version. An open search is repeated.
 - **Large graphs start as an overview** with every curve and node. The full drawing, with
   text and arrowheads, shows once at most 4,000 items are in view.
-- **Images are not shown.** Use the preview for those.
+- **Images show only if their data is in the file,** as plantuml-engine writes them. For
+  images in other files, use the preview.
 - **A file with positions but no drawing,** as `dot -Tdot` writes, gets plain shapes. Use
   `-Txdot` to keep the drawing.
 - **Files over 50 MB cannot be opened,** because VS Code does not share them with

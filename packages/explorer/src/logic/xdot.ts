@@ -22,6 +22,8 @@ export type DrawStep =
   /** Bits of `FONT_FLAG`. */
   | { op: 'flags'; bits: number }
   | { op: 'style'; style: string }
+  /** `x`, `y` is the lower left corner. The name comes from the file: never load what it says, only look it up. */
+  | { op: 'image'; x: number; y: number; width: number; height: number; name: string }
   /** Never from a file: moves the rest of the list, in points. Comes first. */
   | { op: 'move'; dx: number; dy: number };
 
@@ -104,9 +106,13 @@ function readText(reader: Reader): DrawStep {
   const [x, y, align, width] = reader.numbers(4) as [number, number, number, number];
   return { op: 'text', x, y, align: Math.sign(align), width, text: reader.text() };
 }
+function readImage(reader: Reader): DrawStep {
+  const [x, y, width, height] = reader.numbers(4) as [number, number, number, number];
+  return { op: 'image', x, y, width, height, name: reader.text() };
+}
 
 /** Capitals are filled shapes, except that a filled curve is a small `b`. */
-const READERS: Record<string, (reader: Reader) => DrawStep | undefined> = {
+const READERS: Record<string, (reader: Reader) => DrawStep> = {
   E: (reader) => readOval(reader, true),
   e: (reader) => readOval(reader, false),
   P: (reader) => ({ op: 'polygon', filled: true, points: reader.points() }),
@@ -120,12 +126,7 @@ const READERS: Record<string, (reader: Reader) => DrawStep | undefined> = {
   F: (reader) => ({ op: 'font', size: reader.number(), name: reader.text() }),
   t: (reader) => ({ op: 'flags', bits: reader.number() }),
   S: (reader) => ({ op: 'style', style: reader.text() }),
-  // An image is skipped: a file must not make the viewer load something.
-  I: (reader) => {
-    reader.numbers(4);
-    reader.text();
-    return undefined;
-  },
+  I: readImage,
 };
 
 /** Every step up to the first that makes no sense. */
@@ -136,8 +137,7 @@ export function parseXdot(source: string): DrawStep[] {
     for (let op = reader.next(); op !== undefined; op = reader.next()) {
       const read = Object.hasOwn(READERS, op) ? READERS[op] : undefined;
       if (!read) break;
-      const step = read(reader);
-      if (step) steps.push(step);
+      steps.push(read(reader));
     }
   } catch (error) {
     if (!(error instanceof Malformed)) throw error;

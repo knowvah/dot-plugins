@@ -14,7 +14,8 @@ function buffersOf(reply: WorkerReply): ArrayBufferLike[] {
   const { positions, edges, labels, geometry } = reply.scene;
   const indexes = [reply.index, reply.edgeIndex].filter((index) => index !== null);
   const arrays = [positions, edges, labels.offsets, ...Object.values(geometry).filter(ArrayBuffer.isView)];
-  return [...arrays.map(({ buffer }) => buffer), ...indexes];
+  const images = [...geometry.images.values()].map(({ bytes }) => bytes);
+  return [...[...arrays, ...images].map(({ buffer }) => buffer), ...indexes];
 }
 
 let file: OpenFile | undefined;
