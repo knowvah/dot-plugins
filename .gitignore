@@ -21,9 +21,15 @@ package-lock.json
 .mcp.json
 .agent-notes/
 .claude/
-plans/
 .idea/
 .plan-mission-progress.md
 .upgrade-deps-progress.md
 
 .serena/cache/
+
+# The JetBrains plugin's Gradle build. Nothing it generates is committed.
+packages/jetbrains/local.properties
+packages/jetbrains/.gradle/
+packages/jetbrains/build/
+packages/jetbrains/.intellijPlatform/
+packages/jetbrains/.kotlin/

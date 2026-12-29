@@ -179,6 +179,36 @@ importers:
         specifier: ^5.114.2
         version: 5.114.2(esbuild@0.28.2)(postcss@8.5.35)
 
+  packages/jetbrains:
+    devDependencies:
+      '@knowvah/dot-core':
+        specifier: workspace:*
+        version: link:../core
+      '@knowvah/dot-engine':
+        specifier: ^2.21.3
+        version: 2.21.3
+      '@knowvah/dot-explorer':
+        specifier: workspace:*
+        version: link:../explorer
+      '@knowvah/dot-markdown-it':
+        specifier: workspace:*
+        version: link:../markdown-it
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
+      jsdom:
+        specifier: ^31.3.0
+        version: 31.3.0
+      typescript:
+        specifier: ^7.1.2
+        version: 7.1.2
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0)(vite@7.3.8(@types/node@26.6.12)(terser@5.51.4))
+
   packages/markdown-it:
     dependencies:
       '@knowvah/dot-core':

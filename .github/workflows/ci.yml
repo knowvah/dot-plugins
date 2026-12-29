@@ -75,6 +75,40 @@ jobs:
       - name: Test in VS Code ${{ matrix.version }}
         run: xvfb-run -a pnpm --filter dot-vscode test:vscode ${{ matrix.version }}
 
+  # The JetBrains plugin: its Kotlin tests, the plugin zip and the zip's
+  # structure check. Own job: it needs a JDK, and with no IDE installed it
+  # downloads IntelliJ IDEA 2026.2 (about 1.2 GB) to build against. That lands
+  # in ~/.gradle/caches, which the Gradle action caches; it saves the cache on
+  # main only, so a pull request downloads again until main has run once.
+  # Gradle runs the pages' pnpm build itself (the webBundle task), and that
+  # needs the other packages built first.
+  jetbrains:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm -r build
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Check and build the plugin
+        working-directory: packages/jetbrains
+        run: ./gradlew check buildPlugin verifyPluginStructure
+
   # Publishes line coverage to GitHub Code Quality (PR comment + main baseline).
   # Own job so code-quality:write never reaches the job that runs pnpm
   # install scripts. Fork PRs cannot get a write token and are skipped.
