@@ -22,7 +22,7 @@ task is done, and comment there when a stop condition is hit.
 |---|---|---|---|---|---|
 | [1 Scaffold](batch-1/overview.md) | T1-T4 | #106 | `feature/jetbrains-scaffold` | | [x] |
 | [2 Language, settings, engine](batch-2/overview.md) | T5-T8 | #107 | same | | [x] |
-| [3 Preview](batch-3/overview.md) | T9-T13 | #108 | `feature/jetbrains-preview` | | [ ] |
+| [3 Preview](batch-3/overview.md) | T9-T13 | #108 | `feature/jetbrains-preview` | | [x] |
 | [4 Markdown](batch-4/overview.md) | T14-T15 | #109 | `feature/jetbrains-markdown` | | [ ] |
 | [5 Explorer](batch-5/overview.md) | T16-T20 | #110 | `feature/jetbrains-explorer` | | [ ] |
 | [6 Real-IDE checks](batch-6/overview.md) | T21-T22 | #111 | `feature/jetbrains-release` | | [ ] |
