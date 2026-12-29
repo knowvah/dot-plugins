@@ -47,18 +47,6 @@ export const browserOptions = {
   plugins: [withoutNodeModules],
 };
 
-/**
- * A page with no code yet. The task that writes the page replaces its entry.
- * @param {string} name
- */
-function placeholder(name) {
-  return esbuild.build({
-    ...browserOptions,
-    stdin: { contents: `// ${name}: not written yet\n`, resolveDir: here, sourcefile: `${name}.placeholder.js` },
-    outfile: `${PAGES_DIR}/${name}.js`,
-  });
-}
-
 /** @typedef {import('../vscode/build/notices.ts').BundleInfo['outputs']} Outputs what went into each output */
 
 /**
@@ -107,12 +95,28 @@ async function markdownScript() {
 }
 
 /**
+ * The explorer's page, with its two workers inside as text: the viewer's data worker, and the layout worker.
+ * @returns {Promise<Outputs[]>}
+ */
+async function explorerPage() {
+  const data = await workerText('@knowvah/dot-explorer/worker');
+  const layout = await workerText('src/web/explorer/layout-worker.ts');
+  const page = await esbuild.build({
+    ...browserOptions,
+    entryPoints: { explorer: 'src/web/explorer/main.ts' },
+    outdir: PAGES_DIR,
+    define: { DATA_WORKER_CODE: JSON.stringify(data.text), LAYOUT_WORKER_CODE: JSON.stringify(layout.text) },
+  });
+  copyFileSync(join(here, 'src/web/explorer/explorer.css'), join(here, PAGES_DIR, 'explorer.css'));
+  return [data.outputs, layout.outputs, page.metafile.outputs];
+}
+
+/**
  * Builds every page script. Answers what went into each output, as esbuild's metafile lists it.
  * @returns {Promise<Outputs>}
  */
 async function bundlePages() {
-  const explorer = await placeholder('explorer');
-  const outputs = [...(await previewPage()), ...(await markdownScript()), explorer.metafile.outputs];
+  const outputs = [...(await previewPage()), ...(await markdownScript()), ...(await explorerPage())];
   return Object.assign({}, ...outputs);
 }
 

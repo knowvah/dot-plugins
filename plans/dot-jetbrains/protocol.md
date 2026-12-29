@@ -46,6 +46,7 @@ Workers are built as text and started from a `blob:` URL, as in VS Code (`packag
 |---|---|---|
 | to page | `{type:'open', version, engine, controlsCorner?, layoutProblem?}` | Fetch `/file?v=<version>` and show it. `engine` is used if a layout is needed. With `layoutProblem`, a request for a layout fails at once with that text |
 | to page | `{type:'changed'}` | The document no longer matches what is shown |
+| to page | `{type:'theme', colors}` | As the preview's. For the bar; the viewer always draws on white (added in T16) |
 | from page | `{type:'ready'}` | Listening. Comes again if the page is loaded again |
 | from page | `{type:'reload'}` | The user pressed Reload |
 | from page | `{type:'received', byteLength}` | The bytes arrived; parsing starts |

@@ -87,6 +87,9 @@ dependencies {
 }
 
 tasks.named<Test>("test") {
+    // No test starts the IDE's embedded browser: a tab then holds the one-line notice in place of a page. With a
+    // desktop the IDE would start a real browser process for every tab a test opens, and one such run hung.
+    systemProperty("ide.browser.jcef.enabled", "false")
     useJUnit()
 }
 
