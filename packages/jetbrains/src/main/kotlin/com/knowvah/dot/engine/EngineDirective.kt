@@ -32,9 +32,11 @@ private fun directiveOn(rawLine: String, line: Int): EngineDirective? {
 /**
  * The directive in the text's leading line comments. Looking stops at the first line of graph content, so only a
  * header comment counts. Null if there is none, or none that names a known engine.
+ *
+ * Reads no further than that line, so a large file costs no more than a small one.
  */
-fun findEngineDirective(text: String): EngineDirective? {
-    for ((index, rawLine) in text.split('\n').withIndex()) {
+fun findEngineDirective(text: CharSequence): EngineDirective? {
+    for ((index, rawLine) in text.splitToSequence('\n').withIndex()) {
         val trimmed = rawLine.trim(::isJsSpace)
         if (trimmed.isEmpty()) continue
         if (!isLineComment(trimmed)) return null
@@ -44,7 +46,7 @@ fun findEngineDirective(text: String): EngineDirective? {
 }
 
 /** The conflict, when the file declares an engine and a different one is remembered for it. */
-fun engineConflict(text: String, override: String?): EngineConflict? {
+fun engineConflict(text: CharSequence, override: String?): EngineConflict? {
     if (override == null) return null
     val directive = findEngineDirective(text) ?: return null
     return if (directive.engine == override) null else EngineConflict(directive, override)

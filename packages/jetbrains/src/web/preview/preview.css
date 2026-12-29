@@ -1,0 +1,28 @@
+/* SPDX-License-Identifier: MIT */
+/*
+ * The preview page's styles: STYLE in packages/vscode/src/preview.ts, with the IDE's colours (sent in a `theme`
+ * message, set as variables on the root) in place of VS Code's.
+ */
+body {
+  margin: 0;
+  padding: 16px;
+  text-align: center;
+  color: var(--dot-foreground);
+  background: var(--dot-background);
+}
+
+svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.error {
+  display: inline-block;
+  text-align: left;
+  padding: 12px 16px;
+  border-radius: 6px;
+  border: 1px solid var(--dot-error-border, #e5534b);
+  background: var(--dot-error-background, rgba(229, 83, 75, 0.1));
+  color: var(--dot-error, #e5534b);
+  font-family: var(--dot-font-family, monospace);
+}
