@@ -1,0 +1,13 @@
+// Every node has a position, so the explorer draws it as it stands and runs no layout.
+digraph positioned {
+  north [pos="100,200"];
+  east [pos="200,100"];
+  south [pos="100,0"];
+  west [pos="0,100"];
+  middle [pos="100,100"];
+  north -> middle;
+  east -> middle;
+  south -> middle;
+  west -> middle;
+  north -> east;
+}

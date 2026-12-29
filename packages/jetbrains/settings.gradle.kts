@@ -5,3 +5,6 @@
 //
 // No toolchain resolver plugin: JDK 21 has to be installed (CI installs it).
 rootProject.name = "dot-jetbrains"
+
+// The smoke run's own plugin, installed beside this one in a sandbox IDE by `./gradlew smokeTest`. Never shipped.
+include("smoke")

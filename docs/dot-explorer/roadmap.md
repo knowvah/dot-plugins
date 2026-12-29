@@ -13,7 +13,7 @@ when every check passes.
 | M4b | The explorer on websites | dot-plugins | Message |
 | M5 | Layout for files without positions | dot-plugins | **Supported** |
 | M6 | Topological fisheye (version 2) | both | Supported |
-| Later | JetBrains | not decided | |
+| — | JetBrains plugin | dot-plugins | Supported |
 
 **Version 1 is M1 to M5.**
 
@@ -234,13 +234,69 @@ The first two rows are the worker's own time in Node, and the last is Chrome:
 | New focus, slowest | 25 ms | 62 ms |
 | Animation | 60 fps | 60 fps |
 
-## Later: JetBrains
+## JetBrains
 
-Deferred on 2026-12-12. No JetBrains DOT plugin exists, so this starts with a
-minimal new one, using the PlantUML plugin's split editor as the pattern. Nothing
-in M0 to M6 depends on it. Keeping IDE code out of the viewer is what makes it
-possible later. WebGL2, workers and memory limits in its embedded browser are
-untested and should be checked first.
+Built on 2026-12-28, after M6. [`packages/jetbrains`](../../packages/jetbrains) is a
+plugin for JetBrains IDEs 2026.2 and later that does what the VS Code extension does:
+highlighting, the live preview with its choice of engine, DOT blocks in the Markdown
+preview, and the explorer with layout, the real drawing, search and Focus. Its README
+lists [what differs](../../packages/jetbrains/README.md#limits-and-differences-from-the-vs-code-extension).
+
+It was deferred on 2026-12-12, and this page then said that no JetBrains DOT plugin
+existed. That was wrong: on 2026-12-28 JetBrains Marketplace listed DOT Language, Dot
+Base, DOT Studio, Graphviz DOT Pro, Graphlume and Graphwalk. This plugin is new code and
+shares nothing with them. The viewer did not change for it: no IDE code is in
+`packages/explorer`, so the plugin has a page of its own around the viewer, as the VS
+Code extension has.
+
+**Try it:** build the zip as
+[its README](../../packages/jetbrains/README.md#building-from-source) says, choose
+**Install Plugin from Disk** in the IDE's plugin settings, open `4elt.gv` and accept
+the offer to open it in the explorer.
+
+Checks:
+
+- [x] WebGL2, workers and memory limits in the embedded browser were checked first, in
+      a trial plugin. See the [numbers](design.md#jetbrains-embedded-browser).
+- [x] Every feature of the VS Code extension 1.9.0 has its form here and a check. The
+      [list](../../plans/dot-jetbrains/parity.md) was the definition of done.
+- [x] The command, the size-based offer and the offer after a timeout all work, and
+      the offer appears once per file per session.
+      [Tests](../../packages/jetbrains/src/test/kotlin/com/knowvah/dot/explorer/ExplorerOffersTest.kt).
+- [x] Both graphs meet the [targets](design.md#targets) in IntelliJ IDEA 2026.2 and
+      2026.3, in the plugin as it ships; see below. The
+      [smoke run](../../packages/jetbrains/README.md#building-from-source) fails if one
+      is missed.
+- [x] A real IDE opens a file in the preview, a Markdown file with a DOT block, and
+      three files in the explorer, and each draws. The same smoke run, which also fails
+      if a page's process ends or the plugin logs a warning. A violation of the
+      explorer's content policy is such a warning.
+- [x] The JetBrains Plugin Verifier reports the zip compatible with the first build of
+      2026.2 and with 2026.3.2, with no internal API.
+- [x] Kotlin line coverage is 90% or more outside the two classes that need a running
+      browser. `./gradlew check` holds it there; it was 96.7%.
+- [x] License notices ship in the plugin's jar. The
+      [build](../../packages/jetbrains/esbuild.config.mjs) writes them with the VS Code
+      extension's code and fails on a license nobody has checked.
+- [ ] The plugin is on JetBrains Marketplace. Its first version is
+      [uploaded by hand](../../CONTRIBUTING.md#releasing-the-jetbrains-plugin).
+
+Measured on 2026-12-28 on an Apple M2 Max with a 120 Hz display, one run in each IDE,
+while other jobs were using the machine:
+
+| | `4elt.gv` | `world.gv` |
+|---|---|---|
+| First view, 2026.2 | 0.77 s | 3.5 s |
+| First view, 2026.3.2 | 0.88 s | 3.8 s |
+| Pan and zoom, 2026.2 | 118.8 fps | 117.6 fps |
+| Pan and zoom, 2026.3.2 | 118.5 fps | 117.1 fps |
+
+First view is from the request to open the file until the page reports that it is
+drawn, so it includes opening the tab and loading the page.
+
+Not tested: Windows, JetBrains Gateway and remote development, and machines without a
+GPU beyond one run with software rendering in a Linux container, which checked that
+the pages draw and measured no speed.
 
 ## Needed from the maintainer
 
@@ -251,3 +307,4 @@ untested and should be checked first.
 | M2 | Set up npm trusted publishing for `@knowvah/dot-explorer` |
 | M3 | Confirm the license notice wording; publish the extension |
 | M6 | Agree the fisheye's speed targets |
+| JetBrains | Make the signing key and the Marketplace token; upload the first version by hand |

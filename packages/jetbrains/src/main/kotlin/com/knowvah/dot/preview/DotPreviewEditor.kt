@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 package com.knowvah.dot.preview
 
+import com.google.gson.JsonObject
 import com.intellij.openapi.editor.Document
 import com.intellij.openapi.fileEditor.FileEditor
 import com.intellij.openapi.fileEditor.FileEditorState
@@ -14,8 +15,20 @@ import com.intellij.util.ui.update.Activatable
 import com.intellij.util.ui.update.UiNotifyConnector
 import com.knowvah.dot.web.DotBrowser
 import com.knowvah.dot.web.Page
+import com.knowvah.dot.web.bool
+import com.knowvah.dot.web.int
+import com.knowvah.dot.web.string
 import java.beans.PropertyChangeListener
 import javax.swing.JComponent
+
+/** What the page said of the newest render. */
+data class PreviewReport(val ok: Boolean, val timedOut: Boolean)
+
+/** The report in a `rendered` message, if it is about render [newest]. A field the page left out counts as false. */
+fun previewReport(rendered: JsonObject?, newest: Int): PreviewReport? {
+    if (rendered == null || rendered.int("id") != newest) return null
+    return PreviewReport(ok = rendered.bool("ok") == true, timedOut = rendered.bool("timedOut") == true)
+}
 
 /**
  * The preview half of a DOT file's split editor: the drawing beside the source. Thin: the page is `DotBrowser`,
@@ -28,9 +41,10 @@ class DotPreviewEditor(project: Project, private val virtualFile: VirtualFile, d
     private val browser = DotBrowser(
         Page.PREVIEW,
         routes = mapOf("/source" to source::answer),
-        onMessage = { controller.handle(it) },
+        onMessage = ::received,
         onCrash = { controller.crashed() },
     )
+    private var lastRendered: JsonObject? = null
     private val controller: PreviewController =
         PreviewController(PreviewTarget(project, virtualFile, document), source, browser, ::debounce)
 
@@ -44,6 +58,15 @@ class DotPreviewEditor(project: Project, private val virtualFile: VirtualFile, d
         }
         Disposer.register(this, UiNotifyConnector.installOn(browser.component, inView))
     }
+
+    /** A message from the page. */
+    internal fun received(message: JsonObject) {
+        if (message.string("type") == "rendered") lastRendered = message
+        controller.handle(message)
+    }
+
+    /** Whether the newest render is drawn, as its page reported. Null while it has not. Read by the smoke run. */
+    val report: PreviewReport? get() = previewReport(lastRendered, source.newest)
 
     // Cancel first: the point is one render after typing stops, not one for each key, each late by the same time.
     private fun debounce(run: () -> Unit) {

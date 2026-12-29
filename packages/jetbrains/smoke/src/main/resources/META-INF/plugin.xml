@@ -1,0 +1,21 @@
+<!-- Never shipped. The smoke run installs this beside the real plugin in a sandbox IDE: see smoke/build.gradle.kts. -->
+<idea-plugin>
+    <id>com.knowvah.dot.smoke</id>
+    <name>DOT Smoke Run</name>
+    <vendor>Knowvah</vendor>
+    <description>Opens the fixtures in the DOT plugin's preview and explorer, writes what they reported, and closes the IDE. Not for installing.</description>
+
+    <depends>com.intellij.modules.platform</depends>
+    <depends>com.intellij.modules.jcef</depends>
+    <depends>org.intellij.plugins.markdown</depends>
+    <depends>com.knowvah.dot</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <postStartupActivity implementation="com.knowvah.dot.smoke.SmokeRun"/>
+    </extensions>
+
+    <!-- How the run asks the Markdown preview's page what it drew. -->
+    <extensions defaultExtensionNs="org.intellij.markdown">
+        <browserPreviewExtensionProvider implementation="com.knowvah.dot.smoke.DiagramCount$Provider"/>
+    </extensions>
+</idea-plugin>

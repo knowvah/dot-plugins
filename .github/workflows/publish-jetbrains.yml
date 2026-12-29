@@ -1,0 +1,171 @@
+name: Publish JetBrains Plugin
+
+# Signs the `dot-jetbrains` plugin and publishes it to JetBrains Marketplace.
+#
+# Two modes:
+#   - package only (a run by hand, the default): builds, verifies and signs the
+#     zip and keeps it as an artifact. Nothing is published. This is how the
+#     zip for the FIRST upload is made: the Marketplace takes a plugin's first
+#     version only by hand, on the vendor's page.
+#   - publish (a `dot-jetbrains-v<version>` tag, or a run by hand with
+#     "package only" unticked): the same, and then `publishPlugin`.
+#
+# The plugin is versioned by hand: `pluginVersion` in
+# packages/jetbrains/gradle.properties. A tag must name that version. A
+# version the Marketplace already has is reported and the run succeeds, so a
+# green run without a new version has published nothing.
+#
+# Auth model: JetBrains documents no OIDC route, so this uses stored secrets,
+# on the `jetbrains-marketplace` environment and nowhere else:
+#   CERTIFICATE_CHAIN     the signing certificate, as PEM text
+#   PRIVATE_KEY           its private key, as PEM text
+#   PRIVATE_KEY_PASSWORD  the key's password (left out if the key has none)
+#   PUBLISH_TOKEN         a Marketplace token of the vendor account
+# CONTRIBUTING.md, "Releasing the JetBrains plugin", says how each is made.
+# Each is given only to the step that needs it, and none is ever printed.
+on:
+  workflow_dispatch:
+    inputs:
+      package-only:
+        description: Build and sign the zip, and publish nothing
+        type: boolean
+        default: true
+  push:
+    tags:
+      - 'dot-jetbrains-v*'
+
+concurrency: publish-jetbrains-${{ github.ref }}
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: jetbrains-marketplace
+    env:
+      PLUGIN_ID: com.knowvah.dot
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # No `version:` here on purpose. package.json's `packageManager` field is
+      # the single source of truth for the pnpm version.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # The plugin's pages are bundled from the other packages' dist/ output.
+      - run: pnpm -r build
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # No cache: what is signed here is built from what this run downloaded.
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-disabled: true
+
+      # Before anything is built or signed: which version, which mode, and
+      # whether the secrets are there. A tag of another version stops the run
+      # here. The secrets are only compared with the empty string, in an
+      # expression; this step is not given their values.
+      - name: Version, mode and secrets
+        id: release
+        working-directory: packages/jetbrains
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          PUBLISH: ${{ github.event_name == 'push' || !inputs.package-only }}
+          HAS_CERTIFICATE_CHAIN: ${{ secrets.CERTIFICATE_CHAIN != '' && 'set' || 'not set' }}
+          HAS_PRIVATE_KEY: ${{ secrets.PRIVATE_KEY != '' && 'set' || 'not set' }}
+          HAS_PRIVATE_KEY_PASSWORD: ${{ secrets.PRIVATE_KEY_PASSWORD != '' && 'set' || 'not set' }}
+          HAS_PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN != '' && 'set' || 'not set' }}
+        run: |
+          set -euo pipefail
+          version="$(node scripts/release.mjs version)"
+          echo "Version: $version"
+          echo "Mode: $([ "$PUBLISH" = true ] && echo publish || echo 'package only')"
+          echo "CERTIFICATE_CHAIN: $HAS_CERTIFICATE_CHAIN"
+          echo "PRIVATE_KEY: $HAS_PRIVATE_KEY"
+          echo "PRIVATE_KEY_PASSWORD: $HAS_PRIVATE_KEY_PASSWORD"
+          echo "PUBLISH_TOKEN: $HAS_PUBLISH_TOKEN"
+          if ! problem="$(node scripts/release.mjs check-tag "$REF_TYPE" "$REF_NAME")"; then
+            echo "::error::$problem"
+            exit 1
+          fi
+          if [ "$HAS_CERTIFICATE_CHAIN" != set ] || [ "$HAS_PRIVATE_KEY" != set ]; then
+            echo "::error::CERTIFICATE_CHAIN and PRIVATE_KEY must be set on the jetbrains-marketplace environment: nothing unsigned is released."
+            exit 1
+          fi
+          if [ "$PUBLISH" = true ] && [ "$HAS_PUBLISH_TOKEN" != set ]; then
+            echo "::error::PUBLISH_TOKEN must be set on the jetbrains-marketplace environment to publish."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "publish=$PUBLISH" >> "$GITHUB_OUTPUT"
+
+      # Asked before signing, and without any secret: the Marketplace's own
+      # public list of the plugin's versions. A plugin it does not know yet
+      # (before the first upload by hand) counts as not published. An answer
+      # that is neither fails the run: a failing Marketplace is not taken for
+      # "not published".
+      - name: Ask the Marketplace for this version
+        id: marketplace
+        if: steps.release.outputs.publish == 'true'
+        working-directory: packages/jetbrains
+        run: |
+          set -euo pipefail
+          published="$(node scripts/release.mjs published "$PLUGIN_ID")" || { echo "::error::$published"; exit 1; }
+          echo "published=$published" >> "$GITHUB_OUTPUT"
+          echo "The Marketplace has ${{ steps.release.outputs.version }}: $published"
+
+      # The same checks as CI, on the zip that is about to be signed: the
+      # Kotlin tests, coverage, the zip's contents, the listing, and the
+      # JetBrains Plugin Verifier. No secret is in reach of this step.
+      - name: Check, build and verify the plugin
+        working-directory: packages/jetbrains
+        run: ./gradlew check buildPlugin verifyPluginStructure verifyPlugin
+
+      - name: Sign the zip and check the signature
+        working-directory: packages/jetbrains
+        env:
+          CERTIFICATE_CHAIN: ${{ secrets.CERTIFICATE_CHAIN }}
+          PRIVATE_KEY: ${{ secrets.PRIVATE_KEY }}
+          PRIVATE_KEY_PASSWORD: ${{ secrets.PRIVATE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          ./gradlew signPlugin verifyPluginSignature
+          test -f "build/distributions/dot-jetbrains-${{ steps.release.outputs.version }}-signed.zip"
+
+      # In both modes. In package-only mode this is the result: the zip for an
+      # upload by hand.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dot-jetbrains-${{ steps.release.outputs.version }}-signed
+          path: packages/jetbrains/build/distributions/dot-jetbrains-${{ steps.release.outputs.version }}-signed.zip
+          if-no-files-found: error
+
+      # Never in package-only mode, and never for a version the Marketplace
+      # has. `publishPlugin` uploads the signed zip and nothing else
+      # (build.gradle.kts); it signs again if Gradle thinks it must, so the
+      # signing values are here too.
+      - name: Publish to JetBrains Marketplace
+        if: steps.release.outputs.publish == 'true' && steps.marketplace.outputs.published == 'false'
+        working-directory: packages/jetbrains
+        env:
+          CERTIFICATE_CHAIN: ${{ secrets.CERTIFICATE_CHAIN }}
+          PRIVATE_KEY: ${{ secrets.PRIVATE_KEY }}
+          PRIVATE_KEY_PASSWORD: ${{ secrets.PRIVATE_KEY_PASSWORD }}
+          PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN }}
+        run: ./gradlew publishPlugin
+
+      - name: Already published
+        if: steps.release.outputs.publish == 'true' && steps.marketplace.outputs.published == 'true'
+        run: echo "The Marketplace already has ${{ steps.release.outputs.version }}. Nothing was published."

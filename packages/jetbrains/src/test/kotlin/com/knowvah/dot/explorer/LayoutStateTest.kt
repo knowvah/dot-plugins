@@ -7,7 +7,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LayoutStateTest {
-    private val state = LayoutState("a.gv")
+    private var clock = 1_000.0
+    private val state = LayoutState("a.gv") { clock }
 
     private fun layout(layoutState: String, engine: String = "neato") =
         state.layout(message("""{"type":"layout","state":"$layoutState","engine":"$engine"}"""))
@@ -146,16 +147,58 @@ class LayoutStateTest {
     }
 
     @Test
-    fun `a file that opened in between is opened again`() {
+    fun `a file that opened and stayed open in between is opened again`() {
         state.opened("dot")
         state.processEnded()
         state.opened("dot")
         result("ready")
+        clock += 5_000
         state.processEnded()
         assertTrue(state.mayOpen)
 
         state.opened("dot")
         state.processEnded()
+        assertTrue(state.mayOpen)
+    }
+
+    @Test
+    fun `a file whose page ends just after the file is drawn, twice in a row, is not opened a third time`() {
+        state.opened("dot")
+        result("ready")
+        clock += 10
+        assertNull(state.processEnded())
+        assertTrue(state.mayOpen)
+
+        state.opened("dot")
+        result("ready")
+        clock += 4_999
+        assertNull(state.processEnded())
+
+        assertFalse("drawing it ends the process each time: a third try would do the same, and the one after", state.mayOpen)
+    }
+
+    @Test
+    fun `an end while opening and an end just after drawing count together`() {
+        state.opened("dot")
+        state.processEnded()
+        state.opened("dot")
+        result("ready")
+        state.processEnded()
+
+        assertFalse(state.mayOpen)
+    }
+
+    @Test
+    fun `a file that has stayed open since is given its two tries again when it is opened anew`() {
+        state.opened("dot")
+        state.processEnded()
+        state.opened("dot")
+        result("ready")
+        clock += 60_000
+
+        state.opened("dot")
+        state.processEnded()
+
         assertTrue(state.mayOpen)
     }
 

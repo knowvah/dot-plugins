@@ -25,6 +25,29 @@ class Answer(val bytes: ByteArray, val contentType: String, headers: Map<String,
     val headers: Map<String, String> = headers + ("Cache-Control" to "no-store")
 }
 
+private const val OK = 200
+private const val NOT_FOUND = 404
+
+/** The status the browser is told: there is an answer, or nothing was found. */
+fun statusOf(answer: Answer?): Int = if (answer == null) NOT_FOUND else OK
+
+/** The type the browser is told. It takes the character set from the header, so the type goes without it. */
+fun mimeTypeOf(answer: Answer?): String = (answer?.contentType ?: "text/plain").substringBefore(';')
+
+/** Hands [bytes] out in the pieces the browser asks for, one after the other. */
+class Pieces(private val bytes: ByteArray) {
+    private var offset = 0
+
+    /** Copies the next piece, [max] bytes at most, to the start of [out]. Returns its length: 0 when all is out. */
+    fun next(out: ByteArray, max: Int): Int {
+        val count = minOf(max, bytes.size - offset)
+        if (count <= 0) return 0
+        System.arraycopy(bytes, offset, out, 0, count)
+        offset += count
+        return count
+    }
+}
+
 /** A caller's own route, such as `/source` or `/file`. Null means there is no answer. */
 typealias Route = (query: Map<String, String>) -> Answer?
 

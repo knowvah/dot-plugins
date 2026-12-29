@@ -17,6 +17,7 @@ each generator gets a thin adapter package, and app frameworks get a component.
 | [`@knowvah/dot-markdown-it`](packages/markdown-it) | any markdown-it host | ✅ build + client |
 | [`@knowvah/dot-react`](packages/react) | React apps (`<DotDiagram>`) | ✅ client component |
 | [`dot-vscode`](packages/vscode) | VS Code editor | ✅ `.dot`/`.gv` syntax + live preview + explorer for large graphs |
+| [`dot-jetbrains`](packages/jetbrains) | JetBrains IDEs, 2026.2 and later | ✅ the same features as `dot-vscode`. Its JetBrains Marketplace page, `https://plugins.jetbrains.com/plugin/<id>`, exists after the first upload |
 | [`@knowvah/dot-explorer`](packages/explorer) | browser viewer for large graphs with stored positions | ✅ viewer + `<dot-explorer>` web component ([guide](docs/dot-explorer/websites.md)) |
 
 **Angular · Svelte · Solid · plain HTML:** use the framework-neutral
@@ -31,6 +32,9 @@ pnpm -r build      # build every package
 pnpm -r test       # test every package
 pnpm -r typecheck
 ```
+
+The JetBrains plugin is built with Gradle, which runs the pnpm build it needs; see
+[its README](packages/jetbrains/README.md#building-from-source).
 
 ## Releasing
 
@@ -50,3 +54,7 @@ package is packed with `pnpm pack`, so the adapters' `workspace:*` dep on
 The `dot-vscode` extension is `private` (excluded from the npm release) and has its
 own version. The **Publish VS Code Extension** workflow sends it to the VS Code
 Marketplace and Open VSX; see [CONTRIBUTING.md](CONTRIBUTING.md#releasing-the-vs-code-extension).
+
+The `dot-jetbrains` plugin is `private` too, with its own version. The **Publish
+JetBrains Plugin** workflow signs it and sends it to JetBrains Marketplace; see
+[CONTRIBUTING.md](CONTRIBUTING.md#releasing-the-jetbrains-plugin).

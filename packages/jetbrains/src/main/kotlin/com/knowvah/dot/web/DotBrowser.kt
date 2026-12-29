@@ -6,6 +6,7 @@ import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.util.Disposer
+import com.intellij.openapi.util.registry.Registry
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.jcef.JBCefApp
 import com.intellij.ui.jcef.JBCefBrowser
@@ -34,38 +35,22 @@ const val NO_JCEF =
     "The DOT preview and explorer need the IDE's embedded browser (JCEF), which this IDE runs without. " +
         "Editing is unaffected."
 
-private const val OK = 200
-private const val NOT_FOUND = 404
+/** The IDE's own setting for how often an off-screen browser may draw, in frames a second. 0 means none. */
+private const val FRAME_RATE_KEY = "ide.browser.jcef.osr.framerate"
 
-/** Hands one answer to the browser, or "not found" when there is none. */
-private class Bytes(private val answer: Answer?) : CefResourceHandlerAdapter() {
-    private val bytes = answer?.bytes ?: ByteArray(0)
-    private var offset = 0
+/** What IntelliJ 2026.3 sets by itself. */
+private const val FRAME_RATE = 120
 
-    override fun processRequest(request: CefRequest, callback: CefCallback): Boolean {
-        callback.Continue()
-        return true
-    }
-
-    override fun getResponseHeaders(response: CefResponse, responseLength: IntRef, redirectUrl: StringRef) {
-        response.status = if (answer == null) NOT_FOUND else OK
-        response.mimeType = (answer?.contentType ?: "text/plain").substringBefore(';')
-        answer?.headers?.forEach { (name, value) -> response.setHeaderByName(name, value, true) }
-        responseLength.set(bytes.size)
-    }
-
-    override fun readResponse(dataOut: ByteArray, bytesToRead: Int, bytesRead: IntRef, callback: CefCallback): Boolean {
-        val count = minOf(bytesToRead, bytes.size - offset)
-        bytesRead.set(count)
-        if (count <= 0) return false
-        System.arraycopy(bytes, offset, dataOut, 0, count)
-        offset += count
-        return true
-    }
-}
-
-private val REFUSE = object : CefResourceRequestHandlerAdapter() {
-    override fun onBeforeResourceLoad(browser: CefBrowser?, frame: CefFrame?, request: CefRequest): Boolean = true
+/**
+ * The frame rate to ask a new browser for, or null to leave it as it is. [configured] is the IDE's setting and
+ * [current] what the browser has.
+ *
+ * IntelliJ 2026.2 leaves a page's browser at Chromium's 30 frames a second, and does not apply its setting even
+ * when one is made: moving through a graph is then half as smooth as the explorer is made to be. 2026.3 sets 120.
+ */
+fun frameRateToAsk(configured: Int, current: Int): Int? {
+    if (configured > 0) return configured.takeIf { it != current }
+    return FRAME_RATE.takeIf { current < it }
 }
 
 /** What an editor needs of its page. */
@@ -121,9 +106,21 @@ class DotBrowser(
         client.addLifeSpanHandler(
             object : CefLifeSpanHandlerAdapter() {
                 override fun onBeforePopup(browser: CefBrowser?, frame: CefFrame?, targetUrl: String?, targetFrameName: String?) = true
+
+                override fun onAfterCreated(browser: CefBrowser) = askForFrameRate(browser)
             },
             cef,
         )
+    }
+
+    private fun askForFrameRate(cef: CefBrowser) {
+        val configured = Registry.intValue(FRAME_RATE_KEY, 0)
+        cef.windowlessFrameRate
+            .thenAccept { current -> frameRateToAsk(configured, current)?.let(cef::setWindowlessFrameRate) }
+            .exceptionally {
+                DotPlugin.LOG.info("The ${page.id} page's frame rate could not be read, so it stays as the IDE made it.")
+                null
+            }
     }
 
     private fun requests() = object : CefRequestHandlerAdapter() {
@@ -144,7 +141,9 @@ class DotBrowser(
                     Bytes(server.answerUrl(r.url))
             }
             Target.BROWSER -> null
-            Target.REFUSED -> REFUSE
+            Target.REFUSED -> object : CefResourceRequestHandlerAdapter() {
+                override fun onBeforeResourceLoad(b: CefBrowser?, f: CefFrame?, r: CefRequest): Boolean = true
+            }
         }
 
         override fun onRenderProcessTerminated(
@@ -164,6 +163,29 @@ class DotBrowser(
             val worthLogging = level == CefSettings.LogSeverity.LOGSEVERITY_WARNING || level == CefSettings.LogSeverity.LOGSEVERITY_ERROR
             if (worthLogging) DotPlugin.LOG.debug("${page.id} page console: $message")
             return false
+        }
+    }
+
+    /** Hands one answer to the browser, or "not found" when there is none. */
+    private class Bytes(private val answer: Answer?) : CefResourceHandlerAdapter() {
+        private val pieces = Pieces(answer?.bytes ?: ByteArray(0))
+
+        override fun processRequest(request: CefRequest, callback: CefCallback): Boolean {
+            callback.Continue()
+            return true
+        }
+
+        override fun getResponseHeaders(response: CefResponse, responseLength: IntRef, redirectUrl: StringRef) {
+            response.status = statusOf(answer)
+            response.mimeType = mimeTypeOf(answer)
+            answer?.headers?.forEach { (name, value) -> response.setHeaderByName(name, value, true) }
+            responseLength.set(answer?.bytes?.size ?: 0)
+        }
+
+        override fun readResponse(dataOut: ByteArray, bytesToRead: Int, bytesRead: IntRef, callback: CefCallback): Boolean {
+            val count = pieces.next(dataOut, bytesToRead)
+            bytesRead.set(count)
+            return count > 0
         }
     }
 

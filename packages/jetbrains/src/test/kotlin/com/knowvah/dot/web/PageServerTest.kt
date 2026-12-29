@@ -171,4 +171,47 @@ class PageServerTest {
         assertTrue(!mayNavigate("data:text/html,<p>x</p>"))
         assertTrue(!mayNavigate("blob:https://dot-jetbrains.invalid/0f8e1c"))
     }
+
+    @Test
+    fun `an answer goes out in the pieces the browser asks for`() {
+        val pieces = Pieces("abcdefg".toByteArray())
+        val out = ByteArray(3)
+
+        assertEquals(3, pieces.next(out, 3))
+        assertEquals("abc", out.toString(Charsets.UTF_8))
+        assertEquals(3, pieces.next(out, 3))
+        assertEquals("def", out.toString(Charsets.UTF_8))
+        assertEquals(1, pieces.next(out, 3))
+        assertEquals("gef", out.toString(Charsets.UTF_8))
+        assertEquals(0, pieces.next(out, 3))
+    }
+
+    @Test
+    fun `a piece is no longer than what was asked for`() {
+        val out = ByteArray(8)
+
+        assertEquals(2, Pieces("abcdefg".toByteArray()).next(out, 2))
+        assertEquals("ab", out.copyOf(2).toString(Charsets.UTF_8))
+        assertEquals(0.toByte(), out[2])
+    }
+
+    @Test
+    fun `an answer with nothing in it has no pieces`() {
+        assertEquals(0, Pieces(ByteArray(0)).next(ByteArray(4), 4))
+    }
+
+    @Test
+    fun `an answer is found and its type goes out without the character set`() {
+        val answer = Answer("x".toByteArray(), "text/html; charset=utf-8")
+
+        assertEquals(200, statusOf(answer))
+        assertEquals("text/html", mimeTypeOf(answer))
+        assertEquals("image/svg+xml", mimeTypeOf(Answer("x".toByteArray(), "image/svg+xml")))
+    }
+
+    @Test
+    fun `no answer is not found, as plain text`() {
+        assertEquals(404, statusOf(null))
+        assertEquals("text/plain", mimeTypeOf(null))
+    }
 }

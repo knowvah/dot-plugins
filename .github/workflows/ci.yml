@@ -75,11 +75,15 @@ jobs:
       - name: Test in VS Code ${{ matrix.version }}
         run: xvfb-run -a pnpm --filter dot-vscode test:vscode ${{ matrix.version }}
 
-  # The JetBrains plugin: its Kotlin tests, the plugin zip and the zip's
-  # structure check. Own job: it needs a JDK, and with no IDE installed it
-  # downloads IntelliJ IDEA 2026.2 (about 1.2 GB) to build against. That lands
-  # in ~/.gradle/caches, which the Gradle action caches; it saves the cache on
-  # main only, so a pull request downloads again until main has run once.
+  # The JetBrains plugin: its Kotlin tests with coverage held at 90%
+  # (koverVerify), the plugin zip, the zip's structure check, and the
+  # JetBrains Plugin Verifier against the oldest and the newest supported
+  # IDE (verifyPlugin). Own job: it needs a JDK, and it downloads IntelliJ
+  # IDEA 2026.2 (1.6 GB) to compile against; the verifier uses that one and
+  # downloads the newest release (1.8 GB) as well. Both land in
+  # ~/.gradle/caches, about 12 GB once unpacked, which the Gradle action
+  # caches; it saves the cache on main only, so a pull request downloads
+  # again until main has run once.
   # Gradle runs the pages' pnpm build itself (the webBundle task), and that
   # needs the other packages built first.
   jetbrains:
@@ -105,9 +109,55 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
-      - name: Check and build the plugin
+      - name: Check, build and verify the plugin
         working-directory: packages/jetbrains
-        run: ./gradlew check buildPlugin verifyPluginStructure
+        run: ./gradlew check buildPlugin verifyPluginStructure verifyPlugin koverVerify
+
+  # The JetBrains plugin in a real IDE: a sandbox IntelliJ IDEA opens the
+  # fixtures in the preview, the Markdown preview and the explorer, and the
+  # job fails if one of them does not draw (packages/jetbrains/smoke). The
+  # runner has no display and no GPU, so the IDE runs under xvfb and its
+  # browser draws WebGL in software (-PsoftwareRendering). The speed checks
+  # need two large graphs that are not in the repository, and are skipped.
+  # Own job, so the checks above do not wait for an IDE to start.
+  jetbrains-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm -r build
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Smoke run in a sandbox IDE
+        working-directory: packages/jetbrains
+        run: xvfb-run -a ./gradlew smokeTest -PsoftwareRendering
+
+      # on-call: if the smoke run fails, the result file names the check and
+      # the IDE's log says why (fixture names and numbers only).
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ failure() }}
+        with:
+          name: jetbrains-smoke
+          path: |
+            packages/jetbrains/build/smoke/result.json
+            packages/jetbrains/.intellijPlatform/sandbox/smoke/*/log_smokeTest/idea.log
+          if-no-files-found: ignore
+          retention-days: 7
 
   # Publishes line coverage to GitHub Code Quality (PR comment + main baseline).
   # Own job so code-quality:write never reaches the job that runs pnpm
