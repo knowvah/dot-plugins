@@ -93,12 +93,26 @@ async function previewPage() {
 }
 
 /**
+ * The script and the styles that the IDE's Markdown preview loads. No worker: it draws on the preview's own thread.
+ * @returns {Promise<Outputs[]>}
+ */
+async function markdownScript() {
+  const script = await esbuild.build({
+    ...browserOptions,
+    entryPoints: { markdown: 'src/web/markdown/main.ts' },
+    outdir: PAGES_DIR,
+  });
+  copyFileSync(join(here, 'src/web/markdown/dot-markdown.css'), join(here, PAGES_DIR, 'dot-markdown.css'));
+  return [script.metafile.outputs];
+}
+
+/**
  * Builds every page script. Answers what went into each output, as esbuild's metafile lists it.
  * @returns {Promise<Outputs>}
  */
 async function bundlePages() {
-  const placeholders = await Promise.all(['explorer', 'markdown'].map(placeholder));
-  const outputs = [...(await previewPage()), ...placeholders.map(({ metafile }) => metafile.outputs)];
+  const explorer = await placeholder('explorer');
+  const outputs = [...(await previewPage()), ...(await markdownScript()), explorer.metafile.outputs];
   return Object.assign({}, ...outputs);
 }
 

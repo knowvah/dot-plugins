@@ -1,0 +1,13 @@
+<idea-plugin>
+    <!--
+      Loaded only when the Markdown plugin is there (see plugin.xml).
+
+      The extension point is @ApiStatus.Obsolete and used anyway (D6): the fence generator's generateHtml() is
+      @ApiStatus.Internal, which the plugin verifier flags, and has no browser to draw in; a preview panel of our
+      own would replace the whole preview. The point is dynamic, so the plugin still loads and unloads without a
+      restart.
+    -->
+    <extensions defaultExtensionNs="org.intellij.markdown">
+        <browserPreviewExtensionProvider implementation="com.knowvah.dot.markdown.DotMarkdownExtension$Provider"/>
+    </extensions>
+</idea-plugin>

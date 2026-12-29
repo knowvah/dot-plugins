@@ -73,6 +73,10 @@ dependencies {
         // is bundled with the IDE, and optional for this one: see dot-textmate.xml.
         bundledPlugin("org.jetbrains.plugins.textmate")
 
+        // `dot` code blocks in the IDE's Markdown preview are drawn by a script this plugin loads into it. The
+        // Markdown plugin is bundled with the IDE, and optional for this one: see dot-markdown.xml.
+        bundledPlugin("org.intellij.plugins.markdown")
+
         // For the tests that need an IDE around them (services, settings, editors). Plain rules are tested
         // with JUnit alone.
         testFramework(TestFrameworkType.Platform)

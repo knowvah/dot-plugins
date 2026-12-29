@@ -1,0 +1,32 @@
+[
+  {
+    "name": "the defaults",
+    "defaultEngine": "dot",
+    "useCurrentColor": false,
+    "script": "window.dotMarkdownSettings = {\"defaultEngine\":\"dot\",\"useCurrentColor\":false};"
+  },
+  {
+    "name": "neato and the text colour",
+    "defaultEngine": "neato",
+    "useCurrentColor": true,
+    "script": "window.dotMarkdownSettings = {\"defaultEngine\":\"neato\",\"useCurrentColor\":true};"
+  },
+  {
+    "name": "a quote and a backslash",
+    "defaultEngine": "a\"b\\c",
+    "useCurrentColor": false,
+    "script": "window.dotMarkdownSettings = {\"defaultEngine\":\"a\\\"b\\\\c\",\"useCurrentColor\":false};"
+  },
+  {
+    "name": "the end of a script element",
+    "defaultEngine": "</script><script>alert(1)//",
+    "useCurrentColor": true,
+    "script": "window.dotMarkdownSettings = {\"defaultEngine\":\"\\u003c/script\\u003e\\u003cscript\\u003ealert(1)//\",\"useCurrentColor\":true};"
+  },
+  {
+    "name": "line ends that end a JavaScript string",
+    "defaultEngine": "a\u2028b\u2029c\nd",
+    "useCurrentColor": false,
+    "script": "window.dotMarkdownSettings = {\"defaultEngine\":\"a\\u2028b\\u2029c\\nd\",\"useCurrentColor\":false};"
+  }
+]

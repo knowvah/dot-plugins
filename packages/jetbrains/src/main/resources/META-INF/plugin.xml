@@ -25,6 +25,11 @@
       the TextMate Bundles plugin disabled, DOT files are plain text and everything else still works.
     -->
     <depends optional="true" config-file="dot-textmate.xml">org.jetbrains.plugins.textmate</depends>
+    <!--
+      `dot` code blocks in the Markdown preview. Optional: with the Markdown plugin disabled, everything else
+      still works.
+    -->
+    <depends optional="true" config-file="dot-markdown.xml">org.intellij.plugins.markdown</depends>
 
     <extensions defaultExtensionNs="com.intellij">
         <!-- Settings > Tools > DOT. -->
