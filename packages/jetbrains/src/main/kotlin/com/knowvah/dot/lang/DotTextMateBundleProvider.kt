@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
 package com.knowvah.dot.lang
 
-import com.intellij.ide.plugins.PluginManagerCore
-import com.intellij.openapi.extensions.PluginId
+import com.intellij.openapi.application.PathManager
 import com.knowvah.dot.DotPlugin
 import org.jetbrains.plugins.textmate.api.TextMateBundleProvider
 import org.jetbrains.plugins.textmate.api.TextMateBundleProvider.PluginBundle
@@ -13,7 +12,13 @@ import java.util.concurrent.atomic.AtomicBoolean
 private const val BUNDLE_NAME = "DOT"
 private const val BUNDLE_FOLDER = "bundles/dot"
 
-private fun installedPluginFolder(): Path? = PluginManagerCore.getPlugin(PluginId.getId(DotPlugin.ID))?.pluginPath
+private const val JAR_FOLDER = "lib"
+
+/** An installed plugin is a folder with its jars in `lib`: the folder of the plugin whose jar is [jar]. */
+fun pluginFolderOf(jar: Path?): Path? = jar?.parent?.takeIf { it.fileName?.toString() == JAR_FOLDER }?.parent
+
+// Found from this class's own jar. The IDE's list of plugins would say it too, but asking it is internal API.
+private fun installedPluginFolder(): Path? = pluginFolderOf(PathManager.getJarForClass(DotTextMateBundleProvider::class.java))
 
 /**
  * Gives the IDE's TextMate support the DOT grammar: the VS Code extension's own grammar and language

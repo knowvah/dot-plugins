@@ -104,7 +104,7 @@ class ExplorerController(
     private val versions: FileVersions,
     private val page: PageHandle,
 ) : Disposable {
-    private val layout = LayoutState(host.name)
+    private val layout = LayoutState(host.name, host::now)
     private var disposed = false
     private var listening = false
 
@@ -248,6 +248,7 @@ class ExplorerController(
 
     companion object {
         const val ENDED_TWICE =
-            "the explorer's page ended twice while it opened this file, so it is not opened again. Close the tab to try again."
+            "the explorer's page ended twice while it opened this file or just after, so it is not opened again. " +
+                "Close the tab to try again."
     }
 }

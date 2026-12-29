@@ -84,3 +84,79 @@ hand:
 
 A store that already has the version is skipped and the run still succeeds, so a
 green run without a new version has published nothing.
+
+## Releasing the JetBrains plugin
+
+`dot-jetbrains` is `private` and excluded from the npm release. Its version is set by
+hand:
+
+1. In a PR, raise `pluginVersion` in `packages/jetbrains/gradle.properties` (and
+   `version` in `packages/jetbrains/package.json`, to keep the two alike) and add an
+   entry to `packages/jetbrains/CHANGELOG.md`. The entry becomes the "What's New" text
+   on the Marketplace, and the build fails without one.
+2. After it merges, run the **Publish JetBrains Plugin** workflow on `main` with
+   "package only" unticked, or push a `dot-jetbrains-v<version>` tag. It checks,
+   verifies and signs the plugin, keeps the signed zip as an artifact of the run, and
+   publishes it to JetBrains Marketplace. A tag that does not name `pluginVersion`
+   fails the run before anything is signed.
+
+A version the Marketplace already has is reported and the run still succeeds, so a
+green run without a new version has published nothing. The workflow asks the
+Marketplace's public list of the plugin's versions. A version that was uploaded and is
+still waiting for JetBrains' approval may not be in that list yet; a second run for it
+then fails at the upload, and nothing is published twice.
+
+**The first version is uploaded by hand.** The Marketplace does not take a new plugin
+from a build:
+
+1. Run the workflow with "package only" ticked (the default for a run by hand). It
+   publishes nothing and ends with the artifact `dot-jetbrains-<version>-signed`.
+2. Download the artifact and unpack it once: GitHub wraps the plugin's zip in a zip
+   of its own.
+3. Sign in at [plugins.jetbrains.com/author/me](https://plugins.jetbrains.com/author/me),
+   choose **Upload plugin** in the account menu, pick the vendor Knowvah, Inc., and
+   upload the plugin's zip.
+4. JetBrains approves a plugin before it is listed, by its
+   [approval guidelines](https://plugins.jetbrains.com/legal/approval-guidelines).
+   Later versions go through the workflow.
+
+### Secrets and the signing key
+
+The workflow runs in the GitHub environment `jetbrains-marketplace`, which holds four
+secrets. JetBrains documents no OIDC route, so these are stored values; each is given
+only to the step that needs it, and the log says only whether each is set.
+
+| Secret | What |
+|---|---|
+| `CERTIFICATE_CHAIN` | The signing certificate: the text of `chain.crt`, from its `BEGIN` line to its `END` line |
+| `PRIVATE_KEY` | The private key: the text of `private.pem`, in the same form |
+| `PRIVATE_KEY_PASSWORD` | The key's password. Leave it out for a key without one, such as `private.pem` below |
+| `PUBLISH_TOKEN` | A token of the vendor's Marketplace account, from [plugins.jetbrains.com/author/me/tokens](https://plugins.jetbrains.com/author/me/tokens) |
+
+Paste the two files as they are, all their lines. JetBrains' guide suggests Base64
+for a field that holds one line; a GitHub secret holds many, and with a Base64
+certificate `signPlugin` works but `verifyPluginSignature` fails ("No certificate data
+found"). The Gradle build takes all four values from the environment and from nowhere
+else, and without them it builds the unsigned zip as ever.
+
+The key was made with `openssl`, as the
+[plugin signing guide](https://plugins.jetbrains.com/docs/intellij/plugin-signing.html)
+has it. To make a new one:
+
+```sh
+# 1. A 4096-bit RSA key, encrypted with a password that openssl asks for
+openssl genpkey -aes-256-cbc -algorithm RSA -out private_encrypted.pem -pkeyopt rsa_keygen_bits:4096
+
+# 2. The same key in the form the signer reads
+openssl rsa -in private_encrypted.pem -out private.pem
+
+# 3. A self-signed certificate for it, valid for a year
+openssl req -key private.pem -new -x509 -days 365 -out chain.crt
+```
+
+Make them in a folder outside any repository, put `private.pem` and `chain.crt` into
+the two secrets, and keep the files where only the vendor's owners can read them.
+The certificate above ends after 365 days: note the date, or pass `-days` a larger
+number. JetBrains' pages do not say what a changed key or certificate does to the
+updates of a plugin that is already listed, so ask Marketplace support before
+replacing one that has been used.

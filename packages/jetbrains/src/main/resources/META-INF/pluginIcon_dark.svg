@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 400 400">
+  <defs>
+    <clipPath id="disc"><circle cx="200" cy="200" r="195"/></clipPath>
+  </defs>
+  <circle cx="200" cy="200" r="185" fill="#1C1C30" stroke="#F09A75" stroke-width="20"/>
+  <g clip-path="url(#disc)">
+    <path d="M200 30L280 80L235 170L165 170Z" fill="#D81B60"/>
+    <path d="M310 55L375 150L300 190L250 130Z" fill="#E0733A"/>
+    <path d="M375 245L320 360L255 300L295 200Z" fill="#D81B60"/>
+    <path d="M265 350L175 385L155 295L230 240Z" fill="#13908F"/>
+    <path d="M100 365L30 275L115 225L160 310Z" fill="#E0733A"/>
+    <path d="M35 175L70 55L150 115L115 215Z" fill="#93294E"/>
+    <polygon points="168,5 185,140 320,30 240,160 400,180 255,220 340,355 222,262 175,395 170,250 20,290 148,195 55,100 165,170" fill="#FFEDB5"/>
+  </g>
+</svg>

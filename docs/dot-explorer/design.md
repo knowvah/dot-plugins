@@ -461,6 +461,8 @@ becomes HTML.
 
 - The viewer is `packages/explorer` in `dot-plugins`, MIT, published as
   `@knowvah/dot-explorer`.
+- Each host has a package of its own around it: `packages/vscode`, and since 2026-12-28
+  `packages/jetbrains`. Nothing of either is in the viewer.
 - The fisheye is an entry point of dot-engine, `@knowvah/dot-engine/topfish`,
   not a separate package. dot-engine is already EPL-2.0, already ports Graphviz C
   with tests against the C output, and holds the Delaunay code.
@@ -528,6 +530,61 @@ style-src 'nonce-<random>';
   went wrong. It never gets file contents, so it leaves out the text of a syntax
   error.
 
+## JetBrains embedded browser
+
+The JetBrains plugin shows the same viewer in JCEF, the Chromium that JetBrains IDEs
+embed. A JetBrains IDE has no Node, so everything JavaScript runs in that browser,
+including the layout of a file without positions. A trial plugin measured it before
+anything was built: IntelliJ IDEA 2026.3 with Chromium 150, Apple M2 Max, 120 Hz
+display, two passes on 2026-12-28. The trial's source and raw results are in
+[plans/dot-jetbrains/spike](../../plans/dot-jetbrains/spike).
+
+| Check | Result |
+|---|---|
+| WebGL2 | Yes, on the GPU (ANGLE on Metal), with no performance caveat |
+| Content policy as a response header | No violations; `blob:` workers start |
+| Rendering mode | Always off-screen: the browser runs in a process of its own, and a request for a windowed browser is ignored |
+| `4elt.gv` | Bytes in 8–13 ms, first view 0.52–0.95 s, 118.6–118.9 fps, slowest 1% of frames 8.5 ms |
+| `world.gv` | Bytes in 56–58 ms, first view 2.9–3.0 s, 117.9–118 fps, slowest 1% of frames 16.7 ms |
+| Stack depth, plain frames | Worker 5,303; page 10,300; Node 25 main thread 10,302 |
+| Layout in a `blob:` worker | sfdp, 1,000 nodes: 0.59 s (Node 0.60 s). dot on a chain of 5,000: 1.3 s (1.0 s); 20,000: 6.2 s (5.3 s); 50,000: 23.8 s (27.2 s) |
+| Memory | 5 GB of buffers in a worker. Heap limit 3,760 MB. After about 125 million small objects the page's process ends |
+| Page to plugin | A message of 5 MB arrived. Strings only |
+
+What follows from it:
+
+- **Off-screen rendering sets the frame rate.** The page is drawn at a rate the IDE
+  chooses, not at the display's. 2026.3 chooses 120 frames a second. 2026.2 starts at
+  Chromium's default of 30 and ignores its own setting for it: `4elt.gv` moved at exactly
+  30.0 fps there and missed its target. The plugin now asks each of its browsers for
+  120 where it has less, and the same file moves at 118.8 fps. A rate set in the IDE's
+  registry wins.
+- **Layout runs in a worker in the page,** where VS Code starts a Node process. It runs
+  the same dot-engine and is as fast as Node. Ending the worker is how Cancel works.
+- **Half the stack.** A worker's call stack is about half as deep as Node's main thread.
+  A graph that needs very deep recursion, such as a very long chain, may be laid out in
+  VS Code and fail here. The plugin's README says so.
+- **The heap limit** is 3,760 MB, set by the browser, where the VS Code layout process
+  has 4 GB. Typed arrays do not count against it.
+- **The crash is the out-of-memory signal.** A layout that runs out of memory raises no
+  error that the page could catch: the page's process ends. The plugin then shows the
+  message VS Code shows for a layout out of memory and loads the page again. A process
+  that ends while a file opens, or within 5 seconds of drawing it, counts against that
+  file, and the plugin stops reopening it. The IDE starts its browser with site isolation
+  off, so two pages may share a process, and a crash may take another tab's page with it.
+- **The policy is a response header.** The pages are answered by a request handler at a
+  fixed `https:` origin inside the IDE. No port is opened. The explorer's policy is the
+  one above with `connect-src 'self'` added, because the page fetches the file as bytes
+  from that handler: 8–13 ms for `4elt.gv` and 56–58 ms for `world.gv`. Messages are JSON
+  strings and never carry the file.
+- **Hidden tabs** keep their browser, for the same reason as in VS Code.
+- **Logging** goes to the IDE's log under `#com.knowvah.dot`, in one-line messages like
+  those of the VS Code channel. It never gets file contents.
+
+The plugin as it ships was then measured in IntelliJ IDEA 2026.2 and 2026.3.2; see the
+[roadmap](roadmap.md#jetbrains). Its release check repeats that in both, because CI has
+no large graphs and no GPU and so measures no speed.
+
 ## Security and cleanup
 
 - Names, labels and attribute values are shown as text, never as HTML.
@@ -555,6 +612,7 @@ style-src 'nonce-<random>';
 | **Remote sessions send the file over the network** | Slow open | [Worked from a local Dev Container](../../packages/vscode/bench/results/m3-remote.md) in M3. Not tested over a real network |
 | **The fisheye's triangulation is too slow** | `world.gv` would take minutes to prepare | Solved in M6: it takes 0.58 s. See below |
 | **deck.gl gets in the way later** | Rework in the viewer | Keep it behind a small interface; our own WebGL2 renderer met the same targets in M0 |
+| **JetBrains IDE lines differ in their embedded browser** | 2026.2 drew at 30 fps, found only by measuring | The plugin asks for its frame rate. The smoke run measures both lines before a release; see [JetBrains embedded browser](#jetbrains-embedded-browser) |
 
 **The fisheye's triangulation.** Smyrna triangulates every node once when it
 builds the hierarchy (`makeHier` in `cmd/smyrna/hier.c`), and then only the

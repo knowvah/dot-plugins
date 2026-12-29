@@ -253,6 +253,40 @@ class ExplorerControllerTest {
     }
 
     @Test
+    fun `a file whose page ends just after each drawing is not opened a third time, and the log says why`() {
+        val drawn = """{"type":"result","result":{"status":"ready","nodes":2,"edges":1}}"""
+        opened()
+        receive(drawn)
+        host.clock += 10
+        controller.crashed()
+        opened()
+        receive(drawn)
+        host.clock += 10
+        host.lines.clear()
+        controller.crashed()
+        receive("""{"type":"ready"}""")
+
+        assertEquals(2, page.reloads)
+        assertEquals(2, page.ofType("open").size)
+        assertEquals(listOf(LogLine("a.gv: ${ExplorerController.ENDED_TWICE}", isError = true)), host.lines)
+    }
+
+    @Test
+    fun `a page that ends long after its file was drawn is loaded and opened again every time`() {
+        val drawn = """{"type":"result","result":{"status":"ready","nodes":2,"edges":1}}"""
+        repeat(4) {
+            opened()
+            receive(drawn)
+            host.clock += 5_000
+            controller.crashed()
+        }
+        opened()
+
+        assertEquals(4, page.reloads)
+        assertEquals(5, page.ofType("open").size)
+    }
+
+    @Test
     fun `a file whose opening ends the process twice is not opened a third time, and the log says why`() {
         opened()
         controller.crashed()
@@ -264,7 +298,13 @@ class ExplorerControllerTest {
         assertEquals(2, host.reads.size)
         assertEquals(2, page.ofType("open").size)
         assertEquals(
-            listOf(LogLine("a.gv: the explorer's page ended twice while it opened this file, so it is not opened again. Close the tab to try again.", isError = true)),
+            listOf(
+                LogLine(
+                    "a.gv: the explorer's page ended twice while it opened this file or just after, so it is not opened again. " +
+                        "Close the tab to try again.",
+                    isError = true,
+                ),
+            ),
             host.lines,
         )
     }

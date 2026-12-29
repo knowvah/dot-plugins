@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 package com.knowvah.dot.explorer
 
+import com.google.gson.JsonObject
 import com.intellij.ide.ui.LafManagerListener
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.actionSystem.ActionManager
@@ -29,17 +30,35 @@ import com.intellij.util.concurrency.AppExecutorUtil
 import com.knowvah.dot.DotPlugin
 import com.knowvah.dot.engine.EngineChoice
 import com.knowvah.dot.engine.EngineChoiceListener
+import com.knowvah.dot.engine.Engines
 import com.knowvah.dot.preview.ThemeColors
 import com.knowvah.dot.preview.currentTheme
 import com.knowvah.dot.settings.DotSettings
 import com.knowvah.dot.web.DotBrowser
 import com.knowvah.dot.web.Page
+import com.knowvah.dot.web.int
+import com.knowvah.dot.web.string
 import java.awt.BorderLayout
 import java.beans.PropertyChangeListener
 import javax.swing.JComponent
 import javax.swing.JPanel
 
 private const val NANOS_PER_MS = 1e6
+
+/** What a tab's page last said of the file it shows, and of the file's layout. */
+data class ExplorerReport(val status: String?, val nodes: Int?, val edges: Int?, val layout: String?, val engine: String?)
+
+/** The report in the last `result` and the last `layout` message. An engine is given only if it is one. */
+fun explorerReport(result: JsonObject?, layout: JsonObject?): ExplorerReport {
+    val summary = result?.get("result") as? JsonObject
+    return ExplorerReport(
+        status = summary?.string("status"),
+        nodes = summary?.int("nodes"),
+        edges = summary?.int("edges"),
+        layout = layout?.string("state"),
+        engine = layout?.string("engine")?.takeIf(Engines::isBuiltin),
+    )
+}
 
 /** The file a tab shows, and the project the tab is in. */
 class ExplorerTarget(val project: Project, val source: VirtualFile)
@@ -98,10 +117,15 @@ class ExplorerEditor(private val project: Project, private val tab: ExplorerVirt
     internal val browser = DotBrowser(
         Page.EXPLORER,
         routes = mapOf("/file" to versions::answer),
-        onMessage = { controller.handle(it) },
+        onMessage = ::received,
         onCrash = { controller.crashed() },
     )
+    private var lastResult: JsonObject? = null
+    private var lastLayout: JsonObject? = null
     internal val controller: ExplorerController = ExplorerController(Host(), versions, browser)
+
+    /** What the page last reported. Read by the smoke run. */
+    val report: ExplorerReport get() = explorerReport(lastResult, lastLayout)
 
     /** Whether the last change of engine left the file as it was, because it has positions of its own. */
     val keptOwnPositions: Boolean get() = controller.keptOwnPositions
@@ -119,6 +143,15 @@ class ExplorerEditor(private val project: Project, private val tab: ExplorerVirt
         Disposer.register(this, browser)
         Disposer.register(this, controller)
         listenFor(ExplorerTarget(project, source), controller, this)
+    }
+
+    /** A message from the page. */
+    internal fun received(message: JsonObject) {
+        when (message.string("type")) {
+            "result" -> lastResult = message
+            "layout" -> lastLayout = message
+        }
+        controller.handle(message)
     }
 
     private inner class Host : ExplorerHost {
