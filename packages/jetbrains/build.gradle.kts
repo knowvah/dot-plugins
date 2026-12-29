@@ -204,17 +204,17 @@ intellijPlatform {
         }
     }
 
-    // Signing and publishing take their four values from the environment and from nowhere else: no file, no
-    // Gradle property, nothing in git. The publish workflow sets them from the secrets of its environment
-    // (.github/workflows/publish-jetbrains.yml; CONTRIBUTING.md says how the key was made). With none of them set,
+    // Signing and publishing take their four values from environment variables and from nowhere else: no file, no
+    // Gradle property, nothing in git. The publish workflow sets them from GitHub secrets of the same names
+    // (.github/workflows/publish-jetbrains.yml; CONTRIBUTING.md says how the key is made). With none of them set,
     // `signPlugin` is skipped and `buildPlugin` makes the unsigned zip as ever.
     signing {
-        certificateChain = providers.environmentVariable("CERTIFICATE_CHAIN")
-        privateKey = providers.environmentVariable("PRIVATE_KEY")
-        password = providers.environmentVariable("PRIVATE_KEY_PASSWORD")
+        certificateChain = providers.environmentVariable("JETBRAINS_CERTIFICATE_CHAIN")
+        privateKey = providers.environmentVariable("JETBRAINS_PRIVATE_KEY")
+        password = providers.environmentVariable("JETBRAINS_PRIVATE_KEY_PASSWORD")
     }
     publishing {
-        token = providers.environmentVariable("PUBLISH_TOKEN")
+        token = providers.environmentVariable("JETBRAINS_PUBLISH_TOKEN")
     }
 
     // `verifyPlugin` checks the built zip against the two ends of what is supported: the first build of the
