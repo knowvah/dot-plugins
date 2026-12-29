@@ -29,11 +29,11 @@ object EngineChoice {
 
     fun remembered(project: Project, file: VirtualFile): String? = EngineOverrides.getInstance(project).get(file.url)
 
-    fun chosen(project: Project, file: VirtualFile, text: String): String =
+    fun chosen(project: Project, file: VirtualFile, text: CharSequence): String =
         resolveEngine(remembered(project, file), findEngineDirective(text)?.engine, DotSettings.getInstance().defaultEngine())
 
     /** The user picked [engine] for the file whose current text is [text]. */
-    fun pick(project: Project, file: VirtualFile, text: String, engine: String) {
+    fun pick(project: Project, file: VirtualFile, text: CharSequence, engine: String) {
         val base = resolveEngine(null, findEngineDirective(text)?.engine, DotSettings.getInstance().defaultEngine())
         store(project, file, nextOverride(base, engine))
     }

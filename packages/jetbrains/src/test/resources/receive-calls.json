@@ -1,0 +1,89 @@
+[
+  {
+    "name": "a render",
+    "message": {
+      "type": "render",
+      "id": 7,
+      "engine": "neato",
+      "useCurrentColor": true,
+      "timeoutMs": 60000
+    },
+    "call": "window.dotReceive({\"type\":\"render\",\"id\":7,\"engine\":\"neato\",\"useCurrentColor\":true,\"timeoutMs\":60000});"
+  },
+  {
+    "name": "the end of a script element",
+    "message": {
+      "type": "x",
+      "text": "a</script><script>alert(1)</script>"
+    },
+    "call": "window.dotReceive({\"type\":\"x\",\"text\":\"a\\u003c/script\\u003e\\u003cscript\\u003ealert(1)\\u003c/script\\u003e\"});"
+  },
+  {
+    "name": "quotes and a backslash",
+    "message": {
+      "type": "x",
+      "text": "say \"hi\" to 'them' \\ and \\\\ again"
+    },
+    "call": "window.dotReceive({\"type\":\"x\",\"text\":\"say \\\"hi\\\" to \\u0027them\\u0027 \\\\ and \\\\\\\\ again\"});"
+  },
+  {
+    "name": "line and paragraph separators",
+    "message": {
+      "type": "x",
+      "text": "one\u2028two\u2029three"
+    },
+    "call": "window.dotReceive({\"type\":\"x\",\"text\":\"one\\u2028two\\u2029three\"});"
+  },
+  {
+    "name": "line ends and a tab",
+    "message": {
+      "type": "x",
+      "text": "a\nb\r\nc\td"
+    },
+    "call": "window.dotReceive({\"type\":\"x\",\"text\":\"a\\nb\\r\\nc\\td\"});"
+  },
+  {
+    "name": "an HTML comment and an ampersand",
+    "message": {
+      "type": "x",
+      "text": "<!-- a & b = c -->"
+    },
+    "call": "window.dotReceive({\"type\":\"x\",\"text\":\"\\u003c!-- a \\u0026 b \\u003d c --\\u003e\"});"
+  },
+  {
+    "name": "characters outside ASCII and outside the BMP",
+    "message": {
+      "type": "x",
+      "text": "caf\u00e9 \u4e2d\u6587 \ud83d\ude00"
+    },
+    "call": "window.dotReceive({\"type\":\"x\",\"text\":\"caf\u00e9 \u4e2d\u6587 \ud83d\ude00\"});"
+  },
+  {
+    "name": "a template literal and a closing bracket",
+    "message": {
+      "type": "x",
+      "text": "`${window.dotHost}`); alert(1); ("
+    },
+    "call": "window.dotReceive({\"type\":\"x\",\"text\":\"`${window.dotHost}`); alert(1); (\"});"
+  },
+  {
+    "name": "nested values",
+    "message": {
+      "type": "theme",
+      "colors": {
+        "foreground": "#bbbbbb",
+        "fontFamily": "\"JetBrains Mono\", monospace"
+      }
+    },
+    "call": "window.dotReceive({\"type\":\"theme\",\"colors\":{\"foreground\":\"#bbbbbb\",\"fontFamily\":\"\\\"JetBrains Mono\\\", monospace\"}});"
+  },
+  {
+    "name": "an empty text and a null character",
+    "message": {
+      "type": "x",
+      "text": "",
+      "other": "a\u0000b"
+    },
+    "call": "window.dotReceive({\"type\":\"x\",\"text\":\"\",\"other\":\"a\\u0000b\"});"
+  }
+]

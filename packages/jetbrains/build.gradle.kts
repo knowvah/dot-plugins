@@ -183,6 +183,8 @@ tasks.named<JavaExec>("runIde") {
     systemProperty("jb.privacy.policy.text", "<!--999.999-->")
     systemProperty("idea.trust.all.projects", "true")
     systemProperty("ide.show.tips.on.startup.default.value", "false")
+    // The plugin's debug lines (what a page reported, a page's console) in the sandbox's log.
+    systemProperty("idea.log.debug.categories", "#com.knowvah.dot")
 }
 
 // Surfaces which platform the build resolved, so "it is downloading again" is a

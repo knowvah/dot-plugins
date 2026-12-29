@@ -4,7 +4,7 @@
 //   web/THIRD_PARTY_NOTICES.txt    the licenses of what those scripts bundle (a resource in the jar)
 //   textmate/dot/                  the TextMate bundle (a folder beside the jar)
 // Nothing here is committed: Gradle's `webBundle` task runs this build.
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as esbuild from 'esbuild';
@@ -59,13 +59,47 @@ function placeholder(name) {
   });
 }
 
+/** @typedef {import('../vscode/build/notices.ts').BundleInfo['outputs']} Outputs what went into each output */
+
+/**
+ * A worker's script as text. A page carries its workers as text and starts them from `blob:` URLs, the only
+ * kind its content policy allows.
+ * @param {string} entry
+ * @returns {Promise<{ text: string, outputs: Outputs }>}
+ */
+async function workerText(entry) {
+  const { outputFiles, metafile } = await esbuild.build({
+    ...browserOptions,
+    entryPoints: [entry],
+    outdir: PAGES_DIR,
+    write: false,
+    logLevel: 'warning',
+  });
+  return { text: outputFiles[0].text, outputs: metafile.outputs };
+}
+
+/** @returns {Promise<Outputs[]>} */
+async function previewPage() {
+  const worker = await workerText('src/web/preview/render-worker.ts');
+  const page = await esbuild.build({
+    ...browserOptions,
+    entryPoints: { preview: 'src/web/preview/main.ts' },
+    outdir: PAGES_DIR,
+    define: { WORKER_CODE: JSON.stringify(worker.text) },
+  });
+  // Kotlin puts the styles into the page it makes, under the page's nonce.
+  copyFileSync(join(here, 'src/web/preview/preview.css'), join(here, PAGES_DIR, 'preview.css'));
+  return [worker.outputs, page.metafile.outputs];
+}
+
 /**
  * Builds every page script. Answers what went into each output, as esbuild's metafile lists it.
- * @returns {Promise<import('../vscode/build/notices.ts').BundleInfo['outputs']>}
+ * @returns {Promise<Outputs>}
  */
 async function bundlePages() {
-  const builds = await Promise.all(['preview', 'explorer', 'markdown'].map(placeholder));
-  return Object.assign({}, ...builds.map(({ metafile }) => metafile.outputs));
+  const placeholders = await Promise.all(['explorer', 'markdown'].map(placeholder));
+  const outputs = [...(await previewPage()), ...placeholders.map(({ metafile }) => metafile.outputs)];
+  return Object.assign({}, ...outputs);
 }
 
 /**

@@ -33,5 +33,19 @@
             id="com.knowvah.dot.settings"
             displayName="DOT"
             instance="com.knowvah.dot.settings.DotConfigurable"/>
+
+        <!-- A .dot or .gv file opens as editor plus live preview. -->
+        <fileEditorProvider implementation="com.knowvah.dot.preview.DotPreviewEditorProvider"/>
     </extensions>
+
+    <actions>
+        <!-- Also the button "Engine: <name>" in a DOT file's toolbar, which the split editor adds itself. -->
+        <action id="com.knowvah.dot.SelectEngine"
+                class="com.knowvah.dot.actions.SelectEngineAction"
+                text="Select Layout Engine"
+                description="Pick the layout engine for this DOT file">
+            <synonym text="DOT: Select Layout Engine"/>
+            <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+        </action>
+    </actions>
 </idea-plugin>
