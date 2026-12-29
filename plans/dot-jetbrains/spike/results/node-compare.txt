@@ -1,0 +1,6 @@
+node v25.2.1 stack depth: 10302
+random 1000 nodes, 1500 edges, sfdp: ok 596 ms, 445289 bytes
+chain 5000, dot: ok 1009 ms, 2472110 bytes
+chain 20000, dot: ok 5343 ms, 10151325 bytes
+chain 50000, dot: ok 27202 ms, 25700784 bytes
+exit 0

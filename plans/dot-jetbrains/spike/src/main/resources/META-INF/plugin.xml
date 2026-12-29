@@ -1,0 +1,10 @@
+<idea-plugin>
+    <id>spike.dot.jcef</id>
+    <name>Dot Jcef Spike</name>
+    <vendor>spike</vendor>
+    <depends>com.intellij.modules.platform</depends>
+    <depends>com.intellij.modules.jcef</depends>
+    <applicationListeners>
+        <listener class="spike.SpikeStarter" topic="com.intellij.ide.AppLifecycleListener"/>
+    </applicationListeners>
+</idea-plugin>

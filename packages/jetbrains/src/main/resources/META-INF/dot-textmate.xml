@@ -1,0 +1,6 @@
+<!-- Read only when the TextMate Bundles plugin is installed and enabled. -->
+<idea-plugin>
+    <extensions defaultExtensionNs="com.intellij.textmate">
+        <bundleProvider implementation="com.knowvah.dot.lang.DotTextMateBundleProvider"/>
+    </extensions>
+</idea-plugin>

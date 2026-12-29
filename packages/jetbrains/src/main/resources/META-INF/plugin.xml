@@ -1,0 +1,37 @@
+<idea-plugin>
+    <id>com.knowvah.dot</id>
+    <name>DOT Preview and Explorer</name>
+    <vendor email="scott@knowvah.com" url="https://knowvah.com">Knowvah, Inc.</vendor>
+
+    <description><![CDATA[
+        Syntax highlighting, a live preview and a large-graph explorer for
+        <a href="https://graphviz.org/doc/info/lang.html">Graphviz DOT</a> files
+        (<code>.dot</code>, <code>.gv</code>), and <code>dot</code> code blocks drawn in
+        the Markdown preview. Everything runs inside the IDE: no Graphviz install
+        and no network.
+    ]]></description>
+
+    <depends>com.intellij.modules.platform</depends>
+    <!--
+      JCEF is where graphs are drawn. As of the 2026.x layout it is the bundled
+      "Web Browser (JCEF)" plugin, and its classes are invisible to plugins that
+      do not declare it. A runtime that has the plugin but cannot start JCEF is
+      a separate case, handled by JBCefApp.isSupported() with a message in place
+      of the preview or the explorer.
+    -->
+    <depends>com.intellij.modules.jcef</depends>
+    <!--
+      Highlighting, the comment toggle and the bracket pairs, through the IDE's TextMate support. Optional: with
+      the TextMate Bundles plugin disabled, DOT files are plain text and everything else still works.
+    -->
+    <depends optional="true" config-file="dot-textmate.xml">org.jetbrains.plugins.textmate</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <!-- Settings > Tools > DOT. -->
+        <applicationConfigurable
+            parentId="tools"
+            id="com.knowvah.dot.settings"
+            displayName="DOT"
+            instance="com.knowvah.dot.settings.DotConfigurable"/>
+    </extensions>
+</idea-plugin>

@@ -1,0 +1,5 @@
+supported=true
+windowed started, osr=true
+windowed ended: render process terminated: TS_PROCESS_CRASHED
+osr started, osr=true
+osr ended: render process terminated: TS_PROCESS_CRASHED
