@@ -20,13 +20,13 @@ task is done, and comment there when a stop condition is hit.
 
 | Batch | Tasks | Issue | PR branch (each starts from the one above; the first from `main`) | PR | Done |
 |---|---|---|---|---|---|
-| [1 Scaffold](batch-1/overview.md) | T1-T4 | #106 | `feature/jetbrains-scaffold` | | [x] |
-| [2 Language, settings, engine](batch-2/overview.md) | T5-T8 | #107 | same | | [x] |
-| [3 Preview](batch-3/overview.md) | T9-T13 | #108 | `feature/jetbrains-preview` | | [x] |
-| [4 Markdown](batch-4/overview.md) | T14-T15 | #109 | `feature/jetbrains-markdown` | | [x] |
-| [5 Explorer](batch-5/overview.md) | T16-T20 | #110 | `feature/jetbrains-explorer` | | [x] |
-| [6 Real-IDE checks](batch-6/overview.md) | T21-T22 | #111 | `feature/jetbrains-release` | | [x] |
-| [7 Release and docs](batch-7/overview.md) | T23-T27 | #112 | same | | [x] |
+| [1 Scaffold](batch-1/overview.md) | T1-T4 | #106 | `feature/jetbrains-scaffold` | #127 | [x] |
+| [2 Language, settings, engine](batch-2/overview.md) | T5-T8 | #107 | same | #127 | [x] |
+| [3 Preview](batch-3/overview.md) | T9-T13 | #108 | `feature/jetbrains-preview` | #128 | [x] |
+| [4 Markdown](batch-4/overview.md) | T14-T15 | #109 | `feature/jetbrains-markdown` | #129 | [x] |
+| [5 Explorer](batch-5/overview.md) | T16-T20 | #110 | `feature/jetbrains-explorer` | #130 | [x] |
+| [6 Real-IDE checks](batch-6/overview.md) | T21-T22 | #111 | `feature/jetbrains-release` | #131 | [x] |
+| [7 Release and docs](batch-7/overview.md) | T23-T27 | #112 | same | #131 | [x] |
 
 All tasks inline and in order. Nothing runs in parallel: the tasks share `plugin.xml` and the build files.
 
@@ -126,6 +126,12 @@ IDE; the classes that touch Swing or JCEF stay thin.
 2026-12-28. All 27 tasks are done, on `work/jetbrains` (local, unsigned, not pushed): 27 task commits and 6 fix
 commits. Nothing is pushed, merged, tagged or published, and no pull request is open yet.
 
+2026-12-29. The five pull requests are open, #127 to #131, one signed commit each, each on the one before. #127 to
+#130 passed every check on their first run. On #131 the new `jetbrains-smoke` job passed on its first run on a
+GitHub runner, and disk space was enough for both IDEs; the `jetbrains` job failed on three tests that needed a
+display, fixed by a second signed commit there (`fix(T23)`, journal rows of 2026-12-29). Still nothing is merged,
+tagged or published.
+
 ### The plugin
 
 - **Zip:** `packages/jetbrains/build/distributions/dot-jetbrains-1.0.0.zip` (1.6 MB, not in git). Build it with
@@ -200,9 +206,8 @@ Nothing here failed; nobody has done it, because it needs your mouse and eyes.
 
 ### To publish, in this order
 
-1. **Pull requests.** Five, each on the one before. They need a touch of your key each, so they are not made yet:
-   say when you are at the keyboard. The trees are `37d2fd0` (T1-T8), `e3c16d7` (T9-T13), `a08d817` (T14-T15),
-   `ccddc95` (T16-T20) and the tip of `work/jetbrains` (T21-T27). Merge them in that order.
+1. **Pull requests.** Open since 2026-12-29: #127 (T1-T8), #128 (T9-T13), #129 (T14-T15), #130 (T16-T20) and #131
+   (T21-T27), each on the one before. Merge them in that order.
 2. **Signing key.** The three `openssl` commands in
    [CONTRIBUTING.md](../../CONTRIBUTING.md#secrets-and-the-signing-key), in a folder outside any repository.
 3. **Environment and secrets.** Create the GitHub environment `jetbrains-marketplace` with `CERTIFICATE_CHAIN` (the
@@ -226,8 +231,10 @@ No stop condition is open. These are the judgment calls a reviewer might make di
 
 - **CI disk.** The `jetbrains` job and the publish workflow hold two IDEs, about 12 GB on a runner that promises
   14 GB. The usual free-disk step needs `sudo`, which your guard hook blocks, so it is not there (T23, T25).
+  2026-12-29: the first run of the `jetbrains` job on #131 had room for both. The publish workflow has not run.
 - **`jetbrains-smoke` in CI** runs on a real runner for the first time when PR 5 is pushed. If software WebGL2 fails
-  there, the job comes out and the smoke run stays a local release check (batch 6).
+  there, the job comes out and the smoke run stays a local release check (batch 6). 2026-12-29: it passed there on
+  its first run, eight checks and the two speed checks skipped for want of the graphs. The job stays.
 - **PRs 1 to 4 hold defects that PR 5 fixes:** a zip compiled against a newer IDE than 2026.2, a Kotlin API level above
   the IDE's, one internal API call, and 30 frames a second on 2026.2. All four were found by the verifier and the
   2026.2 smoke run in batch 7 (T23, T10 fix). Nothing should be released from a state between the PRs.

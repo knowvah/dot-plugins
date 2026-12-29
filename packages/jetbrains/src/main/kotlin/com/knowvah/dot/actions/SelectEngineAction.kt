@@ -79,13 +79,13 @@ class SelectEngineAction(private val shownFor: VirtualFile? = null) : DumbAwareA
     override fun actionPerformed(event: AnActionEvent) {
         val project = event.project ?: return
         val target = targetOf(event) ?: return
-        val popup = popup(project, target)
+        val popup = popup(project, target.file, target.explored)
         val button = event.inputEvent?.component
         if (event.isFromActionToolbar && button != null) popup.showUnderneathOf(button) else popup.showInBestPositionFor(event.dataContext)
     }
 
-    private fun popup(project: Project, target: Target): JBPopup {
-        val file = target.file
+    /** The list for [file], not yet shown. [explored]: the pick is made in the file's explorer tab, see [choose]. */
+    internal fun popup(project: Project, file: VirtualFile, explored: Boolean = false): JBPopup {
         val items = engineItems(EngineChoice.chosen(project, file, textOf(file)))
         return JBPopupFactory.getInstance().createPopupChooserBuilder(items)
             .setTitle(TITLE)
@@ -93,7 +93,7 @@ class SelectEngineAction(private val shownFor: VirtualFile? = null) : DumbAwareA
             .setRenderer(EngineRenderer())
             .setNamerForFiltering { it.engine }
             .setSelectedValue(items.first { it.current }, true)
-            .setItemChosenCallback { choose(project, file, it.engine, target.explored) }
+            .setItemChosenCallback { choose(project, file, it.engine, explored) }
             .createPopup()
     }
 

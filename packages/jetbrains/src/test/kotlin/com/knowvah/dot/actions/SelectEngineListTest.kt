@@ -16,6 +16,7 @@ import com.intellij.ui.SimpleColoredComponent
 import com.intellij.ui.UiInterceptors
 import com.intellij.util.ui.UIUtil
 import com.knowvah.dot.engine.EngineOverrides
+import java.awt.GraphicsEnvironment
 import java.awt.event.MouseEvent
 import javax.swing.JButton
 import javax.swing.JList
@@ -23,7 +24,10 @@ import javax.swing.JPanel
 
 private const val ACTION_ID = "com.knowvah.dot.SelectEngine"
 
-/** The list the action shows. The IDE hands a popup to a test in place of showing it. */
+/**
+ * The list the action shows. Most tests read it from the popup before it is shown, so they need no display. Where
+ * the action itself shows it, the IDE hands the popup to the test in place of showing it.
+ */
 class SelectEngineListTest : BasePlatformTestCase() {
     private var shown: JBPopup? = null
 
@@ -59,7 +63,17 @@ class SelectEngineListTest : BasePlatformTestCase() {
         .build()
 
     @Suppress("UNCHECKED_CAST")
-    private fun list(): JList<EngineItem> = UIUtil.findComponentOfType(shown!!.content, JList::class.java) as JList<EngineItem>
+    private fun listIn(popup: JBPopup): JList<EngineItem> = UIUtil.findComponentOfType(popup.content, JList::class.java) as JList<EngineItem>
+
+    /** The list of the popup the action showed. */
+    private fun shownList(): JList<EngineItem> = listIn(shown!!)
+
+    /** The list for [file] as the action makes it, without showing it. */
+    private fun listFor(file: VirtualFile, action: SelectEngineAction = SelectEngineAction()): JList<EngineItem> {
+        val popup = action.popup(project, file)
+        Disposer.register(testRootDisposable, popup)
+        return listIn(popup)
+    }
 
     private fun items(list: JList<EngineItem>) = (0 until list.model.size).map(list.model::getElementAt)
 
@@ -68,24 +82,16 @@ class SelectEngineListTest : BasePlatformTestCase() {
         return UIUtil.uiTraverser(row).filter(SimpleColoredComponent::class.java).first()!!.getCharSequence(false).toString()
     }
 
-    fun testFromAMenuItShowsTheElevenEnginesWithTheOneInUseSelected() {
-        val file = fileNamed("a.dot")
-        val action = SelectEngineAction()
+    fun testTheListHasTheElevenEnginesWithTheOneInUseSelected() {
+        val list = listFor(fileNamed("a.dot"))
 
-        action.actionPerformed(TestActionEvent.createTestEvent(action, context(file)))
-
-        val list = list()
         assertEquals(engineItems("neato"), items(list))
         assertEquals(EngineItem("neato", current = true), list.selectedValue)
     }
 
     fun testTheListMarksOnlyTheEngineInUse() {
-        val file = fileNamed("a.dot")
-        val action = SelectEngineAction()
+        val list = listFor(fileNamed("a.dot"))
 
-        action.actionPerformed(TestActionEvent.createTestEvent(action, context(file)))
-
-        val list = list()
         assertEquals("dot", rowText(list, 0))
         assertEquals("neato  current", rowText(list, 1))
     }
@@ -95,9 +101,19 @@ class SelectEngineListTest : BasePlatformTestCase() {
         val action = SelectEngineAction()
         action.choose(project, file, "circo")
 
+        assertEquals(EngineItem("circo", current = true), listFor(file, action).selectedValue)
+    }
+
+    fun testFromAMenuItShowsTheSameList() {
+        // For a menu the IDE works out a place on the screen before it hands the popup over, and for that it makes
+        // a window when none is active. A JVM without a display (a Linux CI runner) cannot make one.
+        if (GraphicsEnvironment.isHeadless()) return
+        val file = fileNamed("a.dot")
+        val action = SelectEngineAction()
+
         action.actionPerformed(TestActionEvent.createTestEvent(action, context(file)))
 
-        assertEquals(EngineItem("circo", current = true), list().selectedValue)
+        assertEquals(engineItems("neato"), items(shownList()))
     }
 
     fun testFromTheToolbarButtonItShowsTheSameList() {
@@ -108,7 +124,7 @@ class SelectEngineListTest : BasePlatformTestCase() {
 
         button.actionPerformed(event)
 
-        assertEquals(engineItems("neato"), items(list()))
+        assertEquals(engineItems("neato"), items(shownList()))
     }
 
     fun testForAFileThatIsNotDotItShowsNothing() {
