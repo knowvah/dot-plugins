@@ -15,12 +15,13 @@ name: Publish JetBrains Plugin
 # version the Marketplace already has is reported and the run succeeds, so a
 # green run without a new version has published nothing.
 #
-# Auth model: JetBrains documents no OIDC route, so this uses stored secrets,
-# on the `jetbrains-marketplace` environment and nowhere else:
-#   CERTIFICATE_CHAIN     the signing certificate, as PEM text
-#   PRIVATE_KEY           its private key, as PEM text
-#   PRIVATE_KEY_PASSWORD  the key's password (left out if the key has none)
-#   PUBLISH_TOKEN         a Marketplace token of the vendor account
+# Auth model: JetBrains documents no OIDC route, so this uses stored secrets.
+# Knowvah keeps them as organization secrets, shared by its JetBrains plugins;
+# a clone sets them on its own repository:
+#   JETBRAINS_CERTIFICATE_CHAIN     the signing certificate, as PEM text
+#   JETBRAINS_PRIVATE_KEY           its private key, as PEM text
+#   JETBRAINS_PRIVATE_KEY_PASSWORD  the key's password (left out if the key has none)
+#   JETBRAINS_PUBLISH_TOKEN         a Marketplace token of the vendor account
 # CONTRIBUTING.md, "Releasing the JetBrains plugin", says how each is made.
 # Each is given only to the step that needs it, and none is ever printed.
 on:
@@ -83,29 +84,29 @@ jobs:
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
           PUBLISH: ${{ github.event_name == 'push' || !inputs.package-only }}
-          HAS_CERTIFICATE_CHAIN: ${{ secrets.CERTIFICATE_CHAIN != '' && 'set' || 'not set' }}
-          HAS_PRIVATE_KEY: ${{ secrets.PRIVATE_KEY != '' && 'set' || 'not set' }}
-          HAS_PRIVATE_KEY_PASSWORD: ${{ secrets.PRIVATE_KEY_PASSWORD != '' && 'set' || 'not set' }}
-          HAS_PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN != '' && 'set' || 'not set' }}
+          HAS_CERTIFICATE_CHAIN: ${{ secrets.JETBRAINS_CERTIFICATE_CHAIN != '' && 'set' || 'not set' }}
+          HAS_PRIVATE_KEY: ${{ secrets.JETBRAINS_PRIVATE_KEY != '' && 'set' || 'not set' }}
+          HAS_PRIVATE_KEY_PASSWORD: ${{ secrets.JETBRAINS_PRIVATE_KEY_PASSWORD != '' && 'set' || 'not set' }}
+          HAS_PUBLISH_TOKEN: ${{ secrets.JETBRAINS_PUBLISH_TOKEN != '' && 'set' || 'not set' }}
         run: |
           set -euo pipefail
           version="$(node scripts/release.mjs version)"
           echo "Version: $version"
           echo "Mode: $([ "$PUBLISH" = true ] && echo publish || echo 'package only')"
-          echo "CERTIFICATE_CHAIN: $HAS_CERTIFICATE_CHAIN"
-          echo "PRIVATE_KEY: $HAS_PRIVATE_KEY"
-          echo "PRIVATE_KEY_PASSWORD: $HAS_PRIVATE_KEY_PASSWORD"
-          echo "PUBLISH_TOKEN: $HAS_PUBLISH_TOKEN"
+          echo "JETBRAINS_CERTIFICATE_CHAIN: $HAS_CERTIFICATE_CHAIN"
+          echo "JETBRAINS_PRIVATE_KEY: $HAS_PRIVATE_KEY"
+          echo "JETBRAINS_PRIVATE_KEY_PASSWORD: $HAS_PRIVATE_KEY_PASSWORD"
+          echo "JETBRAINS_PUBLISH_TOKEN: $HAS_PUBLISH_TOKEN"
           if ! problem="$(node scripts/release.mjs check-tag "$REF_TYPE" "$REF_NAME")"; then
             echo "::error::$problem"
             exit 1
           fi
           if [ "$HAS_CERTIFICATE_CHAIN" != set ] || [ "$HAS_PRIVATE_KEY" != set ]; then
-            echo "::error::CERTIFICATE_CHAIN and PRIVATE_KEY must be set on the jetbrains-marketplace environment: nothing unsigned is released."
+            echo "::error::The secrets JETBRAINS_CERTIFICATE_CHAIN and JETBRAINS_PRIVATE_KEY are not set, or this repository may not read them: nothing unsigned is released. CONTRIBUTING.md has the steps, under 'Secrets and the signing key'."
             exit 1
           fi
           if [ "$PUBLISH" = true ] && [ "$HAS_PUBLISH_TOKEN" != set ]; then
-            echo "::error::PUBLISH_TOKEN must be set on the jetbrains-marketplace environment to publish."
+            echo "::error::The secret JETBRAINS_PUBLISH_TOKEN is not set, or this repository may not read it: it is needed to publish. CONTRIBUTING.md has the steps, under 'Secrets and the signing key'."
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -136,9 +137,9 @@ jobs:
       - name: Sign the zip and check the signature
         working-directory: packages/jetbrains
         env:
-          CERTIFICATE_CHAIN: ${{ secrets.CERTIFICATE_CHAIN }}
-          PRIVATE_KEY: ${{ secrets.PRIVATE_KEY }}
-          PRIVATE_KEY_PASSWORD: ${{ secrets.PRIVATE_KEY_PASSWORD }}
+          JETBRAINS_CERTIFICATE_CHAIN: ${{ secrets.JETBRAINS_CERTIFICATE_CHAIN }}
+          JETBRAINS_PRIVATE_KEY: ${{ secrets.JETBRAINS_PRIVATE_KEY }}
+          JETBRAINS_PRIVATE_KEY_PASSWORD: ${{ secrets.JETBRAINS_PRIVATE_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           ./gradlew signPlugin verifyPluginSignature
@@ -160,10 +161,10 @@ jobs:
         if: steps.release.outputs.publish == 'true' && steps.marketplace.outputs.published == 'false'
         working-directory: packages/jetbrains
         env:
-          CERTIFICATE_CHAIN: ${{ secrets.CERTIFICATE_CHAIN }}
-          PRIVATE_KEY: ${{ secrets.PRIVATE_KEY }}
-          PRIVATE_KEY_PASSWORD: ${{ secrets.PRIVATE_KEY_PASSWORD }}
-          PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN }}
+          JETBRAINS_CERTIFICATE_CHAIN: ${{ secrets.JETBRAINS_CERTIFICATE_CHAIN }}
+          JETBRAINS_PRIVATE_KEY: ${{ secrets.JETBRAINS_PRIVATE_KEY }}
+          JETBRAINS_PRIVATE_KEY_PASSWORD: ${{ secrets.JETBRAINS_PRIVATE_KEY_PASSWORD }}
+          JETBRAINS_PUBLISH_TOKEN: ${{ secrets.JETBRAINS_PUBLISH_TOKEN }}
         run: ./gradlew publishPlugin
 
       - name: Already published

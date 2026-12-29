@@ -87,30 +87,111 @@ green run without a new version has published nothing.
 
 ## Releasing the JetBrains plugin
 
-`dot-jetbrains` is `private` and excluded from the npm release. Its version is set by
-hand:
+`dot-jetbrains` is `private` and excluded from the npm release. The **Publish JetBrains
+Plugin** workflow checks, verifies and signs the plugin, keeps the signed zip as an
+artifact of the run, and publishes it to JetBrains Marketplace.
 
-1. In a PR, raise `pluginVersion` in `packages/jetbrains/gradle.properties` (and
-   `version` in `packages/jetbrains/package.json`, to keep the two alike) and add an
-   entry to `packages/jetbrains/CHANGELOG.md`. The entry becomes the "What's New" text
-   on the Marketplace, and the build fails without one.
-2. After it merges, run the **Publish JetBrains Plugin** workflow on `main` with
-   "package only" unticked, or push a `dot-jetbrains-v<version>` tag. It checks,
-   verifies and signs the plugin, keeps the signed zip as an artifact of the run, and
-   publishes it to JetBrains Marketplace. A tag that does not name `pluginVersion`
-   fails the run before anything is signed.
+Three parts, in this order: the signing key and the secrets, once; the first version,
+uploaded by hand; every later version, through the workflow.
 
-A version the Marketplace already has is reported and the run still succeeds, so a
-green run without a new version has published nothing. The workflow asks the
-Marketplace's public list of the plugin's versions. A version that was uploaded and is
-still waiting for JetBrains' approval may not be in that list yet; a second run for it
-then fails at the upload, and nothing is published twice.
+### Secrets and the signing key
 
-**The first version is uploaded by hand.** The Marketplace does not take a new plugin
-from a build:
+Do this before the first run. The workflow releases nothing unsigned: without the key
+it stops at the step "Version, mode and secrets", before anything is built. That step
+prints each secret as "set" or "not set", never a value.
 
-1. Run the workflow with "package only" ticked (the default for a run by hand). It
-   publishes nothing and ends with the artifact `dot-jetbrains-<version>-signed`.
+1. **Make the key and its certificate**, in a folder outside any repository, with
+   `openssl` as the
+   [plugin signing guide](https://plugins.jetbrains.com/docs/intellij/plugin-signing.html)
+   has it:
+
+   ```sh
+   # A 4096-bit RSA key, encrypted with a passphrase that openssl asks for
+   openssl genpkey -aes-256-cbc -algorithm RSA -out private_encrypted.pem -pkeyopt rsa_keygen_bits:4096
+
+   # A self-signed certificate for it, valid for a year. It asks for the passphrase
+   # and for a name: "Knowvah, Inc." as the organization is enough.
+   openssl req -key private_encrypted.pem -new -x509 -days 365 -out chain.crt
+   ```
+
+   The key never exists without its passphrase. The guide's third command, which
+   writes an unencrypted `private.pem`, is not needed: the signer reads the encrypted
+   key.
+
+2. **Put the secrets where the workflow can read them.** It asks for them by name
+   and does not care where they are kept. From the folder of step 1:
+
+   - **Knowvah keeps them as organization secrets**, because its JetBrains plugins in
+     other repositories share the one key and the one vendor token:
+
+     ```sh
+     gh secret set JETBRAINS_CERTIFICATE_CHAIN --org knowvah --repos dot-plugins < chain.crt
+     gh secret set JETBRAINS_PRIVATE_KEY --org knowvah --repos dot-plugins < private_encrypted.pem
+
+     # These two ask for the value, so it is not kept in the shell's history
+     gh secret set JETBRAINS_PRIVATE_KEY_PASSWORD --org knowvah --repos dot-plugins
+     gh secret set JETBRAINS_PUBLISH_TOKEN --org knowvah --repos dot-plugins
+     ```
+
+     `--repos` sets the whole list of repositories that may read a secret. If the
+     organization has the secrets already, make no second key: add this repository
+     to each one's list in the organization's settings (Secrets and variables,
+     Actions).
+
+   - **In a clone or fork of your own**, with your own key and your own vendor's
+     token, set them on your repository. Inside the clone:
+
+     ```sh
+     gh secret set JETBRAINS_CERTIFICATE_CHAIN < chain.crt
+     gh secret set JETBRAINS_PRIVATE_KEY < private_encrypted.pem
+     gh secret set JETBRAINS_PRIVATE_KEY_PASSWORD
+     gh secret set JETBRAINS_PUBLISH_TOKEN
+     ```
+
+   | Secret | What | Needed |
+   |---|---|---|
+   | `JETBRAINS_CERTIFICATE_CHAIN` | The signing certificate: the text of `chain.crt`, from its `BEGIN` line to its `END` line | Always |
+   | `JETBRAINS_PRIVATE_KEY` | The private key: the text of `private_encrypted.pem`, in the same form | Always |
+   | `JETBRAINS_PRIVATE_KEY_PASSWORD` | The key's passphrase | For an encrypted key. Without it signing stops with "Password is missing" |
+   | `JETBRAINS_PUBLISH_TOKEN` | A token of the vendor's Marketplace account, from [plugins.jetbrains.com/author/me/tokens](https://plugins.jetbrains.com/author/me/tokens) | To publish. A "package only" run does without |
+
+3. **Limit the GitHub environment `jetbrains-marketplace`** (Settings, Environments)
+   to the branch `main` and the tags `dot-jetbrains-v*`, as the other release
+   environments are limited to `main`. The workflow's job runs in it, and GitHub
+   makes it, without a rule, the first time the workflow runs. It holds no secrets.
+
+   The rule keeps the release job to `main` and its tags. It does not guard the
+   secrets: any workflow of a repository on a secret's list can read it, from any
+   branch that someone with write access pushes. Give write access as carefully as
+   the key.
+
+4. **Keep the two files and the passphrase** where only the vendor's owners can read
+   them, the passphrase apart from the files. GitHub does not give a secret back.
+
+The values are the files as they are, all their lines. JetBrains' guide suggests Base64
+for a field that holds one line; a GitHub secret holds many, and with a Base64
+certificate `signPlugin` works but `verifyPluginSignature` fails ("No certificate data
+found"). JetBrains documents no OIDC route, so these are stored values; the workflow
+gives each only to the step that needs it. The Gradle build takes all four from
+environment variables of the same names and from nowhere else, and without them it
+builds the unsigned zip as ever.
+
+In GitHub the passphrase sits beside the key, so there it adds little. What it
+protects is every other copy of the key: the file on disk and its backups.
+
+The certificate ends after 365 days: note the date, or pass `-days` a larger number.
+JetBrains' pages do not say what a changed key or certificate does to the updates of
+a plugin that is already listed, so ask Marketplace support before replacing one that
+has been used.
+
+### The first version
+
+The Marketplace does not take a new plugin from a build, so the first version is
+uploaded by hand:
+
+1. Run the workflow on `main` with "package only" ticked (the default for a run by
+   hand). It publishes nothing and ends with the artifact
+   `dot-jetbrains-<version>-signed`.
 2. Download the artifact and unpack it once: GitHub wraps the plugin's zip in a zip
    of its own.
 3. Sign in at [plugins.jetbrains.com/author/me](https://plugins.jetbrains.com/author/me),
@@ -118,45 +199,21 @@ from a build:
    upload the plugin's zip.
 4. JetBrains approves a plugin before it is listed, by its
    [approval guidelines](https://plugins.jetbrains.com/legal/approval-guidelines).
-   Later versions go through the workflow.
 
-### Secrets and the signing key
+### Later versions
 
-The workflow runs in the GitHub environment `jetbrains-marketplace`, which holds four
-secrets. JetBrains documents no OIDC route, so these are stored values; each is given
-only to the step that needs it, and the log says only whether each is set.
+The version is set by hand:
 
-| Secret | What |
-|---|---|
-| `CERTIFICATE_CHAIN` | The signing certificate: the text of `chain.crt`, from its `BEGIN` line to its `END` line |
-| `PRIVATE_KEY` | The private key: the text of `private.pem`, in the same form |
-| `PRIVATE_KEY_PASSWORD` | The key's password. Leave it out for a key without one, such as `private.pem` below |
-| `PUBLISH_TOKEN` | A token of the vendor's Marketplace account, from [plugins.jetbrains.com/author/me/tokens](https://plugins.jetbrains.com/author/me/tokens) |
+1. In a PR, raise `pluginVersion` in `packages/jetbrains/gradle.properties` (and
+   `version` in `packages/jetbrains/package.json`, to keep the two alike) and add an
+   entry to `packages/jetbrains/CHANGELOG.md`. The entry becomes the "What's New" text
+   on the Marketplace, and the build fails without one.
+2. After it merges, run the workflow on `main` with "package only" unticked, or push a
+   `dot-jetbrains-v<version>` tag. A tag that does not name `pluginVersion` fails the
+   run before anything is signed.
 
-Paste the two files as they are, all their lines. JetBrains' guide suggests Base64
-for a field that holds one line; a GitHub secret holds many, and with a Base64
-certificate `signPlugin` works but `verifyPluginSignature` fails ("No certificate data
-found"). The Gradle build takes all four values from the environment and from nowhere
-else, and without them it builds the unsigned zip as ever.
-
-The key was made with `openssl`, as the
-[plugin signing guide](https://plugins.jetbrains.com/docs/intellij/plugin-signing.html)
-has it. To make a new one:
-
-```sh
-# 1. A 4096-bit RSA key, encrypted with a password that openssl asks for
-openssl genpkey -aes-256-cbc -algorithm RSA -out private_encrypted.pem -pkeyopt rsa_keygen_bits:4096
-
-# 2. The same key in the form the signer reads
-openssl rsa -in private_encrypted.pem -out private.pem
-
-# 3. A self-signed certificate for it, valid for a year
-openssl req -key private.pem -new -x509 -days 365 -out chain.crt
-```
-
-Make them in a folder outside any repository, put `private.pem` and `chain.crt` into
-the two secrets, and keep the files where only the vendor's owners can read them.
-The certificate above ends after 365 days: note the date, or pass `-days` a larger
-number. JetBrains' pages do not say what a changed key or certificate does to the
-updates of a plugin that is already listed, so ask Marketplace support before
-replacing one that has been used.
+A version the Marketplace already has is reported and the run still succeeds, so a
+green run without a new version has published nothing. The workflow asks the
+Marketplace's public list of the plugin's versions. A version that was uploaded and is
+still waiting for JetBrains' approval may not be in that list yet; a second run for it
+then fails at the upload, and nothing is published twice.

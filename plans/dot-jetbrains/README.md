@@ -208,12 +208,15 @@ Nothing here failed; nobody has done it, because it needs your mouse and eyes.
 
 1. **Pull requests.** Open since 2026-12-29: #127 (T1-T8), #128 (T9-T13), #129 (T14-T15), #130 (T16-T20) and #131
    (T21-T27), each on the one before. Merge them in that order.
-2. **Signing key.** The three `openssl` commands in
-   [CONTRIBUTING.md](../../CONTRIBUTING.md#secrets-and-the-signing-key), in a folder outside any repository.
-3. **Environment and secrets.** Create the GitHub environment `jetbrains-marketplace` with `CERTIFICATE_CHAIN` (the
-   text of `chain.crt`), `PRIVATE_KEY` (the text of `private.pem`), `PRIVATE_KEY_PASSWORD` (only for an encrypted key)
-   and `PUBLISH_TOKEN` (a token of the vendor account). Paste the two files as they are, not Base64: tried here, a
-   Base64 certificate fails the signature check.
+2. **Signing key.** The two `openssl` commands in
+   [CONTRIBUTING.md](../../CONTRIBUTING.md#secrets-and-the-signing-key), in a folder outside any repository. The key
+   keeps its passphrase (Scott, 2026-12-29).
+3. **Secrets and environment.** Four organization secrets of `knowvah`, readable by this repository (Scott,
+   2026-12-29: other repositories will hold JetBrains plugins too): `JETBRAINS_CERTIFICATE_CHAIN` (the text of
+   `chain.crt`), `JETBRAINS_PRIVATE_KEY` (the text of `private_encrypted.pem`), `JETBRAINS_PRIVATE_KEY_PASSWORD` (its
+   passphrase) and `JETBRAINS_PUBLISH_TOKEN` (a token of the vendor account). The files as they are, not Base64:
+   tried here, a Base64 certificate fails the signature check. The environment `jetbrains-marketplace` holds no
+   secrets; limit it to `main` and the tags `dot-jetbrains-v*`.
 4. **Signed zip.** Run **Publish JetBrains Plugin** on `main` with "package only" ticked. It ends with the artifact
    `dot-jetbrains-1.0.0-signed`.
 5. **First upload, by hand.** Unpack the artifact once, sign in to JetBrains Marketplace, **Upload plugin**, vendor
