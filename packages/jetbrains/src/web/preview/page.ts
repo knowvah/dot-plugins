@@ -5,7 +5,8 @@
  * Kotlin sends `render` with an id; the page fetches that text from its own origin, draws it in a worker that it
  * can end, and shows the drawing or the error. Only the newest render is shown and reported.
  */
-import type { FromPreview, ThemeColors, ToPreview } from '../protocol.js';
+import type { FromPreview, ToPreview } from '../protocol.js';
+import { applyTheme } from '../theme.js';
 import type { RenderRequest, RenderResult } from './render-request.js';
 
 /** The part of a `Worker` the page uses. It gets a `RenderRequest` and answers one `RenderResult`. */
@@ -31,15 +32,6 @@ type Outcome = { svg: string } | { error: string; timedOut?: true };
 
 const FAILED = 'Failed to render graph.';
 
-const THEME_VARIABLES: Record<keyof ThemeColors, string> = {
-  foreground: '--dot-foreground',
-  background: '--dot-background',
-  error: '--dot-error',
-  errorBackground: '--dot-error-background',
-  errorBorder: '--dot-error-border',
-  fontFamily: '--dot-font-family',
-};
-
 /** As `toPreview` in `packages/vscode/src/render-service.ts`. */
 function toOutcome({ svg, error }: RenderResult): Outcome {
   if (svg !== undefined) return { svg };
@@ -58,12 +50,6 @@ function show(stage: HTMLElement, outcome: Outcome): void {
   box.setAttribute('role', 'alert');
   box.textContent = outcome.error;
   stage.replaceChildren(box);
-}
-
-function applyTheme(root: HTMLElement, colors: ThemeColors): void {
-  for (const [name, variable] of Object.entries(THEME_VARIABLES)) {
-    root.style.setProperty(variable, colors[name as keyof ThemeColors]);
-  }
 }
 
 /** Starts the page. Answers the function that takes Kotlin's messages. */

@@ -172,8 +172,9 @@ class DotBrowser(
         link?.send(message)
     }
 
+    // Not `loadURL`: once the page's process has ended, the browser ignores a load of the address it already shows.
     override fun reload() {
-        browser?.loadURL(page.url)
+        browser?.cefBrowser?.reload()
     }
 
     override fun dispose() {

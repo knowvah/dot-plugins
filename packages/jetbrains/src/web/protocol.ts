@@ -36,7 +36,9 @@ export type ToExplorer =
    */
   | { type: 'open'; version: number; engine: string; controlsCorner?: ControlsCorner | undefined; layoutProblem?: string | undefined }
   /** The document no longer matches what is shown. */
-  | { type: 'changed' };
+  | { type: 'changed' }
+  /** For the bar. The viewer itself always draws on white. */
+  | { type: 'theme'; colors: ThemeColors };
 
 /** What Kotlin may log about an open. An error's message stays out, because it may quote the file. */
 export type OpenSummary =

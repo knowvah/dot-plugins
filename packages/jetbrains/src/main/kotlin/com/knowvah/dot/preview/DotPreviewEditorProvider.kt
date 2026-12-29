@@ -2,6 +2,7 @@
 package com.knowvah.dot.preview
 
 import com.intellij.openapi.actionSystem.ActionGroup
+import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.DefaultActionGroup
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.fileEditor.FileEditor
@@ -14,18 +15,23 @@ import com.intellij.openapi.fileEditor.impl.text.TextEditorProvider
 import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
+import com.knowvah.dot.actions.OpenInExplorerAction
 import com.knowvah.dot.actions.SelectEngineAction
+import com.knowvah.dot.explorer.LARGE_FILE_BYTES
 import com.knowvah.dot.lang.DotFiles
 
 /** A large file opens with the editor only, so that opening it does not start a render that may run a minute. */
 fun initialLayout(byteLength: Long): Layout =
-    if (byteLength >= DotFiles.LARGE_FILE_BYTES) Layout.SHOW_EDITOR else Layout.SHOW_EDITOR_AND_PREVIEW
+    if (byteLength >= LARGE_FILE_BYTES) Layout.SHOW_EDITOR else Layout.SHOW_EDITOR_AND_PREVIEW
 
-/** The split editor of one DOT file. Its toolbar starts with the engine in use, which is also the button to change it. */
-private class DotSplitEditor(source: TextEditor, preview: DotPreviewEditor, layout: Layout) :
+/** What a DOT file's toolbar holds: the engine in use, which is also the button to change it, and the way to the explorer. */
+fun splitToolbarActions(file: VirtualFile): List<AnAction> = listOf(SelectEngineAction(file), OpenInExplorerAction(file))
+
+/** The split editor of one DOT file, with the file's own buttons at the start of its toolbar. */
+private class DotSplitEditor(source: TextEditor, private val preview: DotPreviewEditor, layout: Layout) :
     TextEditorWithPreview(source, preview, DotPreviewEditor.NAME, layout) {
     // With something on the left the toolbar is always shown; an empty one gives way to a floating one.
-    override fun createLeftToolbarActionGroup(): ActionGroup = DefaultActionGroup(SelectEngineAction(file))
+    override fun createLeftToolbarActionGroup(): ActionGroup = DefaultActionGroup(splitToolbarActions(preview.file))
 }
 
 /**

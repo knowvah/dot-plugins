@@ -41,16 +41,41 @@
 
         <!-- A .dot or .gv file opens as editor plus live preview. -->
         <fileEditorProvider implementation="com.knowvah.dot.preview.DotPreviewEditorProvider"/>
+
+        <!-- The large-graph explorer: a tab of its own for a file, opened by Open in Explorer. -->
+        <fileEditorProvider implementation="com.knowvah.dot.explorer.ExplorerEditorProvider"/>
+
+        <!-- The explorer's offers, and what it has to say about a file. -->
+        <notificationGroup id="DOT" displayType="BALLOON"/>
     </extensions>
 
+    <projectListeners>
+        <!-- Offers the explorer for a large DOT file when its editor is selected, and when its preview times out. -->
+        <listener class="com.knowvah.dot.explorer.ExplorerOfferNotifier"
+                  topic="com.intellij.openapi.fileEditor.FileEditorManagerListener"/>
+        <listener class="com.knowvah.dot.explorer.ExplorerOfferNotifier"
+                  topic="com.knowvah.dot.preview.PreviewTimeoutListener"/>
+    </projectListeners>
+
     <actions>
-        <!-- Also the button "Engine: <name>" in a DOT file's toolbar, which the split editor adds itself. -->
+        <!-- Also the button "Engine: <name>" in a DOT file's toolbar, and a button above an explorer tab. -->
         <action id="com.knowvah.dot.SelectEngine"
                 class="com.knowvah.dot.actions.SelectEngineAction"
                 text="Select Layout Engine"
                 description="Pick the layout engine for this DOT file">
             <synonym text="DOT: Select Layout Engine"/>
             <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+            <add-to-group group-id="EditorTabPopupMenu" anchor="last"/>
+        </action>
+        <!-- Also a button in a DOT file's toolbar, which the split editor adds itself. -->
+        <action id="com.knowvah.dot.OpenInExplorer"
+                class="com.knowvah.dot.actions.OpenInExplorerAction"
+                text="Open in Explorer"
+                description="Show this DOT file in the large-graph explorer">
+            <synonym text="DOT: Open in Explorer"/>
+            <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+            <add-to-group group-id="EditorTabPopupMenu" anchor="last"/>
+            <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
         </action>
     </actions>
 </idea-plugin>

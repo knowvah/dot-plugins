@@ -10,12 +10,6 @@ import com.intellij.openapi.vfs.VirtualFile
 object DotFiles {
     private val EXTENSIONS = setOf("dot", "gv")
 
-    /**
-     * From this size on a file's preview may be slow: it opens with the editor only, and the explorer is offered.
-     * As `LARGE_FILE_BYTES` in `packages/vscode/src/explorer-offer.ts`.
-     */
-    const val LARGE_FILE_BYTES = 500_000L
-
     fun isDot(name: String): Boolean = name.substringAfterLast('.', "").lowercase() in EXTENSIONS
 
     fun isDot(file: VirtualFile): Boolean = !file.isDirectory && isDot(file.name)
