@@ -1,0 +1,41 @@
+{
+  "name": "dot-plugins-docs",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The documentation site of the DOT plugins, for dot-plugins.knowvah.com. Never published to npm.",
+  "type": "module",
+  "license": "MIT AND EPL-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/knowvah/dot-plugins.git",
+    "directory": "docs-site"
+  },
+  "scripts": {
+    "docs:dev": "node scripts/copy-brand-assets.mts && node scripts/i18n-status.mts --write-hashes && vitepress dev",
+    "docs:build": "node scripts/copy-brand-assets.mts && node scripts/i18n-status.mts --write-hashes && vitepress build",
+    "docs:preview": "vitepress preview",
+    "docs:i18n-status": "node scripts/i18n-status.mts",
+    "docs:i18n-hash": "node scripts/i18n-hash.mts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@knowvah/dot-engine": "^2.21.3",
+    "@knowvah/vitepress-plugin-dot": "workspace:*",
+    "@shikijs/themes": "^2.5.0",
+    "@types/node": "^26.6.12",
+    "@vitejs/plugin-vue": "^5.2.4",
+    "jsdom": "^31.3.0",
+    "shiki": "^2.5.0",
+    "typescript": "^7.1.2",
+    "vitepress": "^1.6.4",
+    "vitest": "^5.1.2",
+    "vue": "^3.5.48"
+  },
+  "optionalDependencies": {
+    "@knowvah/theme": "0.3.0"
+  },
+  "engines": {
+    "node": ">=26.0.0"
+  }
+}

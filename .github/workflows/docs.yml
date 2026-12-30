@@ -1,0 +1,143 @@
+name: Docs
+
+# Builds the documentation site (docs-site/) on every pull request to main, and
+# deploys it to GitHub Pages from main. ci.yml runs the site's type check and
+# tests with those of the packages; the build and the deployment are here only,
+# because only they need the private theme. What to set up, what can fail and
+# how to go back: docs-site/.vitepress/README.md, "Deployment".
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# On main one run at a time, so that a slow build of an older commit cannot
+# replace a newer site. A new push to a pull request stops the run before it.
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Code review: a failed run on main leaves the old site live, reported only
+  # by GitHub's notification. Revisit if the site is found stale after a merge.
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read # @knowvah/theme, the look of the site
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      # No `registry-url`: for npm.pkg.github.com it would send every @knowvah
+      # package there, also those that are on npm. No `cache`: a pull request
+      # from a fork can read what main has cached, and the theme is private.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+
+      # The lockfile has the address of the theme, so pnpm needs only the token.
+      # A token that cannot read the package does not fail the install: the
+      # theme is optional there, and the build below decides.
+      - name: Let pnpm read the private theme
+        env:
+          GH_PACKAGES_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npm config set //npm.pkg.github.com/:_authToken "$GH_PACKAGES_TOKEN"
+
+      - run: pnpm install --frozen-lockfile
+
+      # What runs from here on does not need it.
+      - name: Remove the token for the theme
+        run: npm config delete //npm.pkg.github.com/:_authToken
+
+      # The site draws its graphs with the plugin of this repository.
+      - name: Build the packages that the site uses
+        run: pnpm --filter 'dot-plugins-docs^...' build
+
+      # Also in ci.yml, but a failure there does not stop a deployment.
+      - run: pnpm --filter dot-plugins-docs typecheck
+
+      - run: pnpm --filter dot-plugins-docs test
+
+      # on-call: "@knowvah/theme is not installed" means that the download
+      # failed or that this repository may not read the package. The step that
+      # installs has a warning about it. Re-run the job once; if that does not
+      # help, add the repository in the package's settings on GitHub, under
+      # "Manage Actions access".
+      # A pull request from a fork is built with or without the theme: GitHub
+      # does not promise either that a fork can read the package or that it
+      # cannot.
+      # Code review: a Dependabot pull request requires the theme here, untested
+      # whether its token can read it. Revisit if the Docs run fails on the
+      # first Dependabot PR.
+      - name: Build the site
+        env:
+          DOCS_REQUIRE_THEME: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && '0' || '1' }}
+        run: pnpm --filter dot-plugins-docs docs:build
+
+      # Kept for as long as GitHub lets a run be repeated, so that the
+      # deployment alone can be repeated too.
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: docs-site/.vitepress/dist
+          retention-days: 30
+
+      - name: Say that nothing is deployed
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        run: echo 'The site was built, not deployed. Only main is deployed.' >> "$GITHUB_STEP_SUMMARY"
+
+  # Own job, so that the permission to deploy never reaches the job that runs
+  # the code of a pull request.
+  # on-call: if it says that Pages is not enabled, open the repository's
+  # Settings -> Pages, choose the source "GitHub Actions", and re-run the job.
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    # One at a time. A running deployment is not stopped halfway.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  # Asks for the start page, and for the logo at the root of the domain.
+  # on-call: the site is deployed, but its readers do not see it as it should
+  # be. If only the logo fails, the site is served below a folder: set the
+  # custom domain in Settings -> Pages. If both fail, look at the domain's DNS
+  # and certificate there.
+  check:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {}
+    steps:
+      - name: Look at the served site
+        env:
+          PAGE_URL: ${{ needs.deploy.outputs.page_url }}
+        run: |
+          root=$(grep -oE '^https?://[^/]+' <<< "$PAGE_URL")
+          for address in "$PAGE_URL" "$root/knowvah_logo.svg"; do
+            echo "$address"
+            curl --fail --silent --show-error --location --output /dev/null \
+              --max-time 30 --retry 5 --retry-delay 10 --retry-all-errors "$address"
+          done

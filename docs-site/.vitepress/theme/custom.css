@@ -1,0 +1,34 @@
+/* SPDX-License-Identifier: EPL-2.0 */
+/*
+ * The site's own rules, on top of the colours of `@knowvah/theme`.
+ *
+ * The brand typeface is monospaced. It is for what a reader scans: the title, the navigation
+ * and the headings. Running text keeps VitePress's typeface, which is easier to read. The
+ * class names are those of VitePress 1.6; look at the start page after an upgrade.
+ */
+.VPNavBarTitle .title,
+.VPNavBarMenuLink,
+.VPSidebarItem .text,
+.VPHero .name,
+.VPHero .text,
+.vp-doc :is(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--vp-font-family-mono);
+}
+
+/*
+ * A drawing that was made with the site has the colour of the text around it, in light and
+ * in dark mode. The plugin changes the lines only: the background stays white and the
+ * labels stay black (https://github.com/knowvah/dot-plugins/issues/147). The background is the
+ * first polygon of the graph, but not its first child: a graph with a name has a title before it.
+ */
+.dot-diagram svg > .graph > polygon:first-of-type[fill='white'] {
+  fill: none;
+}
+.dot-diagram svg text:not([fill]) {
+  fill: currentColor;
+}
+/* In the middle, as the plugin means it: VitePress makes every drawing a block
+   (https://github.com/knowvah/dot-plugins/issues/149). */
+.dot-diagram svg {
+  display: inline-block;
+}

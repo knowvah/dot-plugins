@@ -32,7 +32,17 @@
       "qs@>=6.7.0 <6.16.1": "^6.16.1",
       "minimatch@>=10.0.0 <11.0.0": "^11.0.10",
       "parse5@>=7.0.0 <8.1.1": "^8.1.1",
-      "domutils@<4.1.0": "^4.1.2"
+      "domutils@<4.1.0": "^4.1.2",
+      "@knowvah/theme>@heroicons/react": "-"
+    },
+    "packageExtensions": {
+      "@knowvah/theme": {
+        "peerDependenciesMeta": {
+          "react": {
+            "optional": true
+          }
+        }
+      }
     }
   },
   "devDependencies": {
