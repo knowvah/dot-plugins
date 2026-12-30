@@ -11,10 +11,50 @@ commands below are run in `docs-site/`.
    in `EN`.
 3. Add the words that its graphs show to [`sample-words.ts`](sample-words.ts): to `SAMPLE_TEXTS` if a
    translation changes them, or to `KEPT` if they are names or code. A test lists the missing ones.
+4. For a page in `PAGES`, change the tests too: the labels of the test's language in
+   `test/helpers/locale.ts` and `test/fixtures/locales/xx.ts`, and the menus that `test/i18n.test.ts`
+   and `test/config.test.ts` expect.
 
 **A new English page makes every registered language incomplete, and the build fails.** This is on
 purpose: VitePress has no fallback, so the language menu would lead to a page that is not there.
 Translate the page in the same change, or remove the module of the language until it has the page.
+
+### The page of a plugin
+
+- It is `pages/plugins/<name>.md`, with the name of its folder in `packages/`.
+- List it in `PAGES` for the sidebar only (`in: ['sidebar']`): the menu at the top has no room for all.
+- Replace the plugin's link to its README in [`choose-a-plugin.md`](../pages/choose-a-plugin.md) with
+  one to the page. A test accepts either. When all plugins have a page, change the sentence on
+  `client` in "Getting started" too: it sends readers to the README.
+- Do not explain again what the plugins share. Link to it:
+
+  | Link | About |
+  | --- | --- |
+  | `/getting-started#engine-version` | the versions of dot-engine and Node |
+  | `/getting-started#fence-options` | `engine=`, `no-render`, `client`, `build` |
+  | `/getting-started#dark-mode` | `useCurrentColor`, and the CSS that goes with it |
+  | `/getting-started#errors` | the panel, and `onError` |
+  | `/getting-started#large-graphs` | dot-explorer and `timeout` |
+  | `/choose-a-plugin#build-or-browser` | drawing when the site is built, or in the browser |
+
+  These anchors are fixed, in translations too: the lint of the translations looks for them.
+
+Some sentences on these pages describe a defect, and link to its issue: #147, #148, #153, #155, and
+#154 for the size of dot-explorer. Change them when it is fixed. With #147, change all of these:
+
+- in "Getting started", the section "Dark mode": step 1 on the labels, step 2 with the CSS, the tip on
+  `fontcolor`, and the sentence on VS Code
+- the same rules in [`custom.css`](theme/custom.css), and the test "the CSS for dark mode" in
+  `test/page-facts.test.ts`
+- the note on `fontcolor` under "Graphs" below
+
+"Choose a plugin" describes version 1.9.0 of the extension for VS Code. When 1.10.0 is in both shops,
+add that it completes names and finds errors.
+
+- Code review: the site is deployed from `main`, and readers install from npm. Revisit when a fix is
+  merged before its release: keep the sentence on the defect until the release is on npm.
+- Code review: the steps of "Getting started" were followed by hand, with the newest packages of that
+  day. Revisit after a release or an upgrade of VitePress: follow them in an empty folder.
 
 ### Graphs
 
@@ -29,7 +69,8 @@ those of the English pages, and fails on an error or a warning. The build fails 
 block that cannot be drawn, in any language.
 
 A drawing that is made with the site takes the colour of the text, in light and dark mode. A label
-does so too, also on a node with a fill: give it a `fontcolor` there.
+does so too, also on a node with a fill: give it a `fontcolor` there, such as `"#111111"`. For `black`
+dot-engine writes no colour, so such a label changes with the text too.
 
 For boxes, use `::: tip` and `::: warning` only. The titles of VitePress's other boxes have no
 translation here.
@@ -40,6 +81,8 @@ translation here.
    `ALL_LOCALE_PREFIXES` in [`locale.ts`](locale.ts).
    - Leave the code blocks as they are, byte for byte. The words in graphs are replaced when the
      site is built.
+   - Keep the `{#name}` of a heading, and the HTML of the error panel in "Getting started": the plugin
+     shows it in English. When the English panel changes, change it in every language.
    - Start the links to other pages with `/<prefix>/`.
    - Put the hash of the English page into the front matter, as `sourceHash: <hash>`.
      `node scripts/i18n-hash.mts pages/examples.md` prints it.
@@ -94,6 +137,8 @@ build fails if the theme is not installed.
   bumps dot-engine; move all packages together.
 - Code review: `shiki` 2.x is held by VitePress 1.6.4. Revisit `shiki`, `@shikijs/themes` and
   `@vitejs/plugin-vue` with a VitePress upgrade.
+- Code review: `js-yaml` 4.3.2, which `packages/eleventy` gets from `@11ty/eleventy` for its tests, has
+  an advisory (high). Revisit at the next update of the dependencies.
 - `@vitejs/plugin-vue` 5 asks for Vite 5 or 6. `pnpm coverage` in the root runs the tests of the site
   with the root's Vite 7, which it does not promise to support. The tests pass; if they fail there
   and not in `docs-site/`, look here first.
@@ -128,12 +173,14 @@ looks unstyled, and the job `check` fails.
 
 ### Look at it before a deployment that changes how it looks
 
-No test looks at the built site. Run `docs:build` and `docs:preview`, and look at the start page and
-at the examples, in light and dark mode and on a narrow screen:
+No test looks at the built site. Run `docs:build` and `docs:preview`, and look at the start page, the
+examples, "Getting started" and "Choose a plugin", in light and dark mode and on a narrow screen:
 
 - The drawing is in the middle, in the colour of the text, without a white box behind it.
 - The live sample draws, follows a change of the text, shows an error for a broken text, and
   **Reset** brings the first text back.
+- The error panel in "Getting started" can be read, and the tables are not wider than the screen, or
+  scroll by themselves.
 
 ### When it fails
 

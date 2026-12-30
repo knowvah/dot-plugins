@@ -48,7 +48,7 @@ describe('the languages', () => {
     expect(missingTexts(XX_LOCALE)).toEqual([]);
     const { samples, ...others } = XX_LOCALE;
     expect(missingTexts({ ...others, samples: { ...samples, hub: '' }, ui: { home: 'Hoxe' } })).toEqual([
-      'ui.examples', 'samples.hub',
+      'ui.gettingStarted', 'ui.chooseAPlugin', 'ui.examples', 'samples.hub',
     ]);
   });
 });
@@ -118,9 +118,15 @@ describe('the navigation', () => {
   it('in English has no prefix', () => {
     expect(navFor('', EN)).toEqual([
       { text: 'Home', link: '/' },
+      { text: 'Getting started', link: '/getting-started' },
+      { text: 'Choose a plugin', link: '/choose-a-plugin' },
       { text: 'Examples', link: '/examples' },
     ]);
-    expect(sidebarFor('', EN)).toEqual([{ text: 'Examples', link: '/examples' }]);
+    expect(sidebarFor('', EN)).toEqual([
+      { text: 'Getting started', link: '/getting-started' },
+      { text: 'Choose a plugin', link: '/choose-a-plugin' },
+      { text: 'Examples', link: '/examples' },
+    ]);
   });
 });
 

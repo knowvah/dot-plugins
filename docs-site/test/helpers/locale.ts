@@ -10,7 +10,7 @@ export const XX_LOCALE: DocsLocale = {
   label: 'Xish',
   lang: 'xx-XX',
   description: 'Dxagrams.',
-  ui: { home: 'Hoxe', examples: 'Exemplex' },
+  ui: { home: 'Hoxe', gettingStarted: 'Stxrt', chooseAPlugin: 'Choxe', examples: 'Exemplex' },
   components: { ...EN_COMPONENTS, reset: 'Rexet' },
   vitepress: XX_WORDS,
   samples,

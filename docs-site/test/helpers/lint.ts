@@ -11,7 +11,7 @@ import { EN_COMPONENTS, type ComponentStrings } from '../../.vitepress/theme/str
 /** The components that authors write as a tag in a page. There are none yet. */
 export const COMPONENT_TAGS: readonly string[] = [];
 
-export const CHECKS = ['page', 'code', 'links', 'sourceHash', 'tags', 'controls', 'includes'] as const;
+export const CHECKS = ['page', 'code', 'links', 'sourceHash', 'tags', 'anchors', 'controls', 'includes'] as const;
 
 export interface Violation {
   check: (typeof CHECKS)[number];
@@ -34,6 +34,8 @@ export interface ParsedPage {
   prose: string;
   /** Where the links go: those of the text, then those of the front matter. */
   links: string[];
+  /** The fixed anchors of the headings, written as `{#name}`. */
+  anchors: string[];
 }
 
 // The parser of VitePress, so that a block in a list or a link with a reference is what it is
@@ -66,6 +68,14 @@ function frontLinks(value: unknown): string[] {
   );
 }
 
+/** The anchor that a heading fixes. VitePress makes one from the words of every other heading. */
+function fixedAnchors(blocks: readonly Token[], body: string): string[] {
+  const lines = body.split('\n');
+  return blocks
+    .filter(({ type }) => type === 'heading_open')
+    .flatMap(({ map }) => /\{#([^\s}]+)\}\s*$/.exec(lines[map![0]]!)?.[1] ?? []);
+}
+
 export function parsePage(markdown: string): ParsedPage {
   const { front, body } = splitFrontMatter(markdown);
   // Only `render` reads front matter, and leaves it in `env`.
@@ -80,6 +90,7 @@ export function parsePage(markdown: string): ParsedPage {
       .map(({ info, content }) => ({ info: info.trim(), body: content.replace(/\n$/, '') })),
     prose: pieces.map((tokens) => tokens.map(textOf).join('')).filter(Boolean).join('\n'),
     links: [...pieces.flat().flatMap(linksOf), ...frontLinks(env.frontmatter)],
+    anchors: fixedAnchors(blocks, body),
   };
 }
 
@@ -125,6 +136,12 @@ function checkTags(en: ParsedPage, tr: ParsedPage, tags: readonly string[]): Fin
   });
 }
 
+/** 5: the anchors that other pages link to. Without one, a link leads to the top of the page. */
+const checkAnchors = (en: ParsedPage, tr: ParsedPage): Finding[] =>
+  en.anchors
+    .filter((anchor) => !tr.anchors.includes(anchor))
+    .map((anchor) => ({ check: 'anchors', message: `no heading has {#${anchor}}` }));
+
 /** A letter or digit of a script that puts spaces between words. Chinese, Japanese and Korean words touch the next. */
 const WORD_CHARACTER =
   '[[\\p{L}\\p{N}]--[\\p{scx=Han}\\p{scx=Hiragana}\\p{scx=Katakana}\\p{scx=Hangul}]]';
@@ -135,7 +152,7 @@ function hasWord(text: string, word: string): boolean {
 }
 
 /**
- * 5: where the English text names a control of a live sample, the translation uses the word
+ * 6: where the English text names a control of a live sample, the translation uses the word
  * that the control shows. A page without a sample uses the same words as ordinary ones, and
  * a language must be free to inflect them there.
  */
@@ -154,7 +171,7 @@ export function checkControls(en: ParsedPage, tr: ParsedPage, strings: Component
   });
 }
 
-/** 6: a translation holds its own text. */
+/** 7: a translation holds its own text. */
 const checkIncludes = ({ prose }: ParsedPage): Finding[] =>
   prose.includes('<!--@include:') ? [{ check: 'includes', message: 'an @include is left' }] : [];
 
@@ -176,6 +193,7 @@ export function lintPage(
     ...checkLinks(tr!, prefix, publicFiles),
     ...checkSourceHash(tr!),
     ...checkTags(en!, tr!, tags),
+    ...checkAnchors(en!, tr!),
     ...checkControls(en!, tr!, strings),
     ...checkIncludes(tr!),
   ].map((finding) => ({ ...finding, file }));

@@ -46,6 +46,7 @@ describe('a planted mistake', () => {
     ['hash.md', 'sourceHash', 'there is none'],
     ['hash-form.md', 'sourceHash', 'it is not 64 hexadecimal digits in lower case'],
     ['tag.md', 'tags', '<Demo> is there 0 times, in English 1 times'],
+    ['anchor.md', 'anchors', 'no heading has {#second}'],
     ['include.md', 'includes', 'an @include is left'],
     ['gone.md', 'page', 'there is no English page'],
   ] as const)('in %s is reported once', (name, check, message) => {
@@ -133,6 +134,11 @@ describe('a page', () => {
       '---\nhero:\n  actions: [{ link: /flow }, { link: "https://e.com" }]\n---\n[a][r] ![b](/pic.svg) <a href=/bare>c</a>\n\n[r]: /reference\n',
     );
     expect(internalLinks(page)).toEqual(['/reference', '/pic.svg', '/bare', '/flow']);
+  });
+
+  it('has the fixed anchors of its headings, but none in code or made from the words', () => {
+    const page = parsePage('---\na: 1\n---\n# One\n\n## Two {#two}\n\n```md\n## Code {#code}\n```\n\n### Three {#t-3}\n');
+    expect(page.anchors).toEqual(['two', 't-3']);
   });
 
   it('has a link between two lone backticks', () => {

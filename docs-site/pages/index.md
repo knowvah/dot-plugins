@@ -10,11 +10,11 @@ hero:
     documentation or your web page. You do not need to install Graphviz.
   actions:
     - theme: brand
-      text: See examples
-      link: /examples
+      text: Get started
+      link: /getting-started
     - theme: alt
-      text: View on GitHub
-      link: https://github.com/knowvah/dot-plugins
+      text: Choose a plugin
+      link: /choose-a-plugin
     - theme: alt
       text: Learn DOT
       link: https://dot-engine.knowvah.com/docs/

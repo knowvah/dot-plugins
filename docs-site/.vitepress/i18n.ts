@@ -69,6 +69,8 @@ export function assertLocaleComplete(
 /** The English labels. */
 export const EN: NavLabels = {
   home: 'Home',
+  gettingStarted: 'Getting started',
+  chooseAPlugin: 'Choose a plugin',
   examples: 'Examples',
 };
 
@@ -82,6 +84,8 @@ interface SitePage {
 /** The pages that are listed. A new page needs an entry here and its label in `NavLabels`. */
 const PAGES: readonly SitePage[] = [
   { label: 'home', link: '/', in: ['nav'] },
+  { label: 'gettingStarted', link: '/getting-started', in: ['nav', 'sidebar'] },
+  { label: 'chooseAPlugin', link: '/choose-a-plugin', in: ['nav', 'sidebar'] },
   { label: 'examples', link: '/examples', in: ['nav', 'sidebar'] },
 ];
 

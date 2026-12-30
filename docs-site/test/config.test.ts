@@ -39,14 +39,23 @@ describe('a language', () => {
 
   it('has its own menus and its own texts of VitePress', () => {
     expect(localesConfig(locales)).toMatchObject({
-      root: { label: 'English', lang: 'en-US', themeConfig: { nav: [{ link: '/' }, { link: '/examples' }] } },
+      root: { label: 'English', lang: 'en-US', themeConfig: { nav: [{ link: '/' }, { link: '/getting-started' }, { link: '/choose-a-plugin' }, { link: '/examples' }] } },
       xx: {
         label: 'Xish',
         lang: 'xx-XX',
         description: 'Dxagrams.',
         themeConfig: {
-          nav: [{ text: 'Hoxe', link: '/xx/' }, { text: 'Exemplex', link: '/xx/examples' }],
-          sidebar: [{ text: 'Exemplex', link: '/xx/examples' }],
+          nav: [
+            { text: 'Hoxe', link: '/xx/' },
+            { text: 'Stxrt', link: '/xx/getting-started' },
+            { text: 'Choxe', link: '/xx/choose-a-plugin' },
+            { text: 'Exemplex', link: '/xx/examples' },
+          ],
+          sidebar: [
+            { text: 'Stxrt', link: '/xx/getting-started' },
+            { text: 'Choxe', link: '/xx/choose-a-plugin' },
+            { text: 'Exemplex', link: '/xx/examples' },
+          ],
           docFooter: { next: 'xx nextPage' },
         },
       },

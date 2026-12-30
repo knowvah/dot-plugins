@@ -10,6 +10,8 @@ import type { ComponentStrings } from './theme/strings.ts';
 /** The labels of the pages in the navigation. */
 export interface NavLabels {
   home: string;
+  gettingStarted: string;
+  chooseAPlugin: string;
   examples: string;
 }
 
