@@ -24,11 +24,11 @@ the task is done, and comment there when a stop condition is hit.
 
 | Batch | Tasks | Issue | PR branch (each starts from the one above; the first from `main`) | PR | Done |
 |---|---|---|---|---|---|
-| [1 Language package: text](batch-1/overview.md) | T1-T5 | #134 | `feature/dot-language-core` | | [x] |
+| [1 Language package: text](batch-1/overview.md) | T1-T5 | #134 | `feature/dot-language-core` | #142 | [x] |
 | [2 Language package: analysis](batch-2/overview.md) | T6-T10 | #135 | same | | [x] |
-| [3 VS Code 1.10.0](batch-3/overview.md) | T11-T15 | #136 | `feature/dot-language-vscode` | | [x] |
-| [4 JetBrains language core](batch-4/overview.md) | T29, T16-T19 | #137 | `feature/dot-language-jetbrains-core` | | [x] |
-| [5 JetBrains checks and completion](batch-5/overview.md) | T20-T24 | #138 | `feature/dot-language-jetbrains` | | [x] |
+| [3 VS Code 1.10.0](batch-3/overview.md) | T11-T15 | #136 | `feature/dot-language-vscode` | #143 | [x] |
+| [4 JetBrains language core](batch-4/overview.md) | T29, T16-T19 | #137 | `feature/dot-language-jetbrains-core` | #144 | [x] |
+| [5 JetBrains checks and completion](batch-5/overview.md) | T20-T24 | #138 | `feature/dot-language-jetbrains` | #145 | [x] |
 | [6 JetBrains navigation and 1.1.0](batch-6/overview.md) | T25-T28 | #139 | same | | [x] |
 
 All tasks inline and in order. Nothing runs in parallel: the tasks of a batch share `src/index.ts`, `extension.ts`
@@ -164,12 +164,13 @@ its current documentation page; the task files name the pages.
 Written 2026-12-29, when the last batch passed its gates.
 
 **Tasks:** 29 of 29 done, in six batches, on `work/dot-language`. One commit per task (T29's is named
-`fix(T29)`), eight more for tasks already committed (`fix(T1)`, `fix(T2)` twice, `fix(T8)` twice, `test(T26)`,
-and two on 2026-12-30, after the pull requests were opened: a second `fix(T29)`, when Scott asked about the
-last deprecated call, and `fix(T21)`, for the check that failed on pull request #145), and one `docs(plan)`
-commit for the brief and for the gates of batches 2 to 6.
+`fix(T29)`), nine more for tasks already committed (`fix(T1)`, `fix(T2)` twice, `fix(T8)` twice, `test(T26)`,
+and three on 2026-12-30, after the pull requests were opened: a second `fix(T29)`, when Scott asked about the
+last deprecated call, `fix(T21)`, for the check that failed on pull request #145, and `fix(T7)`, for the
+unused constant the code quality review found in all four), and one `docs(plan)` commit for the brief and
+for the gates of batches 2 to 6.
 
-**Decisions:** 141 rows in [decision-journal.md](decision-journal.md). Nineteen are marked "For Scott":
+**Decisions:** 143 rows in [decision-journal.md](decision-journal.md). Nineteen are marked "For Scott":
 eighteen are listed in the batch issues, #134 (2), #135 (3), #137 (5), #138 (3), #139 (5), and one is in pull
 request #145; the notes on #136 list its own.
 The ones with the longest reach:
@@ -196,7 +197,7 @@ The ones with the longest reach:
 | `lizard`, TypeScript and JetBrains | no warnings |
 | `test:vscode` | 27 checks passing in VS Code 1.150.0 and 1.151.1 |
 | `./gradlew check buildPlugin verifyPluginStructure verifyPlugin koverVerify` | exit 0: 573 Kotlin tests in 69 classes; Kover 98.84% of lines, 92.02% of branches; 2026.2 and 2026.3 Compatible, no deprecated call in either |
-| `./gradlew smokeTest` | 9 checks pass in a real IDE, no warning logged. On the last commit, 8 of 9 on this machine: its screen was locked, and the IDE opens no completion list in a window that is not active. The CI runner decides |
+| `./gradlew smokeTest` | 9 checks pass in a real IDE, no warning logged. On the last commit, 8 of 9 on this machine: its screen was locked, and the IDE opens no completion list in a window that is not active. On the CI runner of pull request #145 all nine pass |
 | Kotlin tests without a display | 573 pass |
 | Files changed per batch | only the write-sets, `plans/dot-language/`, and the journaled fix commits |
 
@@ -206,9 +207,10 @@ passed when the machine was quieter, as the gates section foresees.
 **Speed:** the generated 500,000-byte graph takes 34 ms in TypeScript and 93 ms in Kotlin (best of ten; 133 ms
 on the first run of that virtual machine). Target 150 ms.
 
-**Pull requests:** not cut yet. `origin/main` is still the commit the work branch started from. The script
-that signs the four commits, pushes the four branches and opens the pull requests is written and passed its
-dry run in a scratch clone with a throwaway key; Scott runs it, since the commits are signed with his key.
+**Pull requests:** #142, #143, #144 and #145, opened 2026-12-30 by the script Scott ran, each one signed
+commit on the one before. #145 has a second signed commit with the two JetBrains fixes of that day. The fix
+for the unused constant goes onto each of the four branches as one more signed commit, since every branch
+holds the file. `origin/main` is still the commit the work branch started from.
 
 **Known issues and follow-ups:**
 
@@ -219,7 +221,6 @@ dry run in a scratch clone with a throwaway key; Scott runs it, since the commit
 - dot-vscode 1.10.0 and dot-jetbrains 1.1.0 are to be published only after the fourth pull request has merged:
   it changes what 1.10.0 says and does (23 documentation languages, one outline fix).
 - The Marketplace tags Code Editing, Completion and Inspection are added on the Marketplace after publishing.
-- The "PR" column of the status table is empty until the pull requests exist.
 - `pnpm coverage` prints "Failed to parse" for the Kotlin and resource files of `packages/jetbrains/src`,
   which the include pattern of the root config matches. Harmless; the config is outside this mission.
 - Follow-up briefs: translating both plugins (#141), the features another DOT plugin has that these lack, and
