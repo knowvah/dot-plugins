@@ -4,9 +4,13 @@ import com.intellij.openapi.fileEditor.FileEditorPolicy
 import com.intellij.openapi.project.DumbService
 import com.intellij.openapi.util.Disposer
 import com.intellij.testFramework.FileEditorManagerTestCase
+import com.intellij.testFramework.PlatformTestUtil
 import com.knowvah.dot.engine.EngineChoice
 import com.knowvah.dot.preview.DotPreviewEditorProvider
 import com.knowvah.dot.settings.DotSettings
+
+/** How long the test waits for a file to be read on another thread. */
+private const val READ_WAIT_NANOS = 10_000_000_000L
 
 /** With the IDE's real editor manager: the light fixture's own opens text editors only, and asks no provider. */
 class ExplorerServiceTest : FileEditorManagerTestCase() {
@@ -50,6 +54,31 @@ class ExplorerServiceTest : FileEditorManagerTestCase() {
         assertNull(service.editorFor(file))
         assertTrue(Disposer.isDisposed(editor))
         assertTrue(Disposer.isDisposed(editor.browser))
+    }
+
+    /** A large file takes seconds to read; the tab may be gone when the bytes arrive. */
+    fun testAFileReadForATabThatHasClosedIsDropped() {
+        val closing = myFixture.addFileToProject("closing.gv", "digraph { a -> b }").virtualFile
+        val staying = myFixture.addFileToProject("staying.gv", "graph { x }").virtualFile
+        service.open(closing)
+        service.open(staying)
+        val closed = service.editorFor(closing)!!
+        val open = service.editorFor(staying)!!
+        val dropped = mutableListOf<Loaded?>()
+        val delivered = mutableListOf<Loaded?>()
+
+        // Both are read on another thread and handed over on this one, which does not look at its queue until below.
+        closed.read(dropped::add)
+        open.read(delivered::add)
+        editors.closeFile(explorerTabs().single { it.source == closing })
+        assertTrue(closed.isDisposed)
+        assertFalse(open.isDisposed)
+        val deadline = System.nanoTime() + READ_WAIT_NANOS
+        while (delivered.isEmpty() && System.nanoTime() < deadline) PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+        PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+
+        assertEquals("graph { x }", delivered.single()?.bytes?.toString(Charsets.UTF_8))
+        assertEquals(emptyList<Loaded?>(), dropped)
     }
 
     fun testTwoFilesOfTheSameNameHaveATabEach() {

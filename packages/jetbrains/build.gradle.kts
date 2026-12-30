@@ -3,7 +3,6 @@ import java.util.zip.ZipFile
 import java.util.zip.ZipInputStream
 import javax.xml.parsers.DocumentBuilderFactory
 import org.jetbrains.intellij.platform.gradle.TestFrameworkType
-import org.jetbrains.intellij.platform.gradle.tasks.PrepareSandboxTask
 import org.jetbrains.intellij.platform.gradle.tasks.PublishPluginTask
 import org.jetbrains.intellij.platform.gradle.tasks.SignPluginTask
 import org.jetbrains.intellij.platform.gradle.tasks.VerifyPluginSignatureTask
@@ -79,10 +78,6 @@ dependencies {
         bundledModule("intellij.platform.ui.jcef")
         bundledModule("intellij.libraries.jcef")
 
-        // Highlighting comes from the IDE's TextMate support, given the VS Code extension's grammar. The plugin
-        // is bundled with the IDE, and optional for this one: see dot-textmate.xml.
-        bundledPlugin("org.jetbrains.plugins.textmate")
-
         // `dot` code blocks in the IDE's Markdown preview are drawn by a script this plugin loads into it. The
         // Markdown plugin is bundled with the IDE, and optional for this one: see dot-markdown.xml.
         bundledPlugin("org.intellij.plugins.markdown")
@@ -106,7 +101,22 @@ tasks.named<Test>("test") {
     // No test starts the IDE's embedded browser: a tab then holds the one-line notice in place of a page. With a
     // desktop the IDE would start a real browser process for every tab a test opens, and one such run hung.
     systemProperty("ide.browser.jcef.enabled", "false")
+    // The cases that the TypeScript tests of `packages/language` read too. A change to one runs these tests again.
+    val sharedFixtures = layout.projectDirectory.dir("../language/fixtures")
+    inputs.dir(sharedFixtures).withPropertyName("sharedFixtures").withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("dot.language.fixtures", sharedFixtures.asFile.path)
     useJUnit()
+}
+
+// The attribute table and the messages of `packages/language` go into the jar as they are: one copy, read by both
+// editors. `dot-table.json` is generated there and is never edited here.
+val sharedDataFolder = "dot-language"
+val sharedDataFiles = listOf("dot-table.json", "messages.json")
+tasks.named<ProcessResources>("processResources") {
+    from("../language/data") {
+        include(sharedDataFiles)
+        into(sharedDataFolder)
+    }
 }
 
 // --- the listing: what a Marketplace visitor reads --------------------------------
@@ -232,8 +242,13 @@ intellijPlatform {
         }
         // What fails the build: an API that is missing or has changed, an internal API, an API used in a way its
         // owner forbids, a missing dependency, a zip the IDE would refuse. Deprecated and experimental APIs are
-        // reported and allowed: the Markdown preview's extension point is the only way into that preview, and
-        // its message pipe is marked experimental.
+        // reported and allowed, because one of each is in use and has no other way:
+        // - experimental: the Markdown preview's message pipe, `MarkdownHtmlPanel.getBrowserPipe()`.
+        // - deprecated in 2026.3 only: `FileEditorManager.openFile(VirtualFile, boolean)`. What replaces it there,
+        //   `requestOpenFile(VirtualFile, FileEditorOpenRequest)`, is not in 2026.2, and the form without a request
+        //   answers with another type in each of the two. When 2026.2 is no longer supported, replace the call and
+        //   add DEPRECATED_API_USAGES and SCHEDULED_FOR_REMOVAL_API_USAGES below.
+        // The report should show no other use of either kind.
         failureLevel = listOf(
             FailureLevel.COMPATIBILITY_PROBLEMS,
             FailureLevel.INTERNAL_API_USAGES,
@@ -293,11 +308,10 @@ kover {
 /**
  * Runs the pnpm build of this folder (`esbuild.config.mjs`). It writes, under build/generated:
  *   web/        the page scripts and the third-party notices: resources in the jar
- *   textmate/   the TextMate bundle: a folder beside the jar, because the IDE takes a real path
  * Nothing it writes is committed, so every build that packages the plugin runs it.
  */
 val webBundle = tasks.register<Exec>("webBundle") {
-    description = "Builds the page scripts, the notices and the TextMate bundle with pnpm."
+    description = "Builds the page scripts and the notices with pnpm."
     group = "build"
 
     val pnpm = if (System.getProperty("os.name").startsWith("Windows")) "pnpm.cmd" else "pnpm"
@@ -307,15 +321,13 @@ val webBundle = tasks.register<Exec>("webBundle") {
     inputs.dir("src/web")
     inputs.dir("scripts")
     inputs.files("esbuild.config.mjs", "package.json")
-    // What the build reads from the rest of the workspace: the VS Code extension's language files and notices
-    // script, the built packages the pages bundle, and the versions of everything else.
-    inputs.files("../vscode/package.json", "../vscode/language-configuration.json", "../../pnpm-lock.yaml")
-    inputs.dir("../vscode/syntaxes")
+    // What the build reads from the rest of the workspace: the VS Code extension's notices script, the built
+    // packages the pages bundle, and the versions of everything else.
+    inputs.files("../../pnpm-lock.yaml")
     inputs.dir("../vscode/build")
     val builtPackages = listOf("core", "explorer", "markdown-it").map { file("../$it/dist") }
     inputs.files(builtPackages.map { fileTree(it) }).withPropertyName("builtPackages")
     outputs.dir(layout.buildDirectory.dir("generated/web"))
-    outputs.dir(layout.buildDirectory.dir("generated/textmate"))
 
     val searchPath = providers.environmentVariable("PATH").orElse("")
     doFirst {
@@ -343,13 +355,6 @@ sourceSets {
     }
 }
 
-// The TextMate bundle goes to <plugin folder>/bundles/dot in every sandbox, and so in the zip.
-tasks.withType<PrepareSandboxTask>().configureEach {
-    from(files(layout.buildDirectory.dir("generated/textmate")).builtBy(webBundle)) {
-        into(pluginName.map { "$it/bundles" })
-    }
-}
-
 // The sandbox IDE starts on a fresh configuration every time it is wiped. These keep its first-run dialogs
 // (consent, trust, tips) from standing in front of what is being checked.
 tasks.named<JavaExec>("runIde") {
@@ -364,17 +369,19 @@ tasks.named<JavaExec>("runIde") {
 // --- what ships --------------------------------------------------------------
 
 /**
- * Fails if the zip holds anything of the smoke run: its plugin, or a fixture. The zip is read with the jars inside it.
- * Part of `check`, so no build passes with such a zip.
+ * Fails if the zip holds anything of the smoke run: its plugin, or a fixture; and if the plugin's jar lacks the data
+ * of the DOT language. The zip is read with the jars inside it. Part of `check`, so no build passes with such a zip.
  */
 val checkPluginZip = tasks.register("checkPluginZip") {
-    description = "Checks that nothing of the smoke run is in the plugin's zip."
+    description = "Checks that the plugin's zip holds the language data and nothing of the smoke run."
     group = "verification"
 
     val zip = tasks.named<Zip>("buildPlugin").flatMap { it.archiveFile }
     inputs.file(zip)
     val fixtures = fileTree("src/test/resources/fixtures").files.map { it.name }
     inputs.property("fixtures", fixtures)
+    val dataFiles = sharedDataFiles.map { "$sharedDataFolder/$it" }
+    inputs.property("dataFiles", dataFiles)
 
     doLast {
         val names = mutableListOf<String>()
@@ -387,6 +394,8 @@ val checkPluginZip = tasks.register("checkPluginZip") {
                 }
             }
         }
+        val missing = dataFiles.filterNot { file -> names.any { it.endsWith(".jar!/$file") } }
+        if (missing.isNotEmpty()) throw GradleException("The plugin's jar lacks the language data: $missing")
         val unwanted = names.filter { name -> "smoke" in name.lowercase() || fixtures.any { name.endsWith("/$it") } }
         if (unwanted.isNotEmpty()) {
             throw GradleException("The plugin's zip holds parts of the smoke run:\n${unwanted.joinToString("\n")}")

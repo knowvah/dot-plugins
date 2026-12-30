@@ -21,17 +21,51 @@
     -->
     <depends>com.intellij.modules.jcef</depends>
     <!--
-      Highlighting, the comment toggle and the bracket pairs, through the IDE's TextMate support. Optional: with
-      the TextMate Bundles plugin disabled, DOT files are plain text and everything else still works.
-    -->
-    <depends optional="true" config-file="dot-textmate.xml">org.jetbrains.plugins.textmate</depends>
-    <!--
       `dot` code blocks in the Markdown preview. Optional: with the Markdown plugin disabled, everything else
       still works.
     -->
     <depends optional="true" config-file="dot-markdown.xml">org.intellij.plugins.markdown</depends>
 
     <extensions defaultExtensionNs="com.intellij">
+        <!--
+          DOT as a language of the IDE. Its ID is KnowvahDOT, and so is the file type's name: both must be unlike
+          any other plugin's. Users see "DOT".
+        -->
+        <fileType
+            name="KnowvahDOT"
+            implementationClass="com.knowvah.dot.lang.DotFileType"
+            fieldName="INSTANCE"
+            language="KnowvahDOT"
+            extensions="dot;gv"/>
+        <lang.parserDefinition
+            language="KnowvahDOT"
+            implementationClass="com.knowvah.dot.lang.DotParserDefinition"/>
+        <lang.syntaxHighlighterFactory
+            language="KnowvahDOT"
+            implementationClass="com.knowvah.dot.lang.DotHighlighterFactory"/>
+
+        <!-- The comment actions, the bracket pairs and the quotes of a DOT file. -->
+        <lang.commenter
+            language="KnowvahDOT"
+            implementationClass="com.knowvah.dot.lang.DotCommenter"/>
+        <lang.braceMatcher
+            language="KnowvahDOT"
+            implementationClass="com.knowvah.dot.lang.DotBraceMatcher"/>
+        <lang.quoteHandler
+            language="KnowvahDOT"
+            implementationClass="com.knowvah.dot.lang.DotQuoteHandler"/>
+        <!--
+          Settings > Editor > Color Scheme > DOT. This is the extension point that IntelliJ 2026.2 knows. 2026.3 has
+          a new one, com.intellij.colorSettings, and still reads this one; declaring the new one as well would make
+          2026.2 ask for a restart to install the plugin.
+        -->
+        <colorSettingsPage implementation="com.knowvah.dot.lang.DotColorSettingsPage"/>
+
+        <!-- The warning on "engine: x" when a remembered engine overrides it. -->
+        <annotator
+            language="KnowvahDOT"
+            implementationClass="com.knowvah.dot.diagnostics.EngineConflictAnnotator"/>
+
         <!-- Settings > Tools > DOT. -->
         <applicationConfigurable
             parentId="tools"
@@ -55,6 +89,9 @@
                   topic="com.intellij.openapi.fileEditor.FileEditorManagerListener"/>
         <listener class="com.knowvah.dot.explorer.ExplorerOfferNotifier"
                   topic="com.knowvah.dot.preview.PreviewTimeoutListener"/>
+        <!-- Has the "engine: x" warning looked at again when an engine is picked or cleared. -->
+        <listener class="com.knowvah.dot.diagnostics.EngineConflictRefresher"
+                  topic="com.knowvah.dot.engine.EngineChoiceListener"/>
     </projectListeners>
 
     <actions>

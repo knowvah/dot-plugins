@@ -1,60 +1,110 @@
 package com.knowvah.dot.lang
 
-import com.intellij.openapi.actionSystem.IdeActions
+import com.intellij.codeInsight.daemon.impl.HighlightInfo
+import com.intellij.lang.annotation.HighlightSeverity
+import com.intellij.openapi.editor.DefaultLanguageHighlighterColors
+import com.intellij.openapi.editor.HighlighterColors
+import com.intellij.openapi.editor.colors.TextAttributesKey
 import com.intellij.openapi.editor.ex.EditorEx
+import com.intellij.openapi.fileTypes.SyntaxHighlighterFactory
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
-import org.jetbrains.plugins.textmate.TextMateFileType
 
-/**
- * The real grammar in a real IDE: the bundle the build generated, loaded through this plugin's own provider as
- * `plugin.xml` registers it.
- */
+/** The highlighter as `plugin.xml` registers it, in a real editor. */
 class DotHighlightingTest : BasePlatformTestCase() {
-    /** Each token's text with what the grammar calls it. */
-    private fun tokens(text: String): List<Pair<String, String>> {
+    /** Each token's text with the names of the keys the editor colours it by. */
+    private fun colours(text: String): List<Pair<String, List<String>>> {
         myFixture.configureByText("a.dot", text)
         val iterator = (myFixture.editor as EditorEx).highlighter.createIterator(0)
-        val found = mutableListOf<Pair<String, String>>()
+        val found = mutableListOf<Pair<String, List<String>>>()
         while (!iterator.atEnd()) {
-            found += text.substring(iterator.start, iterator.end) to iterator.tokenType.toString()
+            found += text.substring(iterator.start, iterator.end) to iterator.textAttributesKeys.map { it.externalName }
             iterator.advance()
         }
         return found
     }
 
-    private fun scopeOf(tokens: List<Pair<String, String>>, text: String): String =
-        tokens.firstOrNull { it.first == text }?.second ?: "no token '$text' in $tokens"
+    fun testKeywordsStringsAndCommentsHaveTheirKeys() {
+        val found = colours("digraph { a -> b // x\n \"s\" }").toMap()
 
-    fun testDotAndGvFilesGetTheTextMateFileType() {
-        assertEquals(TextMateFileType.INSTANCE, myFixture.configureByText("a.dot", "graph {}").virtualFile.fileType)
-        assertEquals(TextMateFileType.INSTANCE, myFixture.configureByText("b.gv", "graph {}").virtualFile.fileType)
+        assertEquals(listOf("DOT_KEYWORD"), found["digraph"])
+        assertEquals(listOf("DOT_STRING"), found["\"s\""])
+        assertEquals(listOf("DOT_COMMENT"), found["// x"])
+        assertEquals(listOf("DOT_OPERATOR"), found["->"])
+        assertEquals(listOf("DOT_IDENTIFIER"), found["a"])
+        assertEquals(listOf("DOT_BRACES"), found["{"])
+        assertEquals(emptyList<String>(), found[" "])
     }
 
-    fun testKeywordsStringsAndCommentsAreTold() {
-        val tokens = tokens("// note\ndigraph G { a -> b [label=\"x\"] }")
+    fun testEveryTokenOfATextIsColouredAsTheLexerReadsIt() {
+        val text = "strict graph G { node [x=1.5, y=<b>; z=\"q\"]; a:n -- b /* c */ # d\n @ }"
 
-        assertTrue(scopeOf(tokens, "// note"), scopeOf(tokens, "// note").contains("comment.line.double-slash.dot"))
-        assertTrue(scopeOf(tokens, "digraph"), scopeOf(tokens, "digraph").contains("keyword.control.dot"))
-        assertTrue(scopeOf(tokens, "->"), scopeOf(tokens, "->").contains("keyword.operator.edge.dot"))
-        assertTrue(tokens.toString(), tokens.any { it.second.contains("string.quoted.double.dot") })
+        val found = colours(text)
+
+        assertEquals(text, found.joinToString("") { it.first })
+        assertEquals(DotScanner(text).tokens().map { DotColors.of(it.kind)?.externalName }, found.map { it.second.singleOrNull() })
     }
 
-    /** With a space after the slashes, as VS Code's own comment toggle writes it. */
-    fun testCommentingALineAddsTwoSlashesAndDoingItAgainTakesThemAway() {
-        myFixture.configureByText("a.dot", "a -> b<caret>")
+    fun testTheFactoryGivesTheHighlighterForADotFile() {
+        val file = myFixture.configureByText("a.gv", "graph {}").virtualFile
 
-        myFixture.performEditorAction(IdeActions.ACTION_COMMENT_LINE)
-        assertEquals("// a -> b", myFixture.editor.document.text)
-
-        myFixture.performEditorAction(IdeActions.ACTION_COMMENT_LINE)
-        assertEquals("a -> b", myFixture.editor.document.text)
+        assertTrue(SyntaxHighlighterFactory.getSyntaxHighlighter(DotLanguage, project, file) is DotSyntaxHighlighter)
+        assertTrue(SyntaxHighlighterFactory.getSyntaxHighlighter(DotFileType, project, file) is DotSyntaxHighlighter)
     }
 
-    fun testTypingAnOpeningBraceAddsTheClosingOne() {
-        myFixture.configureByText("a.dot", "digraph <caret>")
+    /** New with the language: a file with broken syntax shows the parser's errors. */
+    fun testAFileWithBrokenSyntaxShowsTheParsersError() {
+        myFixture.configureByText("a.dot", "digraph { a -> ; b -> c }")
 
-        myFixture.type("{")
+        val errors: List<HighlightInfo> = myFixture.doHighlighting(HighlightSeverity.ERROR)
 
-        myFixture.checkResult("digraph {<caret>}")
+        assertEquals(listOf("Expected a node or a subgraph after the edge operator."), errors.map { it.description })
+        assertEquals(listOf(14), errors.map { it.startOffset })
+    }
+
+    fun testAValidFileShowsNoError() {
+        myFixture.configureByText("a.dot", "// note\ndigraph G { a -> b [label=\"x\"] }")
+
+        assertEquals(emptyList<HighlightInfo>(), myFixture.doHighlighting(HighlightSeverity.WEAK_WARNING))
+    }
+
+    // The keys, without an editor
+
+    fun testEveryKindOfTokenButWhiteSpaceHasAKey() {
+        assertEquals(listOf(DotTokenKind.WHITESPACE), DotTokenKind.entries.filter { DotColors.of(it) == null })
+        assertEquals(setOf(DotColors.KEYWORD), DotTokenKind.KEYWORDS.values.map(DotColors::of).toSet())
+        val expected = mapOf(
+            DotTokenKind.IDENTIFIER to DotColors.IDENTIFIER, DotTokenKind.NUMERAL to DotColors.NUMBER, DotTokenKind.QUOTED_STRING to DotColors.STRING,
+            DotTokenKind.HTML_STRING to DotColors.HTML, DotTokenKind.LEFT_BRACE to DotColors.BRACES, DotTokenKind.RIGHT_BRACE to DotColors.BRACES,
+            DotTokenKind.LEFT_BRACKET to DotColors.BRACKETS, DotTokenKind.RIGHT_BRACKET to DotColors.BRACKETS, DotTokenKind.EQUALS to DotColors.OPERATOR,
+            DotTokenKind.COLON to DotColors.OPERATOR, DotTokenKind.PLUS to DotColors.OPERATOR, DotTokenKind.DIRECTED_EDGE to DotColors.OPERATOR,
+            DotTokenKind.UNDIRECTED_EDGE to DotColors.OPERATOR, DotTokenKind.SEMICOLON to DotColors.SEMICOLON, DotTokenKind.COMMA to DotColors.COMMA,
+            DotTokenKind.LINE_COMMENT to DotColors.COMMENT, DotTokenKind.BLOCK_COMMENT to DotColors.COMMENT, DotTokenKind.HASH_COMMENT to DotColors.COMMENT,
+            DotTokenKind.BAD_CHARACTER to DotColors.BAD_CHARACTER,
+        )
+        assertEquals(expected, expected.keys.associateWith(DotColors::of))
+    }
+
+    fun testEveryKeyHasItsNameAndFallsBackToAColourOfTheTheme() {
+        val expected: Map<String, TextAttributesKey> = mapOf(
+            "DOT_KEYWORD" to DefaultLanguageHighlighterColors.KEYWORD,
+            "DOT_IDENTIFIER" to DefaultLanguageHighlighterColors.IDENTIFIER,
+            "DOT_NUMBER" to DefaultLanguageHighlighterColors.NUMBER,
+            "DOT_STRING" to DefaultLanguageHighlighterColors.STRING,
+            "DOT_HTML" to DefaultLanguageHighlighterColors.MARKUP_TAG,
+            "DOT_COMMENT" to DefaultLanguageHighlighterColors.LINE_COMMENT,
+            "DOT_OPERATOR" to DefaultLanguageHighlighterColors.OPERATION_SIGN,
+            "DOT_BRACES" to DefaultLanguageHighlighterColors.BRACES,
+            "DOT_BRACKETS" to DefaultLanguageHighlighterColors.BRACKETS,
+            "DOT_SEMICOLON" to DefaultLanguageHighlighterColors.SEMICOLON,
+            "DOT_COMMA" to DefaultLanguageHighlighterColors.COMMA,
+            "DOT_BAD_CHARACTER" to HighlighterColors.BAD_CHARACTER,
+        )
+
+        assertEquals(expected, DotColors.ALL.associate { it.externalName to it.fallbackAttributeKey })
+    }
+
+    fun testATokenOfAnotherLanguageHasNoKey() {
+        assertEquals(0, DotSyntaxHighlighter().getTokenHighlights(DotElementTypes.GRAPH).size)
+        assertTrue(DotSyntaxHighlighter().highlightingLexer is DotLexer)
     }
 }

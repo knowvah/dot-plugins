@@ -3,17 +3,19 @@ package com.knowvah.dot.diagnostics
 import com.intellij.codeInsight.daemon.impl.DaemonCodeAnalyzerEx
 import com.intellij.codeInsight.daemon.impl.HighlightInfo
 import com.intellij.lang.annotation.HighlightSeverity
+import com.intellij.openapi.application.runWriteAction
+import com.intellij.openapi.fileTypes.FileTypeManager
 import com.intellij.openapi.project.DumbService
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.knowvah.dot.engine.EngineChoice
 import com.knowvah.dot.engine.EngineOverrides
-import org.jetbrains.plugins.textmate.TextMateFileType
-import org.jetbrains.plugins.textmate.TextMateLanguage
+import com.knowvah.dot.lang.DotFileType
+import com.knowvah.dot.lang.DotLanguage
 
 private const val TEXT = "// engine: neato\ndigraph { a -> b }"
 
-/** The annotator as `dot-textmate.xml` registers it, run by the IDE's own analysis. */
+/** The annotator as `plugin.xml` registers it, run by the IDE's own analysis. */
 class EngineConflictAnnotatorTest : BasePlatformTestCase() {
     override fun tearDown() {
         try {
@@ -110,11 +112,23 @@ class EngineConflictAnnotatorTest : BasePlatformTestCase() {
         assertEquals(emptyList<HighlightInfo>(), warnings())
     }
 
-    fun testATextMateFileThatIsNotDotGetsNothing() {
-        val psi = myFixture.configureByText(TextMateFileType.INSTANCE, TEXT)
-        assertEquals(TextMateLanguage.LANGUAGE, psi.language)
-        assertFalse(psi.name, psi.name.endsWith(".dot"))
-        remember(psi.virtualFile, "fdp")
+    /** A user can give the DOT file type to files of any name; the preview knows a DOT file by its name alone. */
+    fun testAFileOfTheDotLanguageThatIsNotNamedDotGetsNothing() {
+        val pattern = "*.graph"
+        runWriteAction { FileTypeManager.getInstance().associatePattern(DotFileType, pattern) }
+        try {
+            val psi = myFixture.configureByText("a.graph", TEXT)
+            assertEquals(DotLanguage, psi.language)
+            remember(psi.virtualFile, "fdp")
+
+            assertEquals(emptyList<HighlightInfo>(), warnings())
+        } finally {
+            runWriteAction { FileTypeManager.getInstance().removeAssociatedExtension(DotFileType, "graph") }
+        }
+    }
+
+    fun testAFileThatIsNotDotGetsNothing() {
+        remember(myFixture.configureByText("a.txt", TEXT).virtualFile, "fdp")
 
         assertEquals(emptyList<HighlightInfo>(), warnings())
     }
