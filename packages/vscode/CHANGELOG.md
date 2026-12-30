@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.10.0
+
+- **Completion.** Attribute names that fit the place, the values of an attribute (node
+  shapes, styles, arrowheads, engines, color names with their color), node names and
+  compass points.
+- **Checks with quick fixes.** Syntax errors, `--` in a digraph or `->` in a graph,
+  values an attribute does not have, colors that are not colors, unknown attributes and
+  attributes where they do not apply. A quick fix corrects the edge operator and offers
+  the nearest attribute name. Two new settings, `dot.validate.enabled` and
+  `dot.validate.unknownAttributes`, turn the checks off.
+- **Navigation.** An outline of the graph, its clusters and its nodes. Folding of blocks,
+  lists and comments. Go to Definition, Find All References and Rename Symbol for nodes.
+- **Hover.** The facts of an attribute, with a link to its documentation. The link opens
+  the Spanish page when VS Code is set to Spanish.
+- **Colors.** A swatch beside each color, and a picker that writes the color back.
+- Files of more than 2,500,000 bytes get none of these. The preview and the explorer
+  are unchanged.
+
 ## 1.9.0
 
 - **Images in the explorer.** Images whose data is in the DOT file itself are now drawn.

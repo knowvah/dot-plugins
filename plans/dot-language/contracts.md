@@ -75,7 +75,7 @@ feature passes the same files without changing them.
 | `syntax` | `{ "firstError": <offset> or null }`; `fixtures/README.md` says where an error starts |
 | `diagnostics` | `{ "options": { "unknownAttributes": true }, "expected": [{ "code", "level", "start", "end", "message", "fix": { "title", "start", "end", "text" } }] }`; `options` and `fix` optional; sorted by start |
 | `completion` | `{ "labels": ["..."] }`, compared as a set |
-| `structure` | `{ "outline": [{ "kind", "name", "start", "children": [] }], "folds": [[startLine, endLine]] }` |
+| `structure` | `{ "outline": [{ "kind", "name", "start", "end", "rangeStart", "rangeEnd", "children": [] }], "folds": [[startLine, endLine]] }` |
 | `nodes` | `{ "name": "a", "occurrences": [[start, end]], "renameTo": "b" }`, and `<case>.after.gv` when `renameTo` is set; `name` null when the cursor is not on a node |
 | `hover` | `{ "name", "appliesTo", "values", "type", "default", "engines", "status", "note", "url" }` or `null` |
 | `colors` | `[{ "start", "end", "rgba": [r, g, b, a] }]`, each 0-255 |
@@ -195,6 +195,11 @@ and the editor filters by it. The cases are `fixtures/completion` and the tables
   operator included; and every node where it is first written in the whole text, under the block it is written
   in. A node in quotes and an HTML string of the same text are two nodes.
 - What follows the graph's closing brace is not in the outline.
+- Each entry has two ranges. `start` to `end` is its name as written (quotes and `+` parts included), or the
+  keyword or the brace that stands for the name. `rangeStart` to `rangeEnd` is the whole of it: a graph or a
+  subgraph from its first keyword or brace to its closing brace, or to where its tree node ends in a broken text;
+  for a node, the same as its name, without a port. An editor selects the first and uses the second to tell which
+  entry the cursor is in.
 - Folds come from the tokens alone, also after the graph. `{` and `[` are openers; a closer ends the nearest
   opener of its kind, and openers inside that one give no fold; a closer without an opener is passed over; an
   opener that is never closed gives no fold. A block comment is a fold from its first line to its last, closed or
@@ -227,6 +232,13 @@ part of the range), split as `colorItems` does. The range is the colour alone, i
 table knows the name (exact case; quotes removed). The range is the name as written, quotes included. The facts are
 the nine fields of the table's entry named in the fixture row above, unchanged; `url` stays the English page.
 Anywhere else, and after the graph's closing brace: null.
+
+What both editors show, in this order (T12 in Markdown, T24 in the IDE's HTML): the name in code style as the
+heading; the lines `Applies to`, then `Values` (when the entry has a list) or else `Type`, then `Default`, then
+`Engines`, lists joined with a comma and a space, a fact that is null left out, `engines` of `all` written `all`;
+the note as a paragraph, with the status in front when it is not `works` (`Ignored: <note>`, the status with a
+capital letter; the status alone when there is no note); the link `Documentation`. The facts are escaped so that
+the markup language does not read them.
 
 ### Documentation links
 

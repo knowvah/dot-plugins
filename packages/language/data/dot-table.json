@@ -1,7 +1,7 @@
 {
   "license": "EPL-2.0",
-  "source": {"engineRepo":"knowvah/dot-engine","engineCommit":"beb7044388d455d285adccb488e405587b5ea467","graphvizTag":"16.1.3"},
-  "docsLocales": [],
+  "source": {"engineRepo":"knowvah/dot-engine","engineCommit":"6a4ef432373b1dcf4813eaf97d0611920a74f470","graphvizTag":"16.1.3"},
+  "docsLocales": ["es"],
   "attributes": [
     {"name":"Damping","appliesTo":["graph"],"engines":["neato"],"type":"double","values":null,"default":"0.99","minimum":null,"status":"works","note":"Only with mode=KK.","url":"https://dot-engine.knowvah.com/docs/neato#damping"},
     {"name":"K","appliesTo":["graph"],"engines":["fdp","sfdp"],"type":"double","values":null,"default":"0.3","minimum":"0","status":"works","note":null,"url":"https://dot-engine.knowvah.com/docs/fdp#k"},

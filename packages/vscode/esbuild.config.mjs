@@ -1,13 +1,36 @@
 // SPDX-License-Identifier: MIT
 // Builds the extension host as CJS files, and the explorer's page as one script. `vscode` is provided by
 // the runtime and must stay external; everything else (@knowvah/dot-core, @knowvah/dot-engine,
-// @knowvah/dot-explorer) is inlined so the .vsix ships with no node_modules.
-import { writeFileSync } from 'node:fs';
+// @knowvah/dot-explorer, @knowvah/dot-language) is inlined so the .vsix ships with no node_modules.
+import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as esbuild from 'esbuild';
 import { bundledPackages, formatNotices } from './build/notices.ts';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
+const NOTICE_SEPARATOR = '='.repeat(80);
+const GRAPHVIZ_SOURCE = 'https://gitlab.com/graphviz/graphviz';
+
+/**
+ * The notice for the attribute table inside @knowvah/dot-language. The package is MIT; its table is data taken
+ * from two EPL-2.0 projects and keeps that license. The commit and the tag are the ones the table names.
+ */
+function tableNotice() {
+  const file = new URL('../language/data/dot-table.json', import.meta.url);
+  const { license, source } = JSON.parse(readFileSync(file, 'utf8'));
+  const engine = `https://github.com/${source.engineRepo}`;
+  return [
+    NOTICE_SEPARATOR,
+    `DOT attribute table (${license})`,
+    '',
+    'This extension includes a table of the attributes, values and color names of the DOT language. ' +
+      `It is data taken from the feature catalogue of @knowvah/dot-engine (${engine}, commit ${source.engineCommit}) ` +
+      `and from the color names of Graphviz (${GRAPHVIZ_SOURCE}, tag ${source.graphvizTag}). ` +
+      'Both are licensed under the Eclipse Public License 2.0, and the table keeps that license. ' +
+      'The full text of the license is above, under @knowvah/dot-engine.',
+    '',
+  ].join('\n');
+}
 const watch = process.argv.includes('--watch');
 
 /** @type {import('esbuild').BuildOptions} */
@@ -75,5 +98,5 @@ if (watch) {
   const [host, webview] = await Promise.all([esbuild.build(hostOptions), esbuild.build(webviewOptions)]);
   const outputs = { ...host.metafile.outputs, ...webview.metafile.outputs, ...worker.metafile.outputs };
   const notices = formatNotices(bundledPackages({ outputs }, root));
-  writeFileSync(new URL('THIRD_PARTY_NOTICES.txt', import.meta.url), notices);
+  writeFileSync(new URL('THIRD_PARTY_NOTICES.txt', import.meta.url), `${notices}\n${tableNotice()}`);
 }

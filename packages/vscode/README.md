@@ -1,7 +1,7 @@
 # DOT (Graphviz) Preview & Syntax — VS Code extension
 
-A **live SVG preview**, syntax highlighting, and an **interactive explorer for very
-large graphs**, for Graphviz **DOT** (`.dot` / `.gv`) files. Powered by the pure-TypeScript
+A **live SVG preview**, syntax highlighting, **completion, checks and navigation**, and an
+**interactive explorer for very large graphs**, for Graphviz **DOT** (`.dot` / `.gv`) files. Powered by the pure-TypeScript
 [@knowvah/dot-engine](https://www.npmjs.com/package/@knowvah/dot-engine) (via
 [`@knowvah/dot-core`](../core)). Rendering happens **in the extension host** —
 no external Graphviz install, no `dot` binary on your PATH, no network.
@@ -16,6 +16,9 @@ binary. The `dot` layout is the closest match. The force-directed layouts,
 
 - **Syntax highlighting** for `.dot` and `.gv` (a TextMate grammar for
   `source.dot`), plus comment/bracket editing behavior.
+- **Language features** — completion of attributes, values and node names, checks
+  with quick fixes, an outline, go to, find and rename for nodes, hover on attributes,
+  and color swatches with a picker. See [Language features](#language-features).
 - **Live file preview** — `DOT: Open Preview to the Side` renders the active
   file to inline SVG in a webview beside the editor and re-renders as you type.
   Pick the layout engine per file with a leading line-comment directive, e.g.
@@ -77,6 +80,81 @@ declares engine "neato", but a remembered selection "fdp" is overriding it.”* 
 with a **Quick Fix** (`Ctrl+.`) to clear the remembered override so the declared
 engine takes effect. (The syntax grammar itself can't detect this — it's
 stateless; the check is a language diagnostic.)
+
+## Language features
+
+The extension reads DOT itself, as you type. It needs no Graphviz install and sends
+nothing anywhere. What it knows about attributes comes from the feature catalogue of the
+bundled engine: 187 attributes, 63 node shapes, 14 arrowheads, 15 styles and 679 color
+names.
+
+### Completion
+
+Press `Ctrl+Space`, or type `=`, `[`, `,`, `:`, `->` or `--`.
+
+- **Attributes** that fit the place: only node attributes in a node's `[ ]`, only edge
+  attributes after an edge, and graph, cluster or subgraph attributes in a body.
+- **Values** after `=`: node shapes after `shape=`, styles, arrowheads, layout engines
+  after `layout=`, the listed values of attributes such as `rankdir` and `splines`, and
+  color names, each with its color beside it.
+- **Node names** after `->` or `--`, and where a statement starts. A name that needs
+  quotes is written with them.
+- **Compass points** after the `:` of a port, and the keywords `graph`, `digraph`,
+  `strict`, `node`, `edge` and `subgraph` where they can stand.
+
+### Checks
+
+Problems show in the editor and in the **Problems** panel, with the source
+`dot-language`, 200 ms after you stop typing.
+
+| Check | Shown as | Quick fix (`Ctrl+.`) |
+|---|---|---|
+| A syntax error | Error | |
+| `--` in a `digraph`, or `->` in a `graph` | Error | Change to the right operator |
+| A value that is not one of the attribute's values, such as `rankdir=sideways` | Warning | |
+| A value that is not a color, such as `color="#12"` | Warning | |
+| An attribute that Graphviz does not have, such as `colour` | Information | Change to the nearest name, when one is close |
+| An attribute where it does not apply, such as `rankdir` on a node | Information | |
+
+Two settings turn checks off: [`dot.validate.enabled`](#settings) for all of them, and
+[`dot.validate.unknownAttributes`](#settings) for unknown attributes only. Turn the
+second off if your files carry attributes of your own for other tools.
+
+### Outline, folding and nodes
+
+- **Outline** — the graph, its clusters and subgraphs, and each node where it is first
+  written, in the Outline view, the breadcrumbs and **Go to Symbol in Editor**.
+- **Folding** — `{ }` blocks, `[ ]` lists and `/* */` comments that span several lines.
+- **Go to Definition** leads to the first place a node is written. **Find All
+  References** lists every place, and the other uses of the node under the cursor are
+  highlighted. `a` and `"a"` are the same node.
+- **Rename Symbol** (`F2`) renames a node everywhere in the file, and adds quotes when
+  the new name needs them.
+
+### Hover and colors
+
+- **Hover** over the name of an attribute to see where it applies, its values or type,
+  its default, the layout engines that read it, the bundled engine's note when it has
+  one (for example that it ignores the attribute, or supports it in part), and a link to
+  its documentation. The link opens the Spanish page when
+  VS Code's display language is Spanish, and the English page otherwise.
+- **Colors** — a swatch stands beside each color: a name, `#rgb`, `#rrggbb`,
+  `#rrggbbaa`, three or four numbers for hue, saturation, brightness and opacity, and
+  each color of a list such as `"red:blue"`. Click the swatch to pick another color. The
+  picked color is written as `"#rrggbb"`, or `"#rrggbbaa"` when it is not opaque.
+
+### Limits
+
+- A file of more than 2,500,000 bytes gets none of the language features. The preview
+  and the explorer still open it.
+- Nothing is offered or checked inside HTML-like labels (`label=<...>`).
+- Go to, find and rename work on nodes, within one file. Clusters and the graph's name
+  are not renamed.
+- When a file sets `colorscheme` anywhere, color names are not checked and get no swatch,
+  because a name may then belong to that scheme. Colors of a Brewer scheme, such as
+  `/accent3/1`, never get a swatch.
+- Hover is for attribute names, not for their values.
+- Numbers are not checked: `penwidth=wide` is not reported.
 
 ## Exploring large graphs
 
@@ -177,6 +255,12 @@ content policy. `src/explorer-panel.ts` sends it the document's text, and
 
 ## Settings
 
+- **`dot.validate.enabled`** (default `true`) — show the [checks](#checks) in DOT
+  files. Off removes them all; completion, hover and the rest stay on. A change takes
+  effect at once.
+- **`dot.validate.unknownAttributes`** (default `true`) — report attributes that
+  Graphviz does not have. Turn it off for files with attributes of your own. The other
+  checks stay on.
 - **`dot.preview.defaultEngine`** (default `dot`) — the layout engine used when
   a file has no remembered selection and no `// engine:` directive; also the
   default for Markdown-preview ` ```dot ` blocks (a per-block ` engine=… ` still
@@ -213,13 +297,16 @@ content policy. `src/explorer-panel.ts` sends it the document's text, and
 
 ## Licensing
 
-The extension's own code is **MIT** (see [LICENSE](LICENSE)). Two parts are
+The extension's own code is **MIT** (see [LICENSE](LICENSE)). Three parts are
 licensed under **EPL-2.0** instead, and keep that license:
 
 - the bundled layout engine,
   [@knowvah/dot-engine](https://github.com/knowvah/dot-engine)
 - `syntaxes/dot.tmLanguage.json` (the `source.dot` TextMate grammar), which comes
   from the same project
+- the table of attributes, values and color names behind the
+  [language features](#language-features). It is data taken from the engine's feature
+  catalogue and from the color names of [Graphviz](https://gitlab.com/graphviz/graphviz)
 
 `THIRD_PARTY_NOTICES.txt`, inside the extension, has the full license of every
 bundled package. The build writes it from what was actually bundled, and fails if

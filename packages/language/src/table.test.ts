@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { attribute, table } from './table.js';
 
 /** The commit of dot-engine the committed table was generated from (decision D4). */
-const PINNED_ENGINE_COMMIT = 'beb7044388d455d285adccb488e405587b5ea467';
+const PINNED_ENGINE_COMMIT = '6a4ef432373b1dcf4813eaf97d0611920a74f470';
 const PLACES = ['graph', 'cluster', 'subgraph', 'node', 'edge'];
 const STATUSES = ['works', 'partial', 'ignored', 'throws', 'removed'];
 
@@ -66,6 +66,7 @@ describe('the committed table', () => {
 
   it('names only locales in which the docs exist, as lower-case prefixes', () => {
     expect(table.docsLocales.every((locale) => /^[a-z]{2}(-[a-z]{2})?$/.test(locale))).toBe(true);
+    expect(table.docsLocales).toContain('es');
   });
 });
 

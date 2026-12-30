@@ -337,6 +337,9 @@ importers:
       '@knowvah/dot-explorer':
         specifier: workspace:*
         version: link:../explorer
+      '@knowvah/dot-language':
+        specifier: workspace:*
+        version: link:../language
       '@knowvah/dot-markdown-it':
         specifier: workspace:*
         version: link:../markdown-it

@@ -1,7 +1,7 @@
 {
   "outline": [
-    { "kind": "graph", "name": "first", "start": 8, "children": [
-      { "kind": "node", "name": "a", "start": 18, "children": [] }
+    { "kind": "graph", "name": "first", "start": 8, "end": 13, "rangeStart": 0, "rangeEnd": 21, "children": [
+      { "kind": "node", "name": "a", "start": 18, "end": 19, "rangeStart": 18, "rangeEnd": 19, "children": [] }
     ] }
   ],
   "folds": [[0,2],[3,5]]

@@ -26,7 +26,7 @@ the task is done, and comment there when a stop condition is hit.
 |---|---|---|---|---|---|
 | [1 Language package: text](batch-1/overview.md) | T1-T5 | #134 | `feature/dot-language-core` | | [x] |
 | [2 Language package: analysis](batch-2/overview.md) | T6-T10 | #135 | same | | [x] |
-| [3 VS Code 1.10.0](batch-3/overview.md) | T11-T15 | #136 | `feature/dot-language-vscode` | | [ ] |
+| [3 VS Code 1.10.0](batch-3/overview.md) | T11-T15 | #136 | `feature/dot-language-vscode` | | [x] |
 | [4 JetBrains language core](batch-4/overview.md) | T29, T16-T19 | #137 | `feature/dot-language-jetbrains-core` | | [ ] |
 | [5 JetBrains checks and completion](batch-5/overview.md) | T20-T24 | #138 | `feature/dot-language-jetbrains` | | [ ] |
 | [6 JetBrains navigation and 1.1.0](batch-6/overview.md) | T25-T28 | #139 | same | | [ ] |
