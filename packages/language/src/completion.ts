@@ -27,8 +27,6 @@ const ID_TYPES: Types = new Set(['identifier', 'numeral', 'quotedString', 'htmlS
 const WORD_TYPES: Types = new Set([...KEYWORDS, 'identifier', 'numeral']);
 /** A comment that runs to the end of its line: the cursor at its end is still in it. */
 const LINE_COMMENTS: Types = new Set(['lineComment', 'hashComment']);
-/** Nothing is offered with the cursor inside one of these. */
-const SILENT_INSIDE: Types = new Set(['lineComment', 'hashComment', 'blockComment', 'htmlString']);
 /** The cursor inside one of these does not change what the tokens before it say. */
 const TRANSPARENT_INSIDE: Types = new Set([...WORD_TYPES, 'whitespace']);
 const EDGE_OPERATORS: Types = new Set(['directedEdge', 'undirectedEdge']);
