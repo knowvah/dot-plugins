@@ -35,8 +35,8 @@ fun conflictRange(text: CharSequence, directive: EngineDirective): TextRange {
 }
 
 /**
- * Registered for the TextMate language in `dot-textmate.xml`, which names this class. That language has every file
- * a TextMate grammar colours, so anything that is not a DOT file is left alone. One look for each file.
+ * Registered for the DOT language in `plugin.xml`, which names this class. A file of that language under another
+ * name has no preview, so no engine to remember, and is left alone. One look for each file.
  *
  * `DumbAware`, because it reads no index. Without the mark the IDE does not call an annotator while it indexes,
  * nor ever for a file it does not index, such as one opened from outside the project.
@@ -56,7 +56,7 @@ class EngineConflictAnnotator : Annotator, DumbAware {
 
 /**
  * Has a file looked at again after its engine was picked or cleared, so the warning comes and goes at once and
- * not at the next keystroke. Registered as a project listener in `dot-textmate.xml`, which names this class.
+ * not at the next keystroke. Registered as a project listener in `plugin.xml`, which names this class.
  */
 class EngineConflictRefresher(private val project: Project) : EngineChoiceListener {
     override fun engineChanged(file: VirtualFile) {

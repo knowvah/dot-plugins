@@ -22,7 +22,7 @@ fun beyondDocument(file: VirtualFile): Boolean = file.isTooLarge()
 
 /** The text as the user sees it, unsaved edits included. Null when the IDE holds no whole document of the file. */
 private fun documentText(file: VirtualFile, tooLarge: (VirtualFile) -> Boolean): CharSequence? =
-    ReadAction.compute(
+    ReadAction.computeBlocking(
         ThrowableComputable<CharSequence?, RuntimeException> {
             if (tooLarge(file)) null else FileDocumentManager.getInstance().getDocument(file)?.immutableCharSequence
         },

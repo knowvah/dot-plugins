@@ -2,21 +2,18 @@
 // Builds what the plugin needs from the JavaScript side into build/generated, which Gradle packages:
 //   web/web/*.js                   the scripts for the plugin's pages (resources in the jar)
 //   web/THIRD_PARTY_NOTICES.txt    the licenses of what those scripts bundle (a resource in the jar)
-//   textmate/dot/                  the TextMate bundle (a folder beside the jar)
 // Nothing here is committed: Gradle's `webBundle` task runs this build.
 import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as esbuild from 'esbuild';
 import { bundledPackages, formatNotices } from '../vscode/build/notices.ts';
-import { writeTextMateBundle } from './scripts/textmate-bundle.mjs';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 
 /** The scripts are served from `/web/` and read from the classpath under `web/`. */
 const PAGES_DIR = 'build/generated/web/web';
 export const NOTICES_FILE = 'build/generated/web/THIRD_PARTY_NOTICES.txt';
-const TEXTMATE_DIR = 'build/generated/textmate/dot';
 
 /**
  * `@knowvah/dot-core`'s main entry imports these for rendering in a child process, which a page never does.
@@ -132,7 +129,4 @@ export async function buildWeb({ root = here, bundle = bundlePages } = {}) {
   writeFileSync(file, notices);
 }
 
-if (import.meta.main) {
-  await buildWeb();
-  writeTextMateBundle(join(here, '../vscode'), join(here, TEXTMATE_DIR));
-}
+if (import.meta.main) await buildWeb();

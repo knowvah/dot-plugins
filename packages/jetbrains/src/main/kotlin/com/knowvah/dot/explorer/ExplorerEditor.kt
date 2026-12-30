@@ -121,6 +121,11 @@ class ExplorerEditor(private val project: Project, private val tab: ExplorerVirt
         onCrash = { controller.crashed() },
     )
     private var lastResult: JsonObject? = null
+
+    /** True once the tab has closed. Kept here: the platform's own answer to that question is deprecated. */
+    @Volatile
+    internal var isDisposed = false
+        private set
     private var lastLayout: JsonObject? = null
     internal val controller: ExplorerController = ExplorerController(Host(), versions, browser)
 
@@ -154,19 +159,25 @@ class ExplorerEditor(private val project: Project, private val tab: ExplorerVirt
         controller.handle(message)
     }
 
+    /**
+     * Reads the file and hands it to [use] on the UI thread, where the engine is asked for. A large file takes
+     * seconds to read and to encode, so that happens on another thread; what arrives after the tab has closed is
+     * dropped.
+     */
+    internal fun read(use: (Loaded?) -> Unit) {
+        AppExecutorUtil.getAppExecutorService().execute {
+            val read = readFile(source)
+            ApplicationManager.getApplication().invokeLater(
+                { use(read?.let { withEngine(project, source, it) }) },
+                ModalityState.any(),
+            ) { isDisposed }
+        }
+    }
+
     private inner class Host : ExplorerHost {
         override val name: String get() = source.name
 
-        // A large file takes seconds to read and to encode. The engine is asked for back on the UI thread.
-        override fun read(use: (Loaded?) -> Unit) {
-            AppExecutorUtil.getAppExecutorService().execute {
-                val read = readFile(source)
-                ApplicationManager.getApplication().invokeLater(
-                    { use(read?.let { withEngine(project, source, it) }) },
-                    ModalityState.any(),
-                ) { Disposer.isDisposed(this@ExplorerEditor) }
-            }
-        }
+        override fun read(use: (Loaded?) -> Unit) = this@ExplorerEditor.read(use)
 
         override fun log(line: LogLine) = if (line.isError) DotPlugin.LOG.warn(line.text) else DotPlugin.LOG.info(line.text)
 
@@ -209,7 +220,9 @@ class ExplorerEditor(private val project: Project, private val tab: ExplorerVirt
 
     override fun removePropertyChangeListener(listener: PropertyChangeListener) = Unit
 
-    override fun dispose() = Unit
+    override fun dispose() {
+        isDisposed = true
+    }
 
     companion object {
         const val NAME = "DOT Explorer"
