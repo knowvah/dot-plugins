@@ -1,0 +1,7 @@
+digraph "my graph" {
+  "first node":n -> <<i>html</i>>:port:s;
+  subgraph "cluster one" {
+    "a\"b"; 42; "first" + " node"
+  }
+  subgraph <named> { x }
+}

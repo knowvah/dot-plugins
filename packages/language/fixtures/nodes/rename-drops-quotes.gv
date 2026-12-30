@@ -1,0 +1,4 @@
+digraph {
+  "first step" -> next;
+  next -> "first step"<caret>;
+}

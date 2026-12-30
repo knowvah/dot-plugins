@@ -1,0 +1,6 @@
+digraph {
+  a [color="red:blue", fillcolor="red;0.3:blue"]
+  a -> b [color="red:nope:blue"]
+  c [fillcolor="yellow;0.5:nope;0.5", color="red:"]
+  d [color=" red : blue "]
+}

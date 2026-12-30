@@ -1,0 +1,4 @@
+digraph {
+  c -> c;
+  c [shape=box]
+}

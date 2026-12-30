@@ -1,0 +1,4 @@
+digraph {
+  a [Label=x, url="u", SHAPE=box]
+  RankDir=LR
+}

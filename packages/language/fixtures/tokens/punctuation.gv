@@ -1,0 +1,1 @@
+digraph{a:n->b:s:e[x=y,z=w;u=v];{c;d}--e+f=g}

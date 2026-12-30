@@ -1,0 +1,6 @@
+{
+  "expected": [
+    {"code":"invalid-value","level":"warning","start":19,"end":24,"message":"\"maybe\" is not a value of center."},
+    {"code":"invalid-value","level":"warning","start":124,"end":128,"message":"\"2x\" is not a value of regular."}
+  ]
+}

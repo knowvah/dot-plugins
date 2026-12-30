@@ -1,0 +1,5 @@
+// No node has a position: the preview draws it, and the explorer lays it out first.
+digraph small {
+  start -> parse -> place -> draw;
+  parse -> report;
+}

@@ -1,0 +1,10 @@
+digraph {
+  center=maybe
+  compound=1
+  concentrate=no
+  newrank=TRUE
+  truecolor=0
+  splines=1
+  a [fixedsize=yes, regular="2x"]
+  b [fixedsize=shape, pin=-1]
+}

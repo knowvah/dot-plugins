@@ -1,0 +1,11 @@
+digraph pipeline {
+  rankdir=LR;
+  node [shape=box, style="rounded,filled", fillcolor=lightyellow];
+  edge [color=gray40];
+  subgraph cluster_build {
+    label="Build";
+    compile -> test -> package;
+  }
+  package -> deploy [label="on main", style=dashed];
+  deploy [shape=cylinder, fillcolor="#e0f0ff"];
+}

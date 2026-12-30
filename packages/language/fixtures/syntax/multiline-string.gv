@@ -1,0 +1,8 @@
+digraph {
+  a [label="first line
+second line\
+still the second"]
+  b [label=<
+    <table><tr><td>cell</td></tr></table>
+  >]
+}

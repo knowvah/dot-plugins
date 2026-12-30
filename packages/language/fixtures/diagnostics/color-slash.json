@@ -1,0 +1,5 @@
+{
+  "expected": [
+    {"code":"invalid-color","level":"warning","start":81,"end":96,"message":"\"nope\" is not a color."}
+  ]
+}

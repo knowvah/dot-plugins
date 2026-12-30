@@ -1,0 +1,20 @@
+/* A graph
+   with a header. */
+digraph {
+  node [
+    shape=box,
+    style=filled
+  ];
+  a [label="one line"];
+  b [label=<
+    <b>bold</b>
+  >];
+  /* inside */
+  // a line comment
+  // and another
+  a -> b [
+    color=red
+  ] [
+    weight=2
+  ]
+}

@@ -1,0 +1,4 @@
+digraph {
+  a [colour=red, shape=blob]
+  mycustomkey=1
+}

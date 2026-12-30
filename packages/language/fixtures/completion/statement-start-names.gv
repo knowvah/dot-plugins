@@ -1,0 +1,5 @@
+digraph {
+  "two words" -> <<b>bold</b>>;
+  "node" -> 42 -> "a\"b";
+  <caret>
+}

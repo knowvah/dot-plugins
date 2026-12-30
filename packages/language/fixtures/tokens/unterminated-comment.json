@@ -1,0 +1,9 @@
+[
+  ["digraph", 0, 7],
+  ["whitespace", 7, 8],
+  ["leftBrace", 8, 9],
+  ["whitespace", 9, 12],
+  ["identifier", 12, 13],
+  ["whitespace", 13, 14],
+  ["blockComment", 14, 45]
+]

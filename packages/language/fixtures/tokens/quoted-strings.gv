@@ -1,0 +1,8 @@
+digraph {
+  "a b" -> "say \"hi\"" -> "back\\" -> ""
+  "two\
+lines" -> "three
+lines
+" -> "tab\t \N \l"
+  "a" + "b" -> "// no comment # none /* none */"
+}

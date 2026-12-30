@@ -1,0 +1,8 @@
+{
+  "outline": [
+    { "kind": "graph", "name": "first", "start": 8, "children": [
+      { "kind": "node", "name": "a", "start": 18, "children": [] }
+    ] }
+  ],
+  "folds": [[0,2],[3,5]]
+}

@@ -1,0 +1,1 @@
+digraph { <a> -> a<caret>; "<a>" -> a }

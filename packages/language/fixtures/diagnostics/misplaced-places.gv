@@ -1,0 +1,9 @@
+digraph {
+  shape=box
+  subgraph s { shape=box }
+  subgraph cluster_a { rankdir=LR }
+  a -> b [shape=box]
+  node [arrowhead=dot]
+  edge [rank=same]
+  graph [fixedsize=true]
+}

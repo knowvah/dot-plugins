@@ -1,0 +1,4 @@
+graph G {
+  a -- b -- c
+  c -- a [weight=2]
+}

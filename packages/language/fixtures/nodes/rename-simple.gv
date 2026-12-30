@@ -1,0 +1,5 @@
+digraph {
+  compile<caret> -> test;
+  test -> deploy;
+  compile [shape=box];
+}

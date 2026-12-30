@@ -1,0 +1,13 @@
+{
+  "name": "shape",
+  "appliesTo": [
+    "node"
+  ],
+  "values": null,
+  "type": "shape",
+  "default": "ellipse",
+  "engines": "all",
+  "status": "works",
+  "note": null,
+  "url": "https://dot-engine.knowvah.com/docs/shapes#shape"
+}

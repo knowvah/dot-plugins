@@ -1,0 +1,4 @@
+digraph {
+  a [color="/svg/purple", fillcolor="/x11/purple", fontcolor=purple]
+  b [color="/accent3/1", fillcolor="//3", fontcolor="/purple"]
+}

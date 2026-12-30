@@ -1,0 +1,5 @@
+{
+  "expected": [
+    {"code":"edge-operator","level":"error","start":12,"end":14,"message":"A digraph joins nodes with \"->\", not \"--\".","fix":{"title":"Change to \"->\"","start":12,"end":14,"text":"->"}}
+  ]
+}

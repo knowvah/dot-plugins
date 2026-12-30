@@ -1,0 +1,13 @@
+{
+  "outline": [
+    { "kind": "graph", "name": "digraph", "start": 0, "children": [
+      { "kind": "cluster", "name": "group", "start": 21, "children": [
+        { "kind": "node", "name": "a", "start": 50, "children": [] }
+      ] },
+      { "kind": "subgraph", "name": "other", "start": 67, "children": [
+        { "kind": "node", "name": "b", "start": 102, "children": [] }
+      ] }
+    ] }
+  ],
+  "folds": [[0,9],[1,4],[5,8]]
+}

@@ -1,0 +1,6 @@
+{
+  "expected": [
+    {"code":"edge-operator","level":"error","start":18,"end":20,"message":"A digraph joins nodes with \"->\", not \"--\".","fix":{"title":"Change to \"->\"","start":18,"end":20,"text":"->"}},
+    {"code":"unknown-attribute","level":"hint","start":42,"end":48,"message":"Unknown attribute \"colour\".","fix":{"title":"Change to \"color\"","start":42,"end":48,"text":"color"}}
+  ]
+}

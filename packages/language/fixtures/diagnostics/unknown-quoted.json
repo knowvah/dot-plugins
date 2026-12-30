@@ -1,0 +1,6 @@
+{
+  "expected": [
+    {"code":"unknown-attribute","level":"hint","start":15,"end":23,"message":"Unknown attribute \"colour\".","fix":{"title":"Change to \"color\"","start":15,"end":23,"text":"color"}},
+    {"code":"unknown-attribute","level":"hint","start":29,"end":43,"message":"Unknown attribute \"fontnam\".","fix":{"title":"Change to \"fontname\"","start":29,"end":43,"text":"fontname"}}
+  ]
+}

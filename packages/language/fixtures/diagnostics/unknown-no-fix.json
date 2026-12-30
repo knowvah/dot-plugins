@@ -1,0 +1,6 @@
+{
+  "expected": [
+    {"code":"unknown-attribute","level":"hint","start":15,"end":26,"message":"Unknown attribute \"tooltipText\"."},
+    {"code":"unknown-attribute","level":"hint","start":32,"end":43,"message":"Unknown attribute \"mycustomkey\"."}
+  ]
+}

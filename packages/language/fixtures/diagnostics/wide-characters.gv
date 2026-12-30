@@ -1,0 +1,4 @@
+digraph {
+  "é😀" -- b // “quoted”
+  "ñ" [colour="𝒳"]
+}

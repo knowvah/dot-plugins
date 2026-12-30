@@ -1,0 +1,6 @@
+digraph {
+  rankdir=lr
+  a -> b [dir=BOTH]
+  c ["shape"="Box"]
+  d [shape=Mrecord]
+}

@@ -1,0 +1,6 @@
+digraph first {
+  a
+}
+digraph second {
+  b
+}

@@ -1,0 +1,3 @@
+digraph { a b c -> d; e, f -> g, h
+  i [x=y] j k = l m = n; o
+}

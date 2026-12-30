@@ -1,0 +1,4 @@
+digraph {
+  "é😀" [color="red", label="😀"]
+  b [fillcolor="é:blue"]
+}

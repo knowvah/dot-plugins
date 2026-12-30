@@ -1,0 +1,2 @@
+digraph { a -> b }
+digraph { c -- d [colour=x] }

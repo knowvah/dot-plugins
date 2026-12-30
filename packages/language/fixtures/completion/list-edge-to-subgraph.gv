@@ -1,0 +1,1 @@
+digraph { a -> subgraph cluster_x { b } [<caret>] }

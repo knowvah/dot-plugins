@@ -1,0 +1,3 @@
+digraph {
+  a [widht=1, lable=x, le=2, hed=y]
+}

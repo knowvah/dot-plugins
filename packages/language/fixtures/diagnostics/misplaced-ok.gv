@@ -1,0 +1,10 @@
+digraph {
+  graph [rankdir=LR]
+  label="top"
+  node [shape=box]
+  edge [dir=both]
+  subgraph s { rank=same; color=red; rankdir=LR; a; b }
+  subgraph cluster_a { label=x; rank=same; bgcolor=white; c }
+  { rank=min; d }
+  a -> c [arrowhead=dot]
+}

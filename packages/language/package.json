@@ -1,0 +1,35 @@
+{
+  "name": "@knowvah/dot-language",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The DOT language as the editors see it: lexer, tolerant parser, checks, completion and navigation, with the attribute table and the fixtures that the VS Code extension and the JetBrains plugin share.",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/knowvah/dot-plugins.git",
+    "directory": "packages/language"
+  },
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/src/index.d.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsup && tsc -p tsconfig.build.json",
+    "dev": "tsup --watch --onSuccess \"tsc -p tsconfig.build.json\"",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@knowvah/dot-engine": "^2.21.3",
+    "@types/node": "^26.6.12",
+    "tsup": "^9.0.0",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=26.0.0"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "label",
+  "appliesTo": [
+    "graph",
+    "cluster",
+    "node",
+    "edge"
+  ],
+  "values": null,
+  "type": "lblString",
+  "default": "the node's name for nodes, empty for the rest",
+  "engines": "all",
+  "status": "works",
+  "note": null,
+  "url": "https://dot-engine.knowvah.com/docs/labels#label"
+}

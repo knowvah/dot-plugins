@@ -1,0 +1,4 @@
+digraph {
+  first [color=red
+  b -> first
+  first -> 

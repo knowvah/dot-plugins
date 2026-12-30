@@ -1,0 +1,6 @@
+digraph G {
+  rankdir=LR;
+  a -> b -> c;
+  b -> d [label="to d", color=red];
+  e;
+}

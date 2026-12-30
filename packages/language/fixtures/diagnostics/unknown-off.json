@@ -1,0 +1,6 @@
+{
+  "options": {"unknownAttributes":false},
+  "expected": [
+    {"code":"invalid-value","level":"warning","start":33,"end":37,"message":"\"blob\" is not a value of shape."}
+  ]
+}

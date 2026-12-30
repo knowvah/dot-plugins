@@ -1,0 +1,4 @@
+digraph {
+  bgcolor=transparent
+  a [color=crimson, fillcolor=GRAY50, fontcolor="navy"]
+}

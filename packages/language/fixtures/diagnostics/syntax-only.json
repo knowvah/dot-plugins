@@ -1,0 +1,5 @@
+{
+  "expected": [
+    {"code":"syntax","level":"error","start":14,"end":14,"message":"Expected a node or a subgraph after the edge operator."}
+  ]
+}

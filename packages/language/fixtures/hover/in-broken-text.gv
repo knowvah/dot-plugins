@@ -1,0 +1,3 @@
+digraph {
+  a [color=red
+  b [la<caret>bel=x

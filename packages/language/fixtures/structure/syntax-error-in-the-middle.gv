@@ -1,0 +1,10 @@
+digraph {
+  subgraph cluster_a {
+    a [color=red
+    b -> c
+  }
+  d -> ;
+  subgraph s {
+    e
+  }
+}

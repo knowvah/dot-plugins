@@ -1,0 +1,12 @@
+[
+  ["digraph", 0, 7],
+  ["whitespace", 7, 8],
+  ["leftBrace", 8, 9],
+  ["whitespace", 9, 12],
+  ["identifier", 12, 13],
+  ["whitespace", 13, 14],
+  ["leftBracket", 14, 15],
+  ["identifier", 15, 20],
+  ["equals", 20, 21],
+  ["quotedString", 21, 38]
+]

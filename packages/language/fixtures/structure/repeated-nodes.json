@@ -1,0 +1,12 @@
+{
+  "outline": [
+    { "kind": "graph", "name": "graph", "start": 0, "children": [
+      { "kind": "node", "name": "a", "start": 10, "children": [] },
+      { "kind": "node", "name": "b", "start": 15, "children": [] },
+      { "kind": "cluster", "name": "cluster_x", "start": 28, "children": [
+        { "kind": "node", "name": "c", "start": 49, "children": [] }
+      ] }
+    ] }
+  ],
+  "folds": [[0,8],[2,5]]
+}

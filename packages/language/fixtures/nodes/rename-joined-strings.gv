@@ -1,0 +1,4 @@
+digraph {
+  "ab" -> "a" + "b"<caret>;
+  ab [shape=box]
+}

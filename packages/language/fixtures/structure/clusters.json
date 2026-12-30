@@ -1,0 +1,20 @@
+{
+  "outline": [
+    { "kind": "graph", "name": "G", "start": 8, "children": [
+      { "kind": "cluster", "name": "cluster_build", "start": 23, "children": [
+        { "kind": "node", "name": "compile", "start": 62, "children": [] },
+        { "kind": "node", "name": "test", "start": 73, "children": [] },
+        { "kind": "cluster", "name": "cluster_inner", "start": 92, "children": [
+          { "kind": "node", "name": "lint", "start": 114, "children": [] }
+        ] }
+      ] },
+      { "kind": "subgraph", "name": "same", "start": 140, "children": [
+        { "kind": "node", "name": "deploy", "start": 168, "children": [] }
+      ] },
+      { "kind": "subgraph", "name": "subgraph", "start": 181, "children": [
+        { "kind": "node", "name": "start", "start": 193, "children": [] }
+      ] }
+    ] }
+  ],
+  "folds": [[0,13],[1,7],[4,6],[8,10]]
+}

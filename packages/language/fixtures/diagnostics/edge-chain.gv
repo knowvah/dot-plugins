@@ -1,0 +1,4 @@
+digraph {
+  a -- b -- c -> d
+  subgraph cluster_x { e -- { f g } }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "arrowhead",
+  "appliesTo": [
+    "edge"
+  ],
+  "values": null,
+  "type": "arrowType",
+  "default": "normal",
+  "engines": [
+    "dot",
+    "neato",
+    "fdp",
+    "sfdp",
+    "circo",
+    "twopi",
+    "osage"
+  ],
+  "status": "partial",
+  "note": "An unknown arrow name draws a normal arrowhead; Graphviz draws none and prints a warning (#484). The modifiers o, l and r do nothing in front of none (#485).",
+  "url": "https://dot-engine.knowvah.com/docs/arrows#arrowhead"
+}

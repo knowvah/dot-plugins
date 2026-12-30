@@ -1,0 +1,7 @@
+digraph "all ids" {
+  1 -> -2.5 -> .5 -> 3.
+  "quoted id" -> <html <b>id</b>> -> größe -> _under_score1
+  "one " + "two" -> "a" + <b> + "c"
+  "node" -> "graph" -> Graphs
+  label = "x" + "y"
+}

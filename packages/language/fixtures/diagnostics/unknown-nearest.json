@@ -1,0 +1,8 @@
+{
+  "expected": [
+    {"code":"unknown-attribute","level":"hint","start":15,"end":20,"message":"Unknown attribute \"widht\".","fix":{"title":"Change to \"width\"","start":15,"end":20,"text":"width"}},
+    {"code":"unknown-attribute","level":"hint","start":24,"end":29,"message":"Unknown attribute \"lable\".","fix":{"title":"Change to \"label\"","start":24,"end":29,"text":"label"}},
+    {"code":"unknown-attribute","level":"hint","start":33,"end":35,"message":"Unknown attribute \"le\".","fix":{"title":"Change to \"len\"","start":33,"end":35,"text":"len"}},
+    {"code":"unknown-attribute","level":"hint","start":39,"end":42,"message":"Unknown attribute \"hed\".","fix":{"title":"Change to \"href\"","start":39,"end":42,"text":"href"}}
+  ]
+}

@@ -1,0 +1,4 @@
+strict digraph "strict one" {
+  a -> b
+  a -> b
+}

@@ -1,0 +1,3 @@
+digraph {
+  a [color="", fillcolor=<red>, label=notacolor]
+}

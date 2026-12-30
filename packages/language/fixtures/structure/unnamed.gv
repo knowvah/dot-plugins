@@ -1,0 +1,5 @@
+strict graph {
+  a -- b
+  subgraph { c }
+  { d }
+}

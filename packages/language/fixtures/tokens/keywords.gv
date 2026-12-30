@@ -1,0 +1,5 @@
+STRICT DiGraph G {
+  Graph [a=b]
+  NODE [c=d]; edge [e=f]
+  subgraph graphs { nodes; edges_1; Strictly }
+}

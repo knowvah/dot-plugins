@@ -1,0 +1,6 @@
+strict graph "my graph" {
+  node [shape=box, style="rounded,filled"];
+  edge [color=red]
+  a:ne -- b:"port 1":sw [weight=2.5 label=<x>]
+  subgraph cluster_0 { label = "zero"; a; b }
+}

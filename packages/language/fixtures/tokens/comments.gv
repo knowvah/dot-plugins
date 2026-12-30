@@ -1,0 +1,10 @@
+// first line
+# 1 "input.gv"
+digraph { /* inline */ a -> b // trailing
+  /* over
+   * lines **/ c # shell comment
+  d#e
+  "// not # a /* comment */" /**/ //
+  f /*/ still one */ g
+}
+#last

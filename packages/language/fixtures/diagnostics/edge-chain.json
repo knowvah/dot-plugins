@@ -1,0 +1,7 @@
+{
+  "expected": [
+    {"code":"edge-operator","level":"error","start":14,"end":16,"message":"A digraph joins nodes with \"->\", not \"--\".","fix":{"title":"Change to \"->\"","start":14,"end":16,"text":"->"}},
+    {"code":"edge-operator","level":"error","start":19,"end":21,"message":"A digraph joins nodes with \"->\", not \"--\".","fix":{"title":"Change to \"->\"","start":19,"end":21,"text":"->"}},
+    {"code":"edge-operator","level":"error","start":54,"end":56,"message":"A digraph joins nodes with \"->\", not \"--\".","fix":{"title":"Change to \"->\"","start":54,"end":56,"text":"->"}}
+  ]
+}

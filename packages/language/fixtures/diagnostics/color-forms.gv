@@ -1,0 +1,9 @@
+digraph {
+  bgcolor=transparent
+  a [color=crimson, fillcolor="#2e8b57", fontcolor="#ff8c0080"]
+  b [color="#f80", fillcolor="0.6 0.9 0.8", fontcolor="0.3,0.4,1"]
+  c [color=none, fillcolor=gray50, fontcolor=Blue3]
+  d [color="/svg/purple", fillcolor="/x11/purple"]
+  subgraph cluster_x { pencolor=NAVY }
+  a -> b [labelfontcolor=".6, .5, .3"]
+}

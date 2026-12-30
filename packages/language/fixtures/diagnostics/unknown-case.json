@@ -1,0 +1,8 @@
+{
+  "expected": [
+    {"code":"unknown-attribute","level":"hint","start":15,"end":20,"message":"Unknown attribute \"Label\".","fix":{"title":"Change to \"label\"","start":15,"end":20,"text":"label"}},
+    {"code":"unknown-attribute","level":"hint","start":24,"end":27,"message":"Unknown attribute \"url\".","fix":{"title":"Change to \"URL\"","start":24,"end":27,"text":"URL"}},
+    {"code":"unknown-attribute","level":"hint","start":33,"end":38,"message":"Unknown attribute \"SHAPE\".","fix":{"title":"Change to \"shape\"","start":33,"end":38,"text":"shape"}},
+    {"code":"unknown-attribute","level":"hint","start":46,"end":53,"message":"Unknown attribute \"RankDir\".","fix":{"title":"Change to \"rankdir\"","start":46,"end":53,"text":"rankdir"}}
+  ]
+}

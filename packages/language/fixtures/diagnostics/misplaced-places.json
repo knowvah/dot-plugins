@@ -1,0 +1,11 @@
+{
+  "expected": [
+    {"code":"misplaced-attribute","level":"hint","start":12,"end":17,"message":"\"shape\" does not apply to a graph. It applies to: node."},
+    {"code":"misplaced-attribute","level":"hint","start":37,"end":42,"message":"\"shape\" does not apply to a subgraph. It applies to: node."},
+    {"code":"misplaced-attribute","level":"hint","start":72,"end":79,"message":"\"rankdir\" does not apply to a cluster. It applies to: graph."},
+    {"code":"misplaced-attribute","level":"hint","start":95,"end":100,"message":"\"shape\" does not apply to an edge. It applies to: node."},
+    {"code":"misplaced-attribute","level":"hint","start":114,"end":123,"message":"\"arrowhead\" does not apply to a node. It applies to: edge."},
+    {"code":"misplaced-attribute","level":"hint","start":137,"end":141,"message":"\"rank\" does not apply to an edge. It applies to: subgraph."},
+    {"code":"misplaced-attribute","level":"hint","start":157,"end":166,"message":"\"fixedsize\" does not apply to a graph. It applies to: node."}
+  ]
+}

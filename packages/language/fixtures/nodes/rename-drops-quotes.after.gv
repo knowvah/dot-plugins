@@ -1,0 +1,4 @@
+digraph {
+  first -> next;
+  next -> first;
+}

@@ -1,0 +1,3 @@
+digraph {
+  alpha [color=red
+  beta -> <caret>

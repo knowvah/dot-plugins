@@ -1,0 +1,35 @@
+{
+  "edge-operator.directed": {
+    "code": "edge-operator",
+    "level": "error",
+    "text": "A digraph joins nodes with \"->\", not \"--\"."
+  },
+  "edge-operator.undirected": {
+    "code": "edge-operator",
+    "level": "error",
+    "text": "A graph joins nodes with \"--\", not \"->\"."
+  },
+  "unknown-attribute": {
+    "code": "unknown-attribute",
+    "level": "hint",
+    "text": "Unknown attribute \"{0}\"."
+  },
+  "misplaced-attribute": {
+    "code": "misplaced-attribute",
+    "level": "hint",
+    "text": "\"{0}\" does not apply to {1}. It applies to: {2}."
+  },
+  "invalid-value": {
+    "code": "invalid-value",
+    "level": "warning",
+    "text": "\"{0}\" is not a value of {1}."
+  },
+  "invalid-color": {
+    "code": "invalid-color",
+    "level": "warning",
+    "text": "\"{0}\" is not a color."
+  },
+  "fix.replace": {
+    "text": "Change to \"{0}\""
+  }
+}
