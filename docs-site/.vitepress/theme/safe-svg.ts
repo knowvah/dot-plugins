@@ -22,3 +22,11 @@ export function withoutScriptLinks(svg: string): string {
   for (const { element, name } of unsafe) element.removeAttribute(name);
   return unsafe.length === 0 ? svg : body.innerHTML;
 }
+
+const DOCUMENT_START = '<!DOCTYPE';
+
+/**
+ * The drawing without the lines before it, which hold the address of the graph's style sheet as
+ * the graph has it. The last document type is the engine's own: after it, texts are escaped.
+ */
+export const drawingOnly = (svg: string): string => svg.slice(Math.max(0, svg.lastIndexOf(DOCUMENT_START)));

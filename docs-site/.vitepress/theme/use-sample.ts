@@ -6,7 +6,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, useId, type ComputedRef, type Ref } from 'vue';
 import type { BuiltinEngine } from '@knowvah/dot-engine';
 import { scopeSvgIds } from '../sample-fence.ts';
-import { withoutScriptLinks } from './safe-svg.ts';
+import { drawingOnly, withoutScriptLinks } from './safe-svg.ts';
 import { useDotEditor, type DotEditor } from './use-dot-editor.ts';
 
 /** How far below the window a sample starts to draw. */
@@ -55,7 +55,7 @@ export function useSample(props: Readonly<SampleProps>): Sample {
   const { start, ...editor } = useDotEditor(text, computed(() => props.engine));
 
   const scope = `${useId()}-`;
-  const drawing = computed(() => scopeSvgIds(withoutScriptLinks(editor.svg.value), scope));
+  const drawing = computed(() => scopeSvgIds(withoutScriptLinks(drawingOnly(editor.svg.value)), scope));
   const rows = Math.min(MAX_ROWS, Math.max(MIN_ROWS, original.split('\n').length));
 
   /** The button disappears with the reset, so the focus goes back to the text, which is beside it. */
