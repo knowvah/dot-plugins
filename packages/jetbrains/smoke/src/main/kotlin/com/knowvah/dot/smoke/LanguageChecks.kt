@@ -7,7 +7,6 @@ import com.intellij.codeInsight.lookup.LookupManager
 import com.intellij.lang.annotation.HighlightSeverity
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.ex.EditorEx
-import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.fileEditor.TextEditor
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
@@ -56,7 +55,7 @@ fun judgeCompletion(wanted: String, labels: List<String>, waited: Boolean): Verd
 }
 
 private fun textEditor(project: Project, file: VirtualFile): Editor? =
-    FileEditorManager.getInstance(project).openFile(file, true).filterIsInstance<TextEditor>().firstOrNull()?.editor
+    openEditors(project, file).filterIsInstance<TextEditor>().firstOrNull()?.editor
 
 /** Opens the file in a text editor and asks [look] until it is decided, telling it when the patience is over. */
 private fun inEditor(look: (Project, VirtualFile, Editor, waited: Boolean) -> Verdict?): Opening = { project, file ->

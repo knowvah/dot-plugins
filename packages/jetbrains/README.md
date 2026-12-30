@@ -189,6 +189,9 @@ carry attributes of your own for other tools. Syntax errors are always shown.
   `/accent3/1`, never get a swatch.
 - Quick documentation is for attribute names, not for their values.
 - Numbers are not checked: `penwidth=wide` is not reported.
+- While the IDE indexes a project, completion, the checks, quick documentation and Go to
+  Declaration already work. Quick fixes, color swatches, Find Usages and Rename wait for
+  the indexing to end, as the IDE holds them back until then.
 
 ## Exploring large graphs
 

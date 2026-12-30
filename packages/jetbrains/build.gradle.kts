@@ -240,18 +240,15 @@ intellijPlatform {
                 create(providers.gradleProperty("platformType"), providers.gradleProperty("verifierNewestVersion"))
             }
         }
-        // What fails the build: an API that is missing or has changed, an internal API, an API used in a way its
-        // owner forbids, a missing dependency, a zip the IDE would refuse. Deprecated and experimental APIs are
-        // reported and allowed, because one of each is in use and has no other way:
-        // - experimental: the Markdown preview's message pipe, `MarkdownHtmlPanel.getBrowserPipe()`.
-        // - deprecated in 2026.3 only: `FileEditorManager.openFile(VirtualFile, boolean)`. What replaces it there,
-        //   `requestOpenFile(VirtualFile, FileEditorOpenRequest)`, is not in 2026.2, and the form without a request
-        //   answers with another type in each of the two. When 2026.2 is no longer supported, replace the call and
-        //   add DEPRECATED_API_USAGES and SCHEDULED_FOR_REMOVAL_API_USAGES below.
-        // The report should show no other use of either kind.
+        // What fails the build: an API that is missing or has changed, an internal API, a deprecated API, an API
+        // used in a way its owner forbids, a missing dependency, a zip the IDE would refuse. Experimental APIs are
+        // reported and allowed, because one is in use and has no other way: the Markdown preview's message pipe,
+        // `MarkdownHtmlPanel.getBrowserPipe()`. The report should show no other.
         failureLevel = listOf(
             FailureLevel.COMPATIBILITY_PROBLEMS,
             FailureLevel.INTERNAL_API_USAGES,
+            FailureLevel.DEPRECATED_API_USAGES,
+            FailureLevel.SCHEDULED_FOR_REMOVAL_API_USAGES,
             FailureLevel.OVERRIDE_ONLY_API_USAGES,
             FailureLevel.NON_EXTENDABLE_API_USAGES,
             FailureLevel.MISSING_DEPENDENCIES,

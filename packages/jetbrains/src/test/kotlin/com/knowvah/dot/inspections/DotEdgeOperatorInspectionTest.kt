@@ -4,7 +4,12 @@ import com.intellij.codeInsight.daemon.impl.HighlightInfo
 import com.intellij.codeInspection.LocalInspectionEP
 import com.intellij.codeInspection.ex.LocalInspectionToolWrapper
 import com.intellij.lang.annotation.HighlightSeverity
+import com.intellij.openapi.project.DumbService
+import com.intellij.testFramework.DumbModeTestUtils
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.testFramework.fixtures.impl.CodeInsightTestFixtureImpl
+import com.knowvah.dot.lang.DotLanguage
+import com.knowvah.dot.lang.model.DotMessages
 import com.knowvah.dot.lang.model.DotModel
 
 private const val CODE = "edge-operator"
@@ -47,6 +52,25 @@ class DotEdgeOperatorInspectionTest : BasePlatformTestCase() {
         myFixture.launchAction(myFixture.findSingleIntention("Fix all 'Wrong edge operator' problems in file"))
 
         myFixture.checkResult("graph { a -- b -- c; d -- e }")
+    }
+
+    /** A project of any size is indexed for minutes after it opens; the checks read no index and must not wait. */
+    fun testWhileTheIdeIndexesTheProblemIsShown() {
+        myFixture.enableInspections(*tools.toTypedArray())
+        myFixture.configureByText("a.dot", "digraph { a -- b }")
+        // Without this the fixture waits for the indexing to end before it asks for the highlighting.
+        CodeInsightTestFixtureImpl.mustWaitForSmartMode(false, testRootDisposable)
+
+        val errors = DumbModeTestUtils.computeInDumbModeSynchronously(project) { myFixture.doHighlighting(HighlightSeverity.ERROR) }
+
+        assertEquals(listOf("--" to DotMessages.message("edge-operator.directed")), errors.map { it.text to it.description })
+    }
+
+    fun testEveryDotInspectionRunsWhileTheIdeIndexes() {
+        val ours = LocalInspectionEP.LOCAL_INSPECTION.extensionList.filter { it.language == DotLanguage.id }
+
+        assertEquals(5, ours.size)
+        assertEquals(emptyList<String>(), ours.filterNot { DumbService.isDumbAware(it.instantiateTool()) }.map { it.shortName })
     }
 
     fun testWithTheInspectionOffThereIsNoProblem() {

@@ -3,6 +3,7 @@ package com.knowvah.dot.inspections
 
 import com.intellij.codeInspection.LocalInspectionTool
 import com.intellij.codeInspection.ProblemsHolder
+import com.intellij.openapi.project.DumbAware
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiElementVisitor
 import com.intellij.psi.PsiFile
@@ -27,8 +28,14 @@ data class DotFinding(val start: Int, val end: Int, val message: String, val fix
  * What the DOT inspections share. A check is a plain function from the model of a file to findings; this class
  * shows each finding on the piece of the tree it covers. Its level and whether it runs come from the profile:
  * `plugin.xml` gives the defaults.
+ *
+ * `DumbAware`, because the model reads the file's own tree and no index. Without the mark the IDE runs no
+ * inspection while it indexes, which takes minutes in a large project and all of a short run on a CI machine.
+ * The fix of a finding is offered once the indexing has ended: the platform wraps a mod-command fix in an action
+ * of its own that is not `DumbAware` and does not ask the fix (`QuickFixWrapper.ModCommandQuickFixAction`, the
+ * same in 2026.2 and 2026.3), so a mark on `DotReplaceTextFix` would change nothing.
  */
-abstract class DotInspection : LocalInspectionTool() {
+abstract class DotInspection : LocalInspectionTool(), DumbAware {
     /** The findings of this check in a file. */
     protected abstract fun findings(model: DotModel): List<DotFinding>
 

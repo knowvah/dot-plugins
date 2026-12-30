@@ -154,7 +154,8 @@ its current documentation page; the task files name the pages.
 - The Graphviz tag for the colour files: the newest whose names match the catalogue's.
 - Up to five catalogue entries that look wrong: leave the table as generated, journal each and list them for Scott
   in the batch issue.
-- A deprecated call whose replacement is missing in 2026.2 stays; journal it and tell Scott (T29).
+- A deprecated call whose replacement is missing in 2026.2 stays; journal it and tell Scott (T29). (None is
+  left: see "Result".)
 - The asserted speed bound (looser than the target), and waiting for a quiet machine before a timing check.
 - Minor and patch versions of dependencies already in the repo.
 
@@ -163,17 +164,24 @@ its current documentation page; the task files name the pages.
 Written 2026-12-29, when the last batch passed its gates.
 
 **Tasks:** 29 of 29 done, in six batches, on `work/dot-language`. One commit per task (T29's is named
-`fix(T29)`), six more for tasks already committed (`fix(T1)`, `fix(T2)` twice, `fix(T8)` twice, `test(T26)`),
-and one `docs(plan)` commit for the brief and for the gates of batches 2 to 6.
+`fix(T29)`), eight more for tasks already committed (`fix(T1)`, `fix(T2)` twice, `fix(T8)` twice, `test(T26)`,
+and two on 2026-12-30, after the pull requests were opened: a second `fix(T29)`, when Scott asked about the
+last deprecated call, and `fix(T21)`, for the check that failed on pull request #145), and one `docs(plan)`
+commit for the brief and for the gates of batches 2 to 6.
 
-**Decisions:** 137 rows in [decision-journal.md](decision-journal.md). Eighteen are marked "For Scott" and
-listed in the batch issues: #134 (2), #135 (3), #137 (5), #138 (3), #139 (5); the notes on #136 list its own.
+**Decisions:** 141 rows in [decision-journal.md](decision-journal.md). Nineteen are marked "For Scott":
+eighteen are listed in the batch issues, #134 (2), #135 (3), #137 (5), #138 (3), #139 (5), and one is in pull
+request #145; the notes on #136 list its own.
 The ones with the longest reach:
 
 - The language id and file type name in JetBrains are `KnowvahDOT`, shown as "DOT" (#137). Settings are kept by
   this id, so it should not change after 1.1.0.
-- `FileEditorManager.openFile` stays, deprecated in 2026.3 only, and the colour page uses the older extension
-  point, because 2026.2 has neither replacement (#137).
+- The explorer's tab is opened with `OpenFileDescriptor.navigate`, which neither 2026.2 nor 2026.3 deprecates,
+  and no longer with `FileEditorManager.openFile`. What 2026.3 names as the replacement, `requestOpenFile`,
+  cannot be called by one build in both. The build now fails on a deprecated call (#137).
+- The colour page uses the older extension point, because 2026.2 does not have the new one (#137).
+- The five inspections run while the IDE indexes. Their quick fix and the colour swatches do not: the IDE
+  holds both back until the indexing ends, in 2026.2 and in 2026.3 (#145).
 - Completion opens by itself after `=`, `[`, `,`, `:`, `->` and `--` in both editors (#138).
 - A list of colours gets no swatch in JetBrains (#138).
 - Find Usages and Rename in JetBrains use a reference search and a target-element evaluator of the plugin's
@@ -187,9 +195,9 @@ The ones with the longest reach:
 | `pnpm coverage` | exit 0 on the second run: 135 files, 2,584 tests; lines 96.57%, branches 96.57%, functions 95.02%; the 28 new TypeScript files at 100% |
 | `lizard`, TypeScript and JetBrains | no warnings |
 | `test:vscode` | 27 checks passing in VS Code 1.150.0 and 1.151.1 |
-| `./gradlew check buildPlugin verifyPluginStructure verifyPlugin koverVerify` | exit 0: 571 Kotlin tests in 69 classes; Kover 98.84% of lines, 92.02% of branches; 2026.2 and 2026.3 Compatible |
-| `./gradlew smokeTest` | 9 checks pass in a real IDE, no warning logged |
-| Kotlin tests without a display | 571 pass |
+| `./gradlew check buildPlugin verifyPluginStructure verifyPlugin koverVerify` | exit 0: 573 Kotlin tests in 69 classes; Kover 98.84% of lines, 92.02% of branches; 2026.2 and 2026.3 Compatible, no deprecated call in either |
+| `./gradlew smokeTest` | 9 checks pass in a real IDE, no warning logged. On the last commit, 8 of 9 on this machine: its screen was locked, and the IDE opens no completion list in a window that is not active. The CI runner decides |
+| Kotlin tests without a display | 573 pass |
 | Files changed per batch | only the write-sets, `plans/dot-language/`, and the journaled fix commits |
 
 The first coverage run of batch 6 failed two timing tests of `packages/explorer` at a load average of 148 and
