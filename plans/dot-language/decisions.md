@@ -37,8 +37,9 @@ archived on 2026-08-10, and a generated parser would not mirror the TypeScript o
 ## D4: the table comes from dot-engine's catalogue
 
 - **Source:** `docs-site/.vitepress/catalog/{attribute,type,shape,arrow,style,color,engine}.json` in the public
-  repo `knowvah/dot-engine`, at commit `6a4ef432373b1dcf4813eaf97d0611920a74f470` (its `main` on 2026-12-29, when
-  the Spanish docs went live; first pinned at `beb7044`, the merge of its pull request 510). The catalogue is read
+  repo `knowvah/dot-engine`, at commit `b64c891572fdf86d4daef6de69d13715a1d710ee` (its `main` on 2026-12-29, when
+  all translations of the docs went live; first pinned at `beb7044`, the merge of its pull request 510, then at
+  `6a4ef43` for Spanish). The catalogue is read
   from the engine's code and marks several graphviz.org pages as wrong.
 - **Links:** `https://dot-engine.knowvah.com/docs/<topic>#<anchor>`. The anchor is the name in lower case with each
   run of characters outside `a-z0-9_` replaced by `-`; a type gets the prefix `type-`. On 2026-12-29 all 409 links
@@ -48,8 +49,12 @@ archived on 2026-08-10, and a generated parser would not mirror the TypeScript o
   page the table links to, at the pinned commit; an editor links to its own language when it is listed, and to
   English otherwise. At `beb7044` no locale had the docs, and the list was empty. At `6a4ef43` Spanish has all 58
   pages, so the list is `["es"]`: all 187 links of the table found their page and their anchor under `/es/docs/` on
-  the live site that day. Anchors are built from the name, so they are the same in every language. More languages
-  are coming; each needs the pin moved and the table generated again (T15 and T28 look for one).
+  the live site that day. At `b64c891` 23 locales have all 58 pages (`cs`, `da`, `de`, `es`, `et`, `fi`, `fr`,
+  `hu`, `is`, `it`, `ja`, `ko`, `nl`, `no`, `pl`, `pt-br`, `ro`, `ru`, `sk`, `sv`, `tr`, `zh-cn`, `zh-tw`), and all
+  187 links found their page and their anchor in each of them on the live site. Anchors are built from the name,
+  so they are the same in every language. A further language needs the pin moved and the table generated again.
+  An editor set to Norwegian Bokmal (`nb`) gets the English page: the docs call their Norwegian `no`, and the rule
+  compares tags only.
 - **Colour values:** the catalogue has names without RGB values. Those come from Graphviz's
   `lib/common/color_names` and `lib/common/svgcolor_names` at a pinned tag; a test checks the names against the
   catalogue's `x11` (679) and `svg` (147) lists.

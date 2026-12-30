@@ -33,6 +33,20 @@ describe('buildWeb', () => {
     expect(notices).toContain('zeta license text');
   });
 
+  it('adds the notice of the attribute table: its license, the dot-engine commit and the Graphviz tag', async () => {
+    await buildWeb({ root, bundle: bundleOf(addPackage('zeta', 'MIT')) });
+
+    const notices = readFileSync(join(root, NOTICES_FILE), 'utf8');
+    const table = JSON.parse(readFileSync(new URL('../language/data/dot-table.json', import.meta.url), 'utf8'));
+    expect(table.license).toBe('EPL-2.0');
+    expect(notices).toContain('DOT attribute table (EPL-2.0)');
+    expect(notices).toContain(`https://github.com/knowvah/dot-engine, commit ${table.source.engineCommit}`);
+    expect(notices).toContain(`https://gitlab.com/graphviz/graphviz, tag ${table.source.graphvizTag}`);
+    // After the licenses of the packages, as the last notice.
+    expect(notices.indexOf('DOT attribute table')).toBeGreaterThan(notices.indexOf('zeta license text'));
+    expect(notices.endsWith('\n')).toBe(true);
+  });
+
   it('fails, naming the package, when a page bundles an unexpected license', async () => {
     const build = buildWeb({ root, bundle: bundleOf(addPackage('copyleft', 'GPL-3.0')) });
 

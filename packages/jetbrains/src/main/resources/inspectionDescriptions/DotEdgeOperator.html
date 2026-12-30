@@ -1,0 +1,17 @@
+<html>
+<body>
+Reports an edge operator that does not fit the graph: <code>--</code> in a <code>digraph</code>, or
+<code>-&gt;</code> in a <code>graph</code>.
+<p>Graphviz refuses such a file. The quick fix writes the operator of the graph.</p>
+<p><b>Example:</b></p>
+<pre><code>digraph {
+  a -- b
+}</code></pre>
+<p>After the quick fix is applied:</p>
+<pre><code>digraph {
+  a -&gt; b
+}</code></pre>
+<!-- tooltip end -->
+<p>A file without <code>graph</code> or <code>digraph</code> is not checked.</p>
+</body>
+</html>

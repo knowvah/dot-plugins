@@ -124,7 +124,10 @@ describe('hover', () => {
   it('links to the docs in the display language of the editor', () => {
     editor.language = 'es';
     expect(hoverAt('digraph { rank|dir=LR }')?.contents.value).toContain('(https://dot-engine.knowvah.com/es/docs/direction#rankdir)');
-    editor.language = 'fr';
+    editor.language = 'pt-BR';
+    expect(hoverAt('digraph { rank|dir=LR }')?.contents.value).toContain('(https://dot-engine.knowvah.com/pt-br/docs/direction#rankdir)');
+    // Greek has no translation of the docs.
+    editor.language = 'el';
     expect(hoverAt('digraph { rank|dir=LR }')?.contents.value).toContain(`(${RANKDIR_URL})`);
   });
 

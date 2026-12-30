@@ -1,0 +1,18 @@
+<html>
+<body>
+Reports an attribute name that Graphviz does not know, such as <code>colour</code> or <code>lable</code>.
+<p>Graphviz ignores such an attribute, so the graph is drawn without it and no error is shown. When a known name
+is one or two edits away, the quick fix writes that name.</p>
+<p><b>Example:</b></p>
+<pre><code>digraph {
+  a [colour=red]
+}</code></pre>
+<p>After the quick fix is applied:</p>
+<pre><code>digraph {
+  a [color=red]
+}</code></pre>
+<!-- tooltip end -->
+<p>Attribute names are case-sensitive: <code>url</code> is reported and <code>URL</code> is offered. Turn this
+inspection off for files that carry attributes of their own for other tools.</p>
+</body>
+</html>

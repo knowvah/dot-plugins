@@ -240,18 +240,15 @@ intellijPlatform {
                 create(providers.gradleProperty("platformType"), providers.gradleProperty("verifierNewestVersion"))
             }
         }
-        // What fails the build: an API that is missing or has changed, an internal API, an API used in a way its
-        // owner forbids, a missing dependency, a zip the IDE would refuse. Deprecated and experimental APIs are
-        // reported and allowed, because one of each is in use and has no other way:
-        // - experimental: the Markdown preview's message pipe, `MarkdownHtmlPanel.getBrowserPipe()`.
-        // - deprecated in 2026.3 only: `FileEditorManager.openFile(VirtualFile, boolean)`. What replaces it there,
-        //   `requestOpenFile(VirtualFile, FileEditorOpenRequest)`, is not in 2026.2, and the form without a request
-        //   answers with another type in each of the two. When 2026.2 is no longer supported, replace the call and
-        //   add DEPRECATED_API_USAGES and SCHEDULED_FOR_REMOVAL_API_USAGES below.
-        // The report should show no other use of either kind.
+        // What fails the build: an API that is missing or has changed, an internal API, a deprecated API, an API
+        // used in a way its owner forbids, a missing dependency, a zip the IDE would refuse. Experimental APIs are
+        // reported and allowed, because one is in use and has no other way: the Markdown preview's message pipe,
+        // `MarkdownHtmlPanel.getBrowserPipe()`. The report should show no other.
         failureLevel = listOf(
             FailureLevel.COMPATIBILITY_PROBLEMS,
             FailureLevel.INTERNAL_API_USAGES,
+            FailureLevel.DEPRECATED_API_USAGES,
+            FailureLevel.SCHEDULED_FOR_REMOVAL_API_USAGES,
             FailureLevel.OVERRIDE_ONLY_API_USAGES,
             FailureLevel.NON_EXTENDABLE_API_USAGES,
             FailureLevel.MISSING_DEPENDENCIES,
@@ -407,9 +404,15 @@ tasks.named("check") { dependsOn(checkPluginZip) }
 
 /** The sections the README must have, as `## ` headings. */
 val readmeSections = listOf(
-    "Features", "Usage", "Choosing a layout engine", "Exploring large graphs", "Markdown", "Settings",
+    "Features", "Usage", "Choosing a layout engine", "Editing DOT", "Exploring large graphs", "Markdown", "Settings",
     "Limits, and differences from the VS Code extension", "Troubleshooting", "Building from source", "Licensing",
 )
+
+/** What the description and the README name since 1.1.0, in lower case. */
+val listingFeatures = listOf("completion", "inspections", "go to declaration", "find usages", "rename", "quick documentation", "color")
+
+/** What 1.0.0 said of its highlighting, and neither text may say any more: the colors are the IDE's own now. */
+val listingGone = listOf("TextMate", "grammar")
 
 /**
  * Checks what a Marketplace visitor sees, on the built plugin: the description and the change notes in its
@@ -425,7 +428,10 @@ val checkListing = tasks.register("checkListing") {
     val expectedNotes = listingChangeNotes
     val headings = readme.lines().filter { it.startsWith("## ") }.map { it.drop(3).trim() }
     val sections = readmeSections
-    inputs.property("expected", listOf(expectedDescription, expectedNotes) + headings)
+    val readmeText = readme.lowercase()
+    val features = listingFeatures
+    val gone = listingGone
+    inputs.property("expected", listOf(expectedDescription, expectedNotes, readmeText) + headings)
 
     doLast {
         val problems = mutableListOf<String>()
@@ -464,6 +470,10 @@ val checkListing = tasks.register("checkListing") {
             }
         }
         (sections - headings.toSet()).forEach { problems += "The README has no section \"$it\"." }
+        val described = expectedDescription.lowercase()
+        features.filter { it !in described }.forEach { problems += "The description does not name \"$it\"." }
+        features.filter { it !in readmeText }.forEach { problems += "The README does not name \"$it\"." }
+        gone.filter { it.lowercase() in readmeText }.forEach { problems += "The README still speaks of \"$it\"." }
         if (problems.isNotEmpty()) throw GradleException("The listing:\n${problems.joinToString("\n")}")
         logger.lifecycle("[dot] listing: description ${expectedDescription.length} characters, change notes ${expectedNotes.length}")
     }

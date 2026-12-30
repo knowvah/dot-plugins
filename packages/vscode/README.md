@@ -136,8 +136,8 @@ second off if your files carry attributes of your own for other tools.
 - **Hover** over the name of an attribute to see where it applies, its values or type,
   its default, the layout engines that read it, the bundled engine's note when it has
   one (for example that it ignores the attribute, or supports it in part), and a link to
-  its documentation. The link opens the Spanish page when
-  VS Code's display language is Spanish, and the English page otherwise.
+  its documentation. The link opens the page in VS Code's display language when the
+  documentation has it (23 languages besides English), and the English page otherwise.
 - **Colors** — a swatch stands beside each color: a name, `#rgb`, `#rrggbb`,
   `#rrggbbaa`, three or four numbers for hue, saturation, brightness and opacity, and
   each color of a list such as `"red:blue"`. Click the swatch to pick another color. The

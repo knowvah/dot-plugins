@@ -4,7 +4,7 @@
  */
 import { idText, isHtmlId } from './ids.js';
 import type { DotModel } from './model.js';
-import type { Token } from './token.js';
+import { KEYWORDS, type Token, type TokenType } from './token.js';
 import { childNodes, isNode, type TreeNode } from './tree.js';
 
 export const OUTLINE_KINDS = ['graph', 'cluster', 'subgraph', 'node'] as const;
@@ -27,6 +27,7 @@ export interface OutlineEntry {
   readonly children: readonly OutlineEntry[];
 }
 
+const KEYWORD_TYPES: ReadonlySet<TokenType> = new Set(KEYWORDS);
 /** The name of a subgraph that has none. */
 const UNNAMED_SUBGRAPH = 'subgraph';
 
@@ -56,7 +57,8 @@ class OutlineBuilder {
   /** A graph is named by its id, else by its last keyword: `digraph`, `graph`, or `strict` when that is all. */
   graph(graph: TreeNode): OutlineEntry {
     const [id] = childNodes(graph, 'id');
-    const keywords = graph.children.filter((child): child is Token => !isNode(child) && child.type !== 'whitespace');
+    // A comment between the keyword and the body is a token of the graph too.
+    const keywords = graph.children.filter((child): child is Token => !isNode(child) && KEYWORD_TYPES.has(child.type));
     const keyword = keywords[keywords.length - 1] as Token;
     const { type, start, end } = keyword;
     const named = id === undefined ? { name: type, start, end } : this.named(id);

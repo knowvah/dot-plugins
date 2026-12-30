@@ -51,6 +51,39 @@ release-please attributes a commit to a package by the file paths it touches, so
 scope your changes to the package(s) they affect. That decides which changelog the
 commit appears in.
 
+## Regenerating the attribute table
+
+Completion, the checks and the attribute documentation in both editors read one table,
+`packages/language/data/dot-table.json`: the attributes of DOT, their values, the color
+names, and the languages the dot-engine documentation is published in. The table is
+generated from dot-engine's feature catalogue at a pinned commit and from Graphviz's
+color names at a pinned tag. Never edit it by hand.
+
+**When:** the dot-engine documentation gained or changed an attribute or a value, or is
+published in a new language.
+
+```bash
+node packages/language/scripts/generate-table.mjs <dot-engine commit> [Graphviz tag]
+```
+
+It needs Node 26 and the network, and prints the number of attributes and the languages
+it found. Then:
+
+1. **Move the pin.** Put the commit (and the tag, if it changed) into
+   `PINNED_ENGINE_COMMIT` and `PINNED_GRAPHVIZ_TAG` in the script, and into
+   `packages/language/src/table.test.ts`. The script without arguments must then write
+   the committed file again.
+2. **Run the checks:** `pnpm -r build`, `pnpm coverage`, and `./gradlew check` in
+   `packages/jetbrains`. The Kotlin tests read the same table and the same fixtures. A
+   test that names a count or the list of languages (`table.test.ts`, `DotTableTest.kt`)
+   has to follow the table.
+3. **Update the counts** in `packages/vscode/README.md` and `packages/jetbrains/README.md`
+   if they changed: attributes, node shapes, arrowheads, styles, color names and
+   documentation languages.
+4. **Release both editors.** Each bundles the table, so the VS Code extension and the
+   JetBrains plugin both need a new version: see the two sections on releasing them
+   below.
+
 ## How a release happens
 
 npm releases are automated — you never bump a version or publish by hand:

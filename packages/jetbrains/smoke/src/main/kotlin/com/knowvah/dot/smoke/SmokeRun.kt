@@ -38,7 +38,7 @@ class SmokeRun : ProjectActivity {
         val graphs = System.getProperty(GRAPHS_PROPERTY).orEmpty()
         val results = mutableListOf<CheckResult>()
         try {
-            for (check in FIXTURE_CHECKS) results += CheckResult(check.name, decide(project, project.basePath.orEmpty(), check))
+            for (check in FIXTURE_CHECKS + LANGUAGE_CHECKS) results += CheckResult(check.name, decide(project, project.basePath.orEmpty(), check))
             for (check in SPEED_CHECKS) {
                 results += CheckResult(check.name, if (graphs.isEmpty()) skipped(NO_GRAPHS) else decide(project, graphs, check))
             }

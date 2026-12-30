@@ -1,0 +1,14 @@
+<html>
+<body>
+Reports a color that is neither a known color name nor a color written as <code>#rgb</code>,
+<code>#rrggbb</code>, <code>#rrggbbaa</code> or three numbers for hue, saturation and brightness.
+<p><b>Example:</b></p>
+<pre><code>digraph {
+  a [color=notacolor]
+}</code></pre>
+<!-- tooltip end -->
+<p>In a list such as <code>"red:nope"</code> the first text that is no color is named. A color that names its
+scheme, such as <code>/blues9/3</code>, is not checked, and nothing is checked in a file that sets
+<code>colorscheme</code>, since the names of a scheme are then valid.</p>
+</body>
+</html>

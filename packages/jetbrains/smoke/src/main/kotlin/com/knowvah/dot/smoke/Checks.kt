@@ -1,6 +1,8 @@
 package com.knowvah.dot.smoke
 
+import com.intellij.openapi.fileEditor.FileEditor
 import com.intellij.openapi.fileEditor.FileEditorManager
+import com.intellij.openapi.fileEditor.OpenFileDescriptor
 import com.intellij.openapi.fileEditor.TextEditorWithPreview
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
@@ -13,8 +15,14 @@ typealias Opening = (Project, VirtualFile) -> () -> Verdict?
 
 class Check(val name: String, val file: String, val open: Opening)
 
+/** Opens the file's tab and answers with its editors. As the plugin opens a tab: see `ExplorerService.open`. */
+fun openEditors(project: Project, file: VirtualFile): List<FileEditor> {
+    OpenFileDescriptor(project, file).navigate(true)
+    return FileEditorManager.getInstance(project).getEditors(file).toList()
+}
+
 private fun splitEditor(project: Project, file: VirtualFile): TextEditorWithPreview? =
-    FileEditorManager.getInstance(project).openFile(file, true).filterIsInstance<TextEditorWithPreview>().firstOrNull()
+    openEditors(project, file).filterIsInstance<TextEditorWithPreview>().firstOrNull()
 
 private fun preview(expectOk: Boolean): Opening = { project, file ->
     val preview = splitEditor(project, file)?.previewEditor as? DotPreviewEditor

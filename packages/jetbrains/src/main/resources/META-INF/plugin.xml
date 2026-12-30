@@ -3,10 +3,14 @@
     <name>DOT Preview and Explorer</name>
     <vendor email="scott@knowvah.com" url="https://knowvah.com">Knowvah, Inc.</vendor>
 
+    <!-- The build replaces this text with the marked section of the README, and adds the change notes. -->
     <description><![CDATA[
-        Syntax highlighting, a live preview and a large-graph explorer for
+        A live preview, a large-graph explorer and editing support for
         <a href="https://graphviz.org/doc/info/lang.html">Graphviz DOT</a> files
-        (<code>.dot</code>, <code>.gv</code>), and <code>dot</code> code blocks drawn in
+        (<code>.dot</code>, <code>.gv</code>): completion, inspections with quick fixes,
+        the Structure view, folding, Go to Declaration, Find Usages and Rename for nodes,
+        quick documentation for attributes, color swatches, and syntax highlighting in
+        the colors of the IDE's color scheme. <code>dot</code> code blocks are drawn in
         the Markdown preview. Everything runs inside the IDE: no Graphviz install
         and no network.
     ]]></description>
@@ -60,6 +64,88 @@
           2026.2 ask for a restart to install the plugin.
         -->
         <colorSettingsPage implementation="com.knowvah.dot.lang.DotColorSettingsPage"/>
+
+        <!-- Folding of blocks, lists and comments, and the structure view of a graph. -->
+        <lang.foldingBuilder
+            language="KnowvahDOT"
+            implementationClass="com.knowvah.dot.structure.DotFoldingBuilder"/>
+        <lang.psiStructureViewFactory
+            language="KnowvahDOT"
+            implementationClass="com.knowvah.dot.structure.DotStructureViewFactory"/>
+
+        <!-- Nodes: go to declaration, find usages, highlight usages and rename. -->
+        <lang.findUsagesProvider
+            language="KnowvahDOT"
+            implementationClass="com.knowvah.dot.navigation.DotFindUsagesProvider"/>
+        <referencesSearch implementation="com.knowvah.dot.navigation.DotNodeReferenceSearch"/>
+        <targetElementEvaluator
+            language="KnowvahDOT"
+            implementationClass="com.knowvah.dot.navigation.DotTargetElementEvaluator"/>
+        <lang.refactoringSupport
+            language="KnowvahDOT"
+            implementationClass="com.knowvah.dot.navigation.DotRefactoringSupport"/>
+        <lang.namesValidator
+            language="KnowvahDOT"
+            implementationClass="com.knowvah.dot.navigation.DotNamesValidator"/>
+        <lang.elementManipulator
+            forClass="com.knowvah.dot.psi.DotNodeId"
+            implementationClass="com.knowvah.dot.navigation.DotIdManipulator"/>
+
+        <!-- Quick documentation on the name of an attribute, and a colour swatch in the gutter with the picker. -->
+        <platform.backend.documentation.targetProvider
+            implementation="com.knowvah.dot.documentation.DotDocumentationProvider"/>
+        <colorProvider implementation="com.knowvah.dot.lang.DotColorProvider"/>
+
+        <!-- Completion in a DOT file, and the characters after which its list opens without being asked. -->
+        <completion.contributor
+            language="KnowvahDOT"
+            implementationClass="com.knowvah.dot.completion.DotCompletionContributor"/>
+        <typedHandler implementation="com.knowvah.dot.completion.DotCompletionAutoPopup"/>
+
+        <!--
+          The checks of a DOT file, each to be turned off or given another level under Settings > Editor >
+          Inspections > DOT. Their messages are the ones the VS Code extension shows.
+        -->
+        <localInspection
+            language="KnowvahDOT"
+            shortName="DotEdgeOperator"
+            displayName="Wrong edge operator"
+            groupName="DOT"
+            enabledByDefault="true"
+            level="ERROR"
+            implementationClass="com.knowvah.dot.inspections.DotEdgeOperatorInspection"/>
+        <localInspection
+            language="KnowvahDOT"
+            shortName="DotUnknownAttribute"
+            displayName="Unknown attribute"
+            groupName="DOT"
+            enabledByDefault="true"
+            level="WEAK WARNING"
+            implementationClass="com.knowvah.dot.inspections.DotUnknownAttributeInspection"/>
+        <localInspection
+            language="KnowvahDOT"
+            shortName="DotMisplacedAttribute"
+            displayName="Attribute on the wrong element"
+            groupName="DOT"
+            enabledByDefault="true"
+            level="WEAK WARNING"
+            implementationClass="com.knowvah.dot.inspections.DotMisplacedAttributeInspection"/>
+        <localInspection
+            language="KnowvahDOT"
+            shortName="DotInvalidValue"
+            displayName="Invalid attribute value"
+            groupName="DOT"
+            enabledByDefault="true"
+            level="WARNING"
+            implementationClass="com.knowvah.dot.inspections.DotInvalidValueInspection"/>
+        <localInspection
+            language="KnowvahDOT"
+            shortName="DotInvalidColor"
+            displayName="Invalid color"
+            groupName="DOT"
+            enabledByDefault="true"
+            level="WARNING"
+            implementationClass="com.knowvah.dot.inspections.DotInvalidColorInspection"/>
 
         <!-- The warning on "engine: x" when a remembered engine overrides it. -->
         <annotator
