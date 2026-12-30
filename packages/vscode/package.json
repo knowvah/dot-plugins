@@ -1,8 +1,8 @@
 {
   "name": "dot-vscode",
   "displayName": "DOT (Graphviz) Preview & Syntax",
-  "description": "Live SVG preview, syntax highlighting, and an interactive explorer for very large graphs, for Graphviz DOT (.dot / .gv) files. No Graphviz install needed.",
-  "version": "1.9.0",
+  "description": "Live SVG preview, syntax highlighting, completion, checks with quick fixes and navigation, and an interactive explorer for very large graphs, for Graphviz DOT (.dot / .gv) files. No Graphviz install needed.",
+  "version": "1.10.0",
   "private": true,
   "license": "MIT",
   "publisher": "knowvah",
@@ -24,7 +24,13 @@
     "svg",
     "graph explorer",
     "large graphs",
-    "graph visualization"
+    "graph visualization",
+    "autocomplete",
+    "intellisense",
+    "linter",
+    "validation",
+    "rename",
+    "outline"
   ],
   "homepage": "https://github.com/knowvah/dot-plugins/tree/main/packages/vscode#readme",
   "repository": {
@@ -68,6 +74,16 @@
           "type": "boolean",
           "default": false,
           "markdownDescription": "Remap the diagram's black strokes and text to the editor's foreground color (`currentColor`) so the diagram follows your theme. Off by default: Graphviz renders diagrams on a white background, so black stays legible in every theme — with this on, a dark theme's near-white foreground would be nearly invisible on that white canvas. Enable it only if you also make the graph background transparent (e.g. `bgcolor=\"transparent\"` in the DOT source)."
+        },
+        "dot.validate.enabled": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Check `.dot` and `.gv` files while you type: syntax errors, `--` in a digraph or `->` in a graph, unknown attributes, attributes on the wrong element, and values or colors that DOT does not have. The problems appear in the editor and in the Problems view."
+        },
+        "dot.validate.unknownAttributes": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Point out attributes that DOT does not know, with the nearest known name as a quick fix. Turn this off if your files carry attributes of their own. `#dot.validate.enabled#` turns every check off."
         }
       }
     },
@@ -190,6 +206,7 @@
     "@knowvah/dot-core": "workspace:*",
     "@knowvah/dot-engine": "^2.21.3",
     "@knowvah/dot-explorer": "workspace:*",
+    "@knowvah/dot-language": "workspace:*",
     "@knowvah/dot-markdown-it": "workspace:*",
     "@types/mocha": "^10.0.10",
     "@types/node": "^26.6.12",

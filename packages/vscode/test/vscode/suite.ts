@@ -421,3 +421,80 @@ describe('explorer in VS Code', () => {
     messages = messages.filter((message) => message !== violation);
   });
 });
+
+describe('language features in VS Code', () => {
+  const WRONG_OPERATOR = 'digraph { a -- b }';
+  const SOURCE = 'dot-language';
+  const run = <T>(command: string, ...args: unknown[]) => vscode.commands.executeCommand<T>(command, ...args);
+  const open = async (text: string) => (await vscode.window.showTextDocument(writeGraph(text))).document;
+  const at = (document: vscode.TextDocument, text: string, offset = 0) =>
+    document.positionAt(document.getText().indexOf(text) + offset);
+  const found = (document: vscode.TextDocument) =>
+    vscode.languages.getDiagnostics(document.uri).filter(({ source }) => source === SOURCE);
+  const findings = (document: vscode.TextDocument) =>
+    until(`a ${SOURCE} diagnostic`, () => (found(document).length > 0 ? found(document) : undefined));
+  afterEach(closeEverything);
+
+  it('reports a wrong edge operator, and fixes it', async () => {
+    const document = await open(WRONG_OPERATOR);
+    const [finding] = await findings(document);
+    assert.deepEqual([finding!.code, finding!.severity], ['edge-operator', vscode.DiagnosticSeverity.Error]);
+    assert.equal(document.getText(finding!.range), '--');
+    const actions = await run<vscode.CodeAction[]>('vscode.executeCodeActionProvider', document.uri, finding!.range);
+    const fix = actions.find(({ title }) => title === 'Change to "->"');
+    await vscode.workspace.applyEdit(fix!.edit!);
+    assert.equal(document.getText(), 'digraph { a -> b }');
+    await until('no diagnostic', () => found(document).length === 0 || undefined);
+  });
+
+  it('completes the shapes after shape=, and names colours as colours', async () => {
+    const document = await open('digraph { a [shape=, color=] }');
+    const ask = (after: string) =>
+      run<vscode.CompletionList>('vscode.executeCompletionItemProvider', document.uri, at(document, after, after.length));
+    const shapes = (await ask('shape=')).items.filter(({ kind }) => kind === vscode.CompletionItemKind.EnumMember);
+    assert.equal(shapes.length, 63);
+    assert.ok(shapes.some(({ label }) => label === 'box'));
+    const red = (await ask('color=')).items.find(({ label }) => label === 'red');
+    assert.deepEqual([red?.kind, red?.detail], [vscode.CompletionItemKind.Color, '#ff0000']);
+  });
+
+  it('lists the graph, its cluster and its nodes as symbols, and folds the blocks', async () => {
+    const document = await open('digraph G {\n  subgraph cluster_a {\n    x\n  }\n  z\n}\n');
+    const [graph] = await run<vscode.DocumentSymbol[]>('vscode.executeDocumentSymbolProvider', document.uri);
+    const { Module, Namespace, Variable } = vscode.SymbolKind;
+    assert.deepEqual([graph!.name, graph!.kind], ['G', Module]);
+    assert.deepEqual(graph!.children.map(({ name, kind }) => [name, kind]), [['cluster_a', Namespace], ['z', Variable]]);
+    const folds = await run<vscode.FoldingRange[]>('vscode.executeFoldingRangeProvider', document.uri);
+    assert.deepEqual(folds.map(({ start, end }) => [start, end]), [[0, 4], [1, 2]]);
+  });
+
+  it('shows the facts of an attribute on hover, with a link to the docs', async () => {
+    const document = await open('digraph { rankdir=LR }');
+    const [hover] = await run<vscode.Hover[]>('vscode.executeHoverProvider', document.uri, at(document, 'rankdir', 2));
+    const text = hover!.contents.map((part) => (typeof part === 'string' ? part : part.value)).join('\n');
+    assert.match(text, /\*\*Values:\*\* TB, LR, BT, RL/);
+    assert.match(text, /\(https:\/\/dot-engine\.knowvah\.com\/(\w+\/)?docs\/direction#rankdir\)/);
+  });
+
+  it('finds every use of a node, and renames them all', async () => {
+    const document = await open('digraph {\n  a -> b\n  b -> a\n  a [color=red]\n}\n');
+    const second = at(document, 'b -> a', 5);
+    const [definition] = await run<vscode.Location[]>('vscode.executeDefinitionProvider', document.uri, second);
+    assert.deepEqual([definition!.range.start.line, definition!.range.start.character], [1, 2]);
+    const references = await run<vscode.Location[]>('vscode.executeReferenceProvider', document.uri, second);
+    assert.deepEqual(references.map(({ range }) => range.start.line), [1, 2, 3]);
+    const edit = await run<vscode.WorkspaceEdit>('vscode.executeDocumentRenameProvider', document.uri, second, 'my node');
+    await vscode.workspace.applyEdit(edit);
+    assert.equal(document.getText(), 'digraph {\n  "my node" -> b\n  b -> "my node"\n  "my node" [color=red]\n}\n');
+  });
+
+  it('shows a swatch for a colour, and writes a picked colour in quotes', async () => {
+    const document = await open('digraph { a [color=red] }');
+    const [swatch] = await run<vscode.ColorInformation[]>('vscode.executeDocumentColorProvider', document.uri);
+    assert.deepEqual([document.getText(swatch!.range), swatch!.color], ['red', new vscode.Color(1, 0, 0, 1)]);
+    const where = { uri: document.uri, range: swatch!.range };
+    const picked = new vscode.Color(0, 0, 1, 0.5);
+    const [choice] = await run<vscode.ColorPresentation[]>('vscode.executeColorPresentationProvider', picked, where);
+    assert.equal(choice!.textEdit!.newText, '"#0000ff80"');
+  });
+});

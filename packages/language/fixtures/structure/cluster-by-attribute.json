@@ -1,11 +1,11 @@
 {
   "outline": [
-    { "kind": "graph", "name": "digraph", "start": 0, "children": [
-      { "kind": "cluster", "name": "group", "start": 21, "children": [
-        { "kind": "node", "name": "a", "start": 50, "children": [] }
+    { "kind": "graph", "name": "digraph", "start": 0, "end": 7, "rangeStart": 0, "rangeEnd": 109, "children": [
+      { "kind": "cluster", "name": "group", "start": 21, "end": 26, "rangeStart": 12, "rangeEnd": 55, "children": [
+        { "kind": "node", "name": "a", "start": 50, "end": 51, "rangeStart": 50, "rangeEnd": 51, "children": [] }
       ] },
-      { "kind": "subgraph", "name": "other", "start": 67, "children": [
-        { "kind": "node", "name": "b", "start": 102, "children": [] }
+      { "kind": "subgraph", "name": "other", "start": 67, "end": 72, "rangeStart": 58, "rangeEnd": 107, "children": [
+        { "kind": "node", "name": "b", "start": 102, "end": 103, "rangeStart": 102, "rangeEnd": 103, "children": [] }
       ] }
     ] }
   ],

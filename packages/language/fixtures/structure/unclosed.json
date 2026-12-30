@@ -1,10 +1,10 @@
 {
   "outline": [
-    { "kind": "graph", "name": "G", "start": 8, "children": [
-      { "kind": "node", "name": "a", "start": 14, "children": [] },
-      { "kind": "node", "name": "b", "start": 19, "children": [] },
-      { "kind": "cluster", "name": "cluster_open", "start": 32, "children": [
-        { "kind": "node", "name": "c", "start": 51, "children": [] }
+    { "kind": "graph", "name": "G", "start": 8, "end": 9, "rangeStart": 0, "rangeEnd": 70, "children": [
+      { "kind": "node", "name": "a", "start": 14, "end": 15, "rangeStart": 14, "rangeEnd": 15, "children": [] },
+      { "kind": "node", "name": "b", "start": 19, "end": 20, "rangeStart": 19, "rangeEnd": 20, "children": [] },
+      { "kind": "cluster", "name": "cluster_open", "start": 32, "end": 44, "rangeStart": 23, "rangeEnd": 70, "children": [
+        { "kind": "node", "name": "c", "start": 51, "end": 52, "rangeStart": 51, "rangeEnd": 52, "children": [] }
       ] }
     ] }
   ],

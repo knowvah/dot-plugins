@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 /**
  * VS Code extension entry: wires the DOT preview `PreviewManager` to commands
- * and document events, registers the explorer, and contributes the DOT fence renderer to the built-in
- * Markdown preview. Syntax highlighting and language association are declarative
+ * and document events, registers the explorer and the language features, and contributes the DOT fence
+ * renderer to the built-in Markdown preview. Syntax highlighting and language association are declarative
  * (`package.json` `contributes`).
  */
 import type { MarkdownIt } from 'markdown-it';
@@ -15,6 +15,7 @@ import {
   configuredUseCurrentColor,
 } from './preview-manager.js';
 import { extendMarkdownIt } from './markdown.js';
+import { registerLanguageFeatures } from './language/register.js';
 
 /** The API VS Code reads from `activate()` to extend the Markdown preview. */
 export interface DotExtensionApi {
@@ -77,6 +78,7 @@ export function activate(context: vscode.ExtensionContext): DotExtensionApi {
     vscode.workspace.onDidCloseTextDocument((doc) => manager.closed(doc)),
     vscode.workspace.onDidChangeTextDocument((e) => manager.onDidChange(e)),
   );
+  registerLanguageFeatures(context);
 
   // Pass the config readers as resolvers (not their current values): VS Code
   // builds the Markdown preview's markdown-it instance once, so the fence rule

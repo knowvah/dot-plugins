@@ -37,16 +37,19 @@ archived on 2026-08-10, and a generated parser would not mirror the TypeScript o
 ## D4: the table comes from dot-engine's catalogue
 
 - **Source:** `docs-site/.vitepress/catalog/{attribute,type,shape,arrow,style,color,engine}.json` in the public
-  repo `knowvah/dot-engine`, at commit `beb7044388d455d285adccb488e405587b5ea467` (the merge of its pull request
-  510). The catalogue is read from the engine's code and marks several graphviz.org pages as wrong.
+  repo `knowvah/dot-engine`, at commit `6a4ef432373b1dcf4813eaf97d0611920a74f470` (its `main` on 2026-12-29, when
+  the Spanish docs went live; first pinned at `beb7044`, the merge of its pull request 510). The catalogue is read
+  from the engine's code and marks several graphviz.org pages as wrong.
 - **Links:** `https://dot-engine.knowvah.com/docs/<topic>#<anchor>`. The anchor is the name in lower case with each
   run of characters outside `a-z0-9_` replaced by `-`; a type gets the prefix `type-`. On 2026-12-29 all 409 links
   built this way found their anchor on the live site.
 - **Languages (revised 2026-12-29, during T2, on Scott's word):** dot-engine's docs are being translated, one
   language at a time, under `/<locale>/docs/`. The generator lists in `docsLocales` the locales that have every
   page the table links to, at the pinned commit; an editor links to its own language when it is listed, and to
-  English otherwise. At `beb7044` no locale has the docs yet (`/es/docs/direction` answered 404 that day), so the
-  list is empty until the pin moves. Anchors are built from the name, so they are the same in every language.
+  English otherwise. At `beb7044` no locale had the docs, and the list was empty. At `6a4ef43` Spanish has all 58
+  pages, so the list is `["es"]`: all 187 links of the table found their page and their anchor under `/es/docs/` on
+  the live site that day. Anchors are built from the name, so they are the same in every language. More languages
+  are coming; each needs the pin moved and the table generated again (T15 and T28 look for one).
 - **Colour values:** the catalogue has names without RGB values. Those come from Graphviz's
   `lib/common/color_names` and `lib/common/svgcolor_names` at a pinned tag; a test checks the names against the
   catalogue's `x11` (679) and `svg` (147) lists.

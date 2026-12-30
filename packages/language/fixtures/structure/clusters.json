@@ -1,18 +1,18 @@
 {
   "outline": [
-    { "kind": "graph", "name": "G", "start": 8, "children": [
-      { "kind": "cluster", "name": "cluster_build", "start": 23, "children": [
-        { "kind": "node", "name": "compile", "start": 62, "children": [] },
-        { "kind": "node", "name": "test", "start": 73, "children": [] },
-        { "kind": "cluster", "name": "cluster_inner", "start": 92, "children": [
-          { "kind": "node", "name": "lint", "start": 114, "children": [] }
+    { "kind": "graph", "name": "G", "start": 8, "end": 9, "rangeStart": 0, "rangeEnd": 221, "children": [
+      { "kind": "cluster", "name": "cluster_build", "start": 23, "end": 36, "rangeStart": 14, "rangeEnd": 128, "children": [
+        { "kind": "node", "name": "compile", "start": 62, "end": 69, "rangeStart": 62, "rangeEnd": 69, "children": [] },
+        { "kind": "node", "name": "test", "start": 73, "end": 77, "rangeStart": 73, "rangeEnd": 77, "children": [] },
+        { "kind": "cluster", "name": "cluster_inner", "start": 92, "end": 105, "rangeStart": 83, "rangeEnd": 124, "children": [
+          { "kind": "node", "name": "lint", "start": 114, "end": 118, "rangeStart": 114, "rangeEnd": 118, "children": [] }
         ] }
       ] },
-      { "kind": "subgraph", "name": "same", "start": 140, "children": [
-        { "kind": "node", "name": "deploy", "start": 168, "children": [] }
+      { "kind": "subgraph", "name": "same", "start": 140, "end": 144, "rangeStart": 131, "rangeEnd": 178, "children": [
+        { "kind": "node", "name": "deploy", "start": 168, "end": 174, "rangeStart": 168, "rangeEnd": 174, "children": [] }
       ] },
-      { "kind": "subgraph", "name": "subgraph", "start": 181, "children": [
-        { "kind": "node", "name": "start", "start": 193, "children": [] }
+      { "kind": "subgraph", "name": "subgraph", "start": 181, "end": 182, "rangeStart": 181, "rangeEnd": 200, "children": [
+        { "kind": "node", "name": "start", "start": 193, "end": 198, "rangeStart": 193, "rangeEnd": 198, "children": [] }
       ] }
     ] }
   ],

@@ -21,7 +21,7 @@ to a file here changes what both editors must do. Never adjust a case for one ed
 | `syntax` | `{ "firstError": <offset> or null }` |
 | `diagnostics` | `{ "options": { "unknownAttributes": true }, "expected": [{ "code", "level", "start", "end", "message", "fix": { "title", "start", "end", "text" } }] }`; `options` and `fix` optional; sorted by start |
 | `completion` | `{ "labels": ["..."] }`, compared as a set |
-| `structure` | `{ "outline": [{ "kind", "name", "start", "children": [] }], "folds": [[startLine, endLine]] }` |
+| `structure` | `{ "outline": [{ "kind", "name", "start", "end", "rangeStart", "rangeEnd", "children": [] }], "folds": [[startLine, endLine]] }` |
 | `nodes` | `{ "name": "a", "occurrences": [[start, end]], "renameTo": "b" }`, and `<case>.after.gv` when `renameTo` is set; `name` null when the cursor is not on a node |
 | `hover` | `{ "name", "appliesTo", "values", "type", "default", "engines", "status", "note", "url" }` or `null` |
 | `colors` | `[{ "start", "end", "rgba": [r, g, b, a] }]`, each 0-255 |

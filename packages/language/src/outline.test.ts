@@ -15,6 +15,71 @@ function lines(entries: readonly OutlineEntry[], depth = 0): string[] {
 
 const outlineOf = (text: string): string[] => lines(outline(buildModel(text)));
 
+/** Each entry as `[name, the text of its name's range, the text of its whole range]`, parents first. */
+function ranges(text: string, entries: readonly OutlineEntry[] = outline(buildModel(text))): string[][] {
+  return entries.flatMap(({ name, start, end, rangeStart, rangeEnd, children }) => [
+    [name, text.slice(start, end), text.slice(rangeStart, rangeEnd)],
+    ...ranges(text, children),
+  ]);
+}
+
+/** `[text, its entries as ranges() gives them]` */
+const RANGE_CASES: [text: string, expected: string[][]][] = [
+  [
+    '/* c */ strict digraph G { a }',
+    [
+      ['G', 'G', 'strict digraph G { a }'],
+      ['a', 'a', 'a'],
+    ],
+  ],
+  ['digraph', [['digraph', 'digraph', 'digraph']]],
+  [
+    'strict { a:n }',
+    [
+      ['strict', 'strict', 'strict { a:n }'],
+      ['a', 'a', 'a'],
+    ],
+  ],
+  [
+    'digraph "my" + " graph" { "a" + "b" }',
+    [
+      ['my graph', '"my" + " graph"', 'digraph "my" + " graph" { "a" + "b" }'],
+      ['ab', '"a" + "b"', '"a" + "b"'],
+    ],
+  ],
+  [
+    'graph { /* c */ { a } subgraph { b } }',
+    [
+      ['graph', 'graph', 'graph { /* c */ { a } subgraph { b } }'],
+      ['subgraph', '{', '{ a }'],
+      ['a', 'a', 'a'],
+      ['subgraph', 'subgraph', 'subgraph { b }'],
+      ['b', 'b', 'b'],
+    ],
+  ],
+  [
+    'digraph { subgraph\n cluster_a\n {\n x\n }\n subgraph s; <h> }',
+    [
+      ['digraph', 'digraph', 'digraph { subgraph\n cluster_a\n {\n x\n }\n subgraph s; <h> }'],
+      ['cluster_a', 'cluster_a', 'subgraph\n cluster_a\n {\n x\n }'],
+      ['x', 'x', 'x'],
+      ['s', 's', 'subgraph s'],
+      ['<h>', '<h>', '<h>'],
+    ],
+  ],
+  [
+    'digraph G { a -> { b } -> subgraph z { d',
+    [
+      ['G', 'G', 'digraph G { a -> { b } -> subgraph z { d'],
+      ['a', 'a', 'a'],
+      ['subgraph', '{', '{ b }'],
+      ['b', 'b', 'b'],
+      ['z', 'z', 'subgraph z { d'],
+      ['d', 'd', 'd'],
+    ],
+  ],
+];
+
 /** `[text, its outline]` */
 const OUTLINE_CASES: [text: string, expected: string[]][] = [
   ['digraph G { }', ['graph G@8']],
@@ -66,20 +131,31 @@ describe('outline', () => {
     expect(outlineOf(text)).toEqual(expected);
   });
 
+  it.each(RANGE_CASES)('gives each entry of %j the range of its name and of the whole of it', (text, expected) => {
+    expect(ranges(text)).toEqual(expected);
+  });
+
   it('has four kinds', () => {
     expect(OUTLINE_KINDS).toEqual(['graph', 'cluster', 'subgraph', 'node']);
   });
 
   it('puts clusters and nodes under the graph, each node under the block it is first in', () => {
     const [graph] = outline(buildModel('digraph G { subgraph cluster_a { x } subgraph cluster_b { y } z }'));
+    const node = (name: string, start: number) => {
+      const range = { start, end: start + 1, rangeStart: start, rangeEnd: start + 1 };
+      return { kind: 'node', name, ...range, children: [] };
+    };
     expect(graph).toEqual({
       kind: 'graph',
       name: 'G',
       start: 8,
+      end: 9,
+      rangeStart: 0,
+      rangeEnd: 65,
       children: [
-        { kind: 'cluster', name: 'cluster_a', start: 21, children: [{ kind: 'node', name: 'x', start: 33, children: [] }] },
-        { kind: 'cluster', name: 'cluster_b', start: 46, children: [{ kind: 'node', name: 'y', start: 58, children: [] }] },
-        { kind: 'node', name: 'z', start: 62, children: [] },
+        { kind: 'cluster', name: 'cluster_a', start: 21, end: 30, rangeStart: 12, rangeEnd: 36, children: [node('x', 33)] },
+        { kind: 'cluster', name: 'cluster_b', start: 46, end: 55, rangeStart: 37, rangeEnd: 61, children: [node('y', 58)] },
+        node('z', 62),
       ],
     });
   });

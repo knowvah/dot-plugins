@@ -16,7 +16,7 @@ each generator gets a thin adapter package, and app frameworks get a component.
 | [`@knowvah/docusaurus-plugin-dot`](packages/docusaurus) | Docusaurus (MDX/remark) | ✅ build-time SSR + client mode |
 | [`@knowvah/dot-markdown-it`](packages/markdown-it) | any markdown-it host | ✅ build + client |
 | [`@knowvah/dot-react`](packages/react) | React apps (`<DotDiagram>`) | ✅ client component |
-| [`dot-vscode`](packages/vscode) | VS Code editor | ✅ `.dot`/`.gv` syntax + live preview + explorer for large graphs |
+| [`dot-vscode`](packages/vscode) | VS Code editor | ✅ `.dot`/`.gv` syntax + live preview + explorer for large graphs + completion, checks with quick fixes and navigation for DOT |
 | [`dot-jetbrains`](packages/jetbrains) | JetBrains IDEs, 2026.2 and later | ✅ the same features as `dot-vscode`. Its JetBrains Marketplace page, `https://plugins.jetbrains.com/plugin/<id>`, exists after the first upload |
 | [`@knowvah/dot-explorer`](packages/explorer) | browser viewer for large graphs with stored positions | ✅ viewer + `<dot-explorer>` web component ([guide](docs/dot-explorer/websites.md)) |
 

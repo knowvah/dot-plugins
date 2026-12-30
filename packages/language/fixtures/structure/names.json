@@ -1,14 +1,14 @@
 {
   "outline": [
-    { "kind": "graph", "name": "my graph", "start": 8, "children": [
-      { "kind": "node", "name": "first node", "start": 23, "children": [] },
-      { "kind": "node", "name": "<<i>html</i>>", "start": 41, "children": [] },
-      { "kind": "cluster", "name": "cluster one", "start": 74, "children": [
-        { "kind": "node", "name": "a\"b", "start": 94, "children": [] },
-        { "kind": "node", "name": "42", "start": 102, "children": [] }
+    { "kind": "graph", "name": "my graph", "start": 8, "end": 18, "rangeStart": 0, "rangeEnd": 154, "children": [
+      { "kind": "node", "name": "first node", "start": 23, "end": 35, "rangeStart": 23, "rangeEnd": 35, "children": [] },
+      { "kind": "node", "name": "<<i>html</i>>", "start": 41, "end": 54, "rangeStart": 41, "rangeEnd": 54, "children": [] },
+      { "kind": "cluster", "name": "cluster one", "start": 74, "end": 87, "rangeStart": 65, "rangeEnd": 127, "children": [
+        { "kind": "node", "name": "a\"b", "start": 94, "end": 100, "rangeStart": 94, "rangeEnd": 100, "children": [] },
+        { "kind": "node", "name": "42", "start": 102, "end": 104, "rangeStart": 102, "rangeEnd": 104, "children": [] }
       ] },
-      { "kind": "subgraph", "name": "<named>", "start": 139, "children": [
-        { "kind": "node", "name": "x", "start": 149, "children": [] }
+      { "kind": "subgraph", "name": "<named>", "start": 139, "end": 146, "rangeStart": 130, "rangeEnd": 152, "children": [
+        { "kind": "node", "name": "x", "start": 149, "end": 150, "rangeStart": 149, "rangeEnd": 150, "children": [] }
       ] }
     ] }
   ],
