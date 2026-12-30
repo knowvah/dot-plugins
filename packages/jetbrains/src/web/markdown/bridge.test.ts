@@ -5,6 +5,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { readSettings, startBridge, type Bridge, type MarkdownSettings } from './bridge.js';
 
 const GRAPH = 'digraph { a -> b }';
+/** Two nodes, and an edge with a bend that no engine would choose. */
+const POSITIONED_DOT = 'digraph { a [pos="0,0"]; b [pos="100,0"]; a -> b [pos="e,73,0 27,0 40,30 60,30 63,5"] }';
+/**
+ * That edge as it is drawn when the engine keeps the file's route, which only nop2 does.
+ * Output of dot-engine 2.21.3. If an upgrade changes it, render POSITIONED_DOT with nop2 again.
+ */
+const KEPT_ROUTE = 'M54,-18C67,-48 87,-48 90,-23';
 
 interface Call {
   dot: string;
@@ -71,6 +78,13 @@ describe('startBridge, a page of blocks', () => {
 
     expect(calls.map((call) => call.engine)).toEqual(['neato']);
     expect(document.querySelector('.dot-diagram svg')).not.toBeNull();
+  });
+
+  it('keeps the edge routes of the file in a block with engine=nop2', () => {
+    start(fence('language-dot-engine=nop2', POSITIONED_DOT));
+
+    expect(calls).toEqual([{ dot: POSITIONED_DOT, engine: 'nop2', useCurrentColor: false }]);
+    expect(document.querySelector('.dot-diagram svg')!.outerHTML).toContain(KEPT_ROUTE);
   });
 
   it('draws a client or build block the same way, as VS Code does', () => {

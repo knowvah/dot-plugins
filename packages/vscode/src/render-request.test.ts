@@ -2,6 +2,13 @@ import { describe, it, expect } from 'vitest';
 import { handleRenderRequest } from './render-request.js';
 
 const DOT = 'digraph { a -> b }';
+/** Two nodes, and an edge with a bend that no engine would choose. */
+const POSITIONED_DOT = 'digraph { a [pos="0,0"]; b [pos="100,0"]; a -> b [pos="e,73,0 27,0 40,30 60,30 63,5"] }';
+/**
+ * That edge as it is drawn when the engine keeps the file's route, which only nop2 does.
+ * Output of dot-engine 2.21.3. If an upgrade changes it, render POSITIONED_DOT with nop2 again.
+ */
+const KEPT_ROUTE = 'M54,-18C67,-48 87,-48 90,-23';
 
 describe('handleRenderRequest (render worker core)', () => {
   it('renders valid DOT to inline SVG', () => {
@@ -47,6 +54,12 @@ describe('handleRenderRequest (render worker core)', () => {
     });
     expect(result.svg).toBeUndefined();
     expect(result.error?.code).toBe('UNSUPPORTED_FEATURE');
+  });
+
+  it('keeps the edge routes of the file with nop2', () => {
+    const result = handleRenderRequest({ dot: POSITIONED_DOT, engine: 'nop2' });
+    expect(result.error).toBeUndefined();
+    expect(result.svg).toContain(KEPT_ROUTE);
   });
 
   it('says which node has no position with a nop engine', () => {

@@ -2,6 +2,14 @@ import { describe, it, expect, vi } from 'vitest';
 import MarkdownIt, { type MarkdownIt as MarkdownItInstance } from 'markdown-it';
 import eleventyPluginDot, { installDotFence } from './index.js';
 
+/** Two nodes, and an edge with a bend that no engine would choose. */
+const POSITIONED_DOT = 'digraph { a [pos="0,0"]; b [pos="100,0"]; a -> b [pos="e,73,0 27,0 40,30 60,30 63,5"] }';
+/**
+ * That edge as it is drawn when the engine keeps the file's route, which only nop2 does.
+ * Output of dot-engine 2.21.3. If an upgrade changes it, render POSITIONED_DOT with nop2 again.
+ */
+const KEPT_ROUTE = 'M54,-18C67,-48 87,-48 90,-23';
+
 function render(
   info: string,
   body: string,
@@ -32,6 +40,10 @@ describe('installDotFence (build mode)', () => {
     expect(out).not.toContain('dot-diagram-error');
   });
 
+  it('keeps the edge routes of the file with engine=nop2', () => {
+    expect(render('dot engine=nop2', POSITIONED_DOT)).toContain(KEPT_ROUTE);
+  });
+
   it('delegates non-DOT languages to the previous fence rule', () => {
     const out = render('js', 'const x = 1;');
     expect(out).not.toContain('<svg');
@@ -46,6 +58,15 @@ describe('installDotFence (build mode)', () => {
     const out = render('dot client', 'digraph{a->b}');
     expect(out).toContain('<dot-diagram ');
     expect(out).not.toContain('<svg');
+  });
+
+  it('hands engine=nop2 and the unchanged graph to the component', () => {
+    const out = render('dot engine=nop2 client', POSITIONED_DOT);
+    expect(out).toContain('<dot-diagram ');
+    expect(out).toContain('engine="nop2"');
+    expect(out).not.toContain('<svg');
+    // The fence's content ends with a newline.
+    expect(out).toContain('graph="' + encodeURIComponent(POSITIONED_DOT + '\n') + '"');
   });
 
   it('respects renderLanguage', () => {

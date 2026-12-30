@@ -4,6 +4,14 @@ import remarkDot from './index.js';
 import DotDiagram from './client.js';
 import type { Root, Code } from 'mdast';
 
+/** Two nodes, and an edge with a bend that no engine would choose. */
+const POSITIONED_DOT = 'digraph { a [pos="0,0"]; b [pos="100,0"]; a -> b [pos="e,73,0 27,0 40,30 60,30 63,5"] }';
+/**
+ * That edge as it is drawn when the engine keeps the file's route, which only nop2 does.
+ * Output of dot-engine 2.21.3. If an upgrade changes it, render POSITIONED_DOT with nop2 again.
+ */
+const KEPT_ROUTE = 'M54,-18C67,-48 87,-48 90,-23';
+
 interface Attr {
   name: string;
   value: unknown;
@@ -23,6 +31,11 @@ function transform(code: Code, options = {}): JsxNode {
   remarkDot(options)(tree);
   return tree.children[0] as unknown as JsxNode;
 }
+/** The JavaScript that the real MDX compiler makes of a fence. */
+async function compileFence(info: string, body: string): Promise<string> {
+  const source = `\`\`\`${info}\n${body}\n\`\`\`\n`;
+  return String(await compile(source, { remarkPlugins: [remarkDot] }));
+}
 function attrOf(node: JsxNode, name: string): Attr | undefined {
   return node.attributes?.find((a) => a.name === name);
 }
@@ -36,6 +49,15 @@ describe('remarkDot — build mode (default)', () => {
     const dih = attrOf(node, 'dangerouslySetInnerHTML')!
       .value as { value: string };
     expect(dih.value).toContain('<svg');
+  });
+
+  it('keeps the edge routes of the file with engine=nop2', async () => {
+    const node = transform(codeNode('dot', POSITIONED_DOT, 'engine=nop2'));
+    const dih = attrOf(node, 'dangerouslySetInnerHTML')!
+      .value as { value: string };
+    expect(dih.value).toContain(KEPT_ROUTE);
+    // MDX does not read that text, but the syntax tree next to it.
+    expect(await compileFence('dot engine=nop2', POSITIONED_DOT)).toContain(KEPT_ROUTE);
   });
 
   it('renders an error <div> for invalid DOT', () => {
@@ -79,6 +101,18 @@ describe('remarkDot — client mode', () => {
     });
     expect(node.name).toBe('DotDiagram');
     expect(attrOf(node, 'engine')!.value).toBe('neato');
+  });
+
+  it('hands engine=nop2 and the unchanged graph to the component', async () => {
+    const node = transform(codeNode('dot', POSITIONED_DOT, 'engine=nop2 client'));
+    expect(node.name).toBe('DotDiagram');
+    expect(attrOf(node, 'engine')!.value).toBe('nop2');
+    expect(attrOf(node, 'dangerouslySetInnerHTML')).toBeUndefined();
+    const dot = attrOf(node, 'dot')!.value as { value: string };
+    expect(JSON.parse(dot.value)).toBe(POSITIONED_DOT);
+    // MDX does not read that text, but the syntax tree next to it.
+    const compiled = await compileFence('dot engine=nop2 client', POSITIONED_DOT);
+    expect(compiled).toContain(JSON.stringify(POSITIONED_DOT));
   });
 
   it('compiles a client block through the real MDX pipeline', async () => {
