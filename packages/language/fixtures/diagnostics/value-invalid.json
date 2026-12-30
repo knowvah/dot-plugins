@@ -1,0 +1,7 @@
+{
+  "expected": [
+    {"code":"invalid-value","level":"warning","start":20,"end":28,"message":"\"sideways\" is not a value of rankdir."},
+    {"code":"invalid-value","level":"warning","start":40,"end":44,"message":"\"blob\" is not a value of shape."},
+    {"code":"invalid-value","level":"warning","start":60,"end":69,"message":"\"backwards\" is not a value of dir."}
+  ]
+}

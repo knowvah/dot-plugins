@@ -1,0 +1,4 @@
+graph {
+  alpha -- beta
+  beta -- ga<caret>
+}

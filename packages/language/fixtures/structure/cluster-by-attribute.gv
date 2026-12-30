@@ -1,0 +1,10 @@
+digraph {
+  subgraph group {
+    cluster=true
+    a
+  }
+  subgraph other {
+    graph [cluster=no]
+    b
+  }
+}

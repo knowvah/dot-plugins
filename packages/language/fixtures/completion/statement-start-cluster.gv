@@ -1,0 +1,6 @@
+digraph {
+  subgraph cluster_one {
+    alpha;
+    <caret>
+  }
+}

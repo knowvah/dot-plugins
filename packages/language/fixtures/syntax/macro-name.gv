@@ -1,0 +1,5 @@
+digraph {
+  graph defaults = [color=red]
+  node "n" + "m" = [shape=box] [style=bold]
+  a
+}

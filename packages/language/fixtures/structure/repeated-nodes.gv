@@ -1,0 +1,9 @@
+graph {
+  a -- b
+  subgraph cluster_x {
+    b -- c
+    a
+  }
+  c -- a
+  a [shape=box]
+}

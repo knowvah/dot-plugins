@@ -1,0 +1,4 @@
+digraph {
+  rankdir="L" + "R"
+  splines="or" + "thogonal"
+}

@@ -1,0 +1,5 @@
+// engine: neato
+graph engine {
+  a -- b -- c -- a;
+  c -- d;
+}

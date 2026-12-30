@@ -1,0 +1,16 @@
+{
+  "outline": [
+    { "kind": "graph", "name": "my graph", "start": 8, "children": [
+      { "kind": "node", "name": "first node", "start": 23, "children": [] },
+      { "kind": "node", "name": "<<i>html</i>>", "start": 41, "children": [] },
+      { "kind": "cluster", "name": "cluster one", "start": 74, "children": [
+        { "kind": "node", "name": "a\"b", "start": 94, "children": [] },
+        { "kind": "node", "name": "42", "start": 102, "children": [] }
+      ] },
+      { "kind": "subgraph", "name": "<named>", "start": 139, "children": [
+        { "kind": "node", "name": "x", "start": 149, "children": [] }
+      ] }
+    ] }
+  ],
+  "folds": [[0,6],[2,4]]
+}

@@ -1,0 +1,7 @@
+digraph {
+  graph [rankdir=TB, bgcolor=white]
+  node [shape=box style=filled; fillcolor=gray] [fontsize=10]
+  edge [color=blue,]
+  label = "top"
+  a -> b
+}

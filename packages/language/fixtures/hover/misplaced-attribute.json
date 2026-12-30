@@ -1,0 +1,20 @@
+{
+  "name": "rankdir",
+  "appliesTo": [
+    "graph"
+  ],
+  "values": [
+    "TB",
+    "LR",
+    "BT",
+    "RL"
+  ],
+  "type": "rankdir",
+  "default": "TB",
+  "engines": [
+    "dot"
+  ],
+  "status": "works",
+  "note": null,
+  "url": "https://dot-engine.knowvah.com/docs/direction#rankdir"
+}

@@ -1,0 +1,4 @@
+digraph { a -> b }
+} this is never read [
+digraph second { c -> }
+"

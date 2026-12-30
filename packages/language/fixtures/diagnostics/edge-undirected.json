@@ -1,0 +1,5 @@
+{
+  "expected": [
+    {"code":"edge-operator","level":"error","start":10,"end":12,"message":"A graph joins nodes with \"--\", not \"->\".","fix":{"title":"Change to \"--\"","start":10,"end":12,"text":"--"}}
+  ]
+}

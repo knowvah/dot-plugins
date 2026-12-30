@@ -1,0 +1,5 @@
+strict digraph G {
+  a -> b -> c
+  subgraph { d -> e }
+  f:n -> g:s
+}

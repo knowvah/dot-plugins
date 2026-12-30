@@ -1,0 +1,5 @@
+digraph {
+  z [label=a, tooltip="a"];
+  subgraph a { z -> b:a }
+  // a
+}

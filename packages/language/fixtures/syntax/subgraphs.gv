@@ -1,0 +1,9 @@
+digraph {
+  subgraph cluster_one { label="one"; a; b }
+  subgraph two { c }
+  { rank=same; d; e }
+  subgraph { f }
+  a -> { c d } -> subgraph three { g h }
+  subgraph cluster_outer { subgraph cluster_inner { i } }
+  {}
+}

@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "emitDeclarationOnly": true,
+    "declarationMap": false
+  },
+  "include": ["src", "data"],
+  "exclude": ["**/*.test.ts"]
+}

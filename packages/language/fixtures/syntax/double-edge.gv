@@ -1,0 +1,4 @@
+digraph broken {
+  a -> b;
+  b -> -> c;
+}

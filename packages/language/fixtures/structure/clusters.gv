@@ -1,0 +1,14 @@
+digraph G {
+  subgraph cluster_build {
+    label="Build";
+    compile -> test;
+    subgraph cluster_inner {
+      lint
+    }
+  }
+  subgraph same {
+    rank=same; test; deploy
+  }
+  { rank=min; start }
+  start -> compile
+}

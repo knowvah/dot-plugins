@@ -1,0 +1,5 @@
+digraph {
+  node [colorscheme=blues9]
+  a [color=3, fillcolor=red, fontcolor="#ff0000"]
+  b [color="/svg/red:blue"]
+}

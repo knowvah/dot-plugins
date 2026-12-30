@@ -1,0 +1,15 @@
+{
+  "name": "fillcolor",
+  "appliesTo": [
+    "cluster",
+    "node",
+    "edge"
+  ],
+  "values": null,
+  "type": "colorList",
+  "default": "lightgrey for nodes and clusters, the edge's color for arrows",
+  "engines": "all",
+  "status": "works",
+  "note": null,
+  "url": "https://dot-engine.knowvah.com/docs/fills#fillcolor"
+}

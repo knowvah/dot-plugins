@@ -1,0 +1,6 @@
+{
+  "expected": [
+    {"code":"invalid-color","level":"warning","start":75,"end":90,"message":"\"nope\" is not a color."},
+    {"code":"invalid-color","level":"warning","start":107,"end":128,"message":"\"nope\" is not a color."}
+  ]
+}

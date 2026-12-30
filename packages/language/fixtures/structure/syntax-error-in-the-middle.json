@@ -1,0 +1,16 @@
+{
+  "outline": [
+    { "kind": "graph", "name": "digraph", "start": 0, "children": [
+      { "kind": "cluster", "name": "cluster_a", "start": 21, "children": [
+        { "kind": "node", "name": "a", "start": 37, "children": [] },
+        { "kind": "node", "name": "b", "start": 54, "children": [] },
+        { "kind": "node", "name": "c", "start": 59, "children": [] }
+      ] },
+      { "kind": "node", "name": "d", "start": 67, "children": [] },
+      { "kind": "subgraph", "name": "s", "start": 85, "children": [
+        { "kind": "node", "name": "e", "start": 93, "children": [] }
+      ] }
+    ] }
+  ],
+  "folds": [[0,9],[1,4],[6,8]]
+}

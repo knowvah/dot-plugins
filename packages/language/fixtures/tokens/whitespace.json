@@ -1,0 +1,15 @@
+[
+  ["whitespace", 0, 3],
+  ["graph", 3, 8],
+  ["whitespace", 8, 9],
+  ["leftBrace", 9, 10],
+  ["whitespace", 10, 14],
+  ["identifier", 14, 15],
+  ["whitespace", 15, 17],
+  ["undirectedEdge", 17, 19],
+  ["whitespace", 19, 21],
+  ["identifier", 21, 22],
+  ["whitespace", 22, 24],
+  ["rightBrace", 24, 25],
+  ["whitespace", 25, 29]
+]

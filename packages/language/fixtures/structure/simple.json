@@ -1,0 +1,11 @@
+{
+  "outline": [
+    { "kind": "graph", "name": "pipeline", "start": 8, "children": [
+      { "kind": "node", "name": "compile", "start": 35, "children": [] },
+      { "kind": "node", "name": "test", "start": 46, "children": [] },
+      { "kind": "node", "name": "package", "start": 54, "children": [] },
+      { "kind": "node", "name": "deploy", "start": 76, "children": [] }
+    ] }
+  ],
+  "folds": [[0,4]]
+}

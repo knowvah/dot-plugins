@@ -1,0 +1,5 @@
+digraph {
+  build -> test;
+  test -> deploy;
+  build [shape=box];
+}

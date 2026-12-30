@@ -1,0 +1,3 @@
+# The fixtures are read byte for byte: offsets count every character, and some cases have \r\n line ends.
+*.gv -text
+*.json -text

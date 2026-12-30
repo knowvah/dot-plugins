@@ -1,0 +1,6 @@
+digraph {
+  a:n -> b:s
+  c:port1:ne -> d:"port two":sw
+  e : f -> g :h: _
+  i:1 -> j:<k>
+}

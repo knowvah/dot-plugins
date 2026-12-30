@@ -1,0 +1,16 @@
+{
+  "name": "fontname",
+  "appliesTo": [
+    "graph",
+    "cluster",
+    "node",
+    "edge"
+  ],
+  "values": null,
+  "type": "string",
+  "default": "Times-Roman",
+  "engines": "all",
+  "status": "works",
+  "note": null,
+  "url": "https://dot-engine.knowvah.com/docs/fonts#fontname"
+}

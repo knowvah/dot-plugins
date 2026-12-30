@@ -1,0 +1,5 @@
+digraph {
+  bgcolor=white
+  subgraph cluster_a { pencolor=red; fillcolor=yellow; a }
+  a -> b [color=green, fontcolor=blue, labelfontcolor=black]
+}

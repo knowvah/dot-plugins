@@ -1,0 +1,4 @@
+digraph {
+  subgraph s { cluster=true; rankdir=LR }
+  subgraph t { peripheries=2 }
+}

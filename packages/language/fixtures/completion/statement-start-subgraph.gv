@@ -1,0 +1,6 @@
+digraph {
+  alpha -> "beta gamma";
+  subgraph same {
+    <caret>
+  }
+}

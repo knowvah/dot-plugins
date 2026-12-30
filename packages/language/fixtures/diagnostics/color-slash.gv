@@ -1,0 +1,4 @@
+digraph {
+  a [color="/blues9/3", fillcolor="//3", fontcolor="/nope"]
+  b [color="/svg/red:nope"]
+}

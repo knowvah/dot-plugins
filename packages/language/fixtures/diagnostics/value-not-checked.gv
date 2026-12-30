@@ -1,0 +1,6 @@
+digraph {
+  rankdir=""
+  a [shape=<b>, label=<<b>x</b>>, style="dashed,bold"]
+  b [width=wide, label=sideways]
+  a -> b [arrowhead=oboxdot]
+}

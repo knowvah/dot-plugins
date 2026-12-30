@@ -1,0 +1,7 @@
+digraph {
+  a [label=<<b>bold</b> &amp; <i>x</i>>]
+  b [label=<>]; c [label=<a<b>c>]
+  d [label=<line one<br/>
+    line "two" // kept>]
+  <e> -> <f<g>>h>
+}

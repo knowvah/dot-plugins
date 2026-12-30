@@ -1,0 +1,1 @@
+digraph { a -> "say \"hi\""; "say \"hi\"" [label="B"] }

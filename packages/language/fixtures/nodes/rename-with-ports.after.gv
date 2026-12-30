@@ -1,0 +1,4 @@
+digraph {
+  top:n -> b:s;
+  b:port:w -> top:e;
+}

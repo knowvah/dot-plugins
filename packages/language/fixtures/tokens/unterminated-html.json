@@ -1,0 +1,12 @@
+[
+  ["graph", 0, 5],
+  ["whitespace", 5, 6],
+  ["leftBrace", 6, 7],
+  ["whitespace", 7, 10],
+  ["identifier", 10, 11],
+  ["whitespace", 11, 12],
+  ["leftBracket", 12, 13],
+  ["identifier", 13, 18],
+  ["equals", 18, 19],
+  ["htmlString", 19, 37]
+]

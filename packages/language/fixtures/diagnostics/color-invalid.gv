@@ -1,0 +1,6 @@
+digraph {
+  a [color=notacolor]
+  b [fillcolor="#12", fontcolor="0.5 0.5"]
+  c [color="light blue", fillcolor="#12345"]
+  d [color=3]
+}

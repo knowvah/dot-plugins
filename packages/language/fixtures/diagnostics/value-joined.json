@@ -1,0 +1,5 @@
+{
+  "expected": [
+    {"code":"invalid-value","level":"warning","start":40,"end":57,"message":"\"orthogonal\" is not a value of splines."}
+  ]
+}

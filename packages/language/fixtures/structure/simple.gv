@@ -1,0 +1,5 @@
+digraph pipeline {
+  rankdir=LR;
+  compile -> test -> package;
+  package -> deploy [label="on main"];
+}

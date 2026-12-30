@@ -1,0 +1,18 @@
+[
+  ["digraph", 0, 7],
+  ["whitespace", 7, 8],
+  ["leftBrace", 8, 9],
+  ["whitespace", 9, 10],
+  ["identifier", 10, 11],
+  ["whitespace", 11, 14],
+  ["identifier", 14, 15],
+  ["whitespace", 15, 16],
+  ["identifier", 16, 18],
+  ["whitespace", 18, 19],
+  ["identifier", 19, 21],
+  ["whitespace", 21, 22],
+  ["identifier", 22, 24],
+  ["whitespace", 24, 26],
+  ["rightBrace", 26, 27],
+  ["whitespace", 27, 28]
+]

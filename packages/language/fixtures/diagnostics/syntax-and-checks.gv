@@ -1,0 +1,4 @@
+digraph {
+  a [colour=red
+  b -- c [rankdir=LR]
+}

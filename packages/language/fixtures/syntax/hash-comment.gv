@@ -1,0 +1,6 @@
+# 1 "generated.gv"
+digraph {
+  a -> b # a note
+  c#d
+}
+# the end

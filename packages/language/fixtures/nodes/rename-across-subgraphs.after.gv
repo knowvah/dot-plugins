@@ -1,0 +1,6 @@
+digraph {
+  hub -> y;
+  subgraph cluster_one { hub; z }
+  { rank=same; hub; y }
+  z -> { hub y }
+}

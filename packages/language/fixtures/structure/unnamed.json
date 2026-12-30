@@ -1,0 +1,15 @@
+{
+  "outline": [
+    { "kind": "graph", "name": "graph", "start": 7, "children": [
+      { "kind": "node", "name": "a", "start": 17, "children": [] },
+      { "kind": "node", "name": "b", "start": 22, "children": [] },
+      { "kind": "subgraph", "name": "subgraph", "start": 26, "children": [
+        { "kind": "node", "name": "c", "start": 37, "children": [] }
+      ] },
+      { "kind": "subgraph", "name": "subgraph", "start": 43, "children": [
+        { "kind": "node", "name": "d", "start": 45, "children": [] }
+      ] }
+    ] }
+  ],
+  "folds": [[0,4]]
+}

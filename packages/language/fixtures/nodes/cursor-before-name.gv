@@ -1,0 +1,1 @@
+digraph { <caret>alpha -> beta; alpha }

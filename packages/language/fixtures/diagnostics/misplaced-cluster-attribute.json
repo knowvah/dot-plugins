@@ -1,0 +1,5 @@
+{
+  "expected": [
+    {"code":"misplaced-attribute","level":"hint","start":39,"end":46,"message":"\"rankdir\" does not apply to a cluster. It applies to: graph."}
+  ]
+}

@@ -1,0 +1,4 @@
+digraph {
+  alpha; beta;
+  al<caret>
+}

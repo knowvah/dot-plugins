@@ -1,0 +1,4 @@
+digraph {
+  a [color="red:blue;0.5"]
+  a -> b [color=" red ; 0.3 : #00ff00 : 0.6 0.9 0.8 "]
+}
