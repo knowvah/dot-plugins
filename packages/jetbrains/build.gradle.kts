@@ -407,9 +407,15 @@ tasks.named("check") { dependsOn(checkPluginZip) }
 
 /** The sections the README must have, as `## ` headings. */
 val readmeSections = listOf(
-    "Features", "Usage", "Choosing a layout engine", "Exploring large graphs", "Markdown", "Settings",
+    "Features", "Usage", "Choosing a layout engine", "Editing DOT", "Exploring large graphs", "Markdown", "Settings",
     "Limits, and differences from the VS Code extension", "Troubleshooting", "Building from source", "Licensing",
 )
+
+/** What the description and the README name since 1.1.0, in lower case. */
+val listingFeatures = listOf("completion", "inspections", "go to declaration", "find usages", "rename", "quick documentation", "color")
+
+/** What 1.0.0 said of its highlighting, and neither text may say any more: the colors are the IDE's own now. */
+val listingGone = listOf("TextMate", "grammar")
 
 /**
  * Checks what a Marketplace visitor sees, on the built plugin: the description and the change notes in its
@@ -425,7 +431,10 @@ val checkListing = tasks.register("checkListing") {
     val expectedNotes = listingChangeNotes
     val headings = readme.lines().filter { it.startsWith("## ") }.map { it.drop(3).trim() }
     val sections = readmeSections
-    inputs.property("expected", listOf(expectedDescription, expectedNotes) + headings)
+    val readmeText = readme.lowercase()
+    val features = listingFeatures
+    val gone = listingGone
+    inputs.property("expected", listOf(expectedDescription, expectedNotes, readmeText) + headings)
 
     doLast {
         val problems = mutableListOf<String>()
@@ -464,6 +473,10 @@ val checkListing = tasks.register("checkListing") {
             }
         }
         (sections - headings.toSet()).forEach { problems += "The README has no section \"$it\"." }
+        val described = expectedDescription.lowercase()
+        features.filter { it !in described }.forEach { problems += "The description does not name \"$it\"." }
+        features.filter { it !in readmeText }.forEach { problems += "The README does not name \"$it\"." }
+        gone.filter { it.lowercase() in readmeText }.forEach { problems += "The README still speaks of \"$it\"." }
         if (problems.isNotEmpty()) throw GradleException("The listing:\n${problems.joinToString("\n")}")
         logger.lifecycle("[dot] listing: description ${expectedDescription.length} characters, change notes ${expectedNotes.length}")
     }

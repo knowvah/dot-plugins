@@ -11,7 +11,7 @@ import { writeFileSync } from 'node:fs';
 import { buildTable, CATALOGUE_KINDS, tableText } from './build-table.mjs';
 
 const ENGINE_REPO = 'knowvah/dot-engine';
-const PINNED_ENGINE_COMMIT = '6a4ef432373b1dcf4813eaf97d0611920a74f470';
+const PINNED_ENGINE_COMMIT = 'b64c891572fdf86d4daef6de69d13715a1d710ee';
 const PINNED_GRAPHVIZ_TAG = '16.1.3';
 const FETCH_TIMEOUT_MS = 30_000;
 const OUTPUT = new URL('../data/dot-table.json', import.meta.url);

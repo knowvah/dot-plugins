@@ -13,7 +13,8 @@
 - **Navigation.** An outline of the graph, its clusters and its nodes. Folding of blocks,
   lists and comments. Go to Definition, Find All References and Rename Symbol for nodes.
 - **Hover.** The facts of an attribute, with a link to its documentation. The link opens
-  the Spanish page when VS Code is set to Spanish.
+  the page in VS Code's display language when the documentation has it: 23 languages
+  besides English.
 - **Colors.** A swatch beside each color, and a picker that writes the color back.
 - Files of more than 2,500,000 bytes get none of these. The preview and the explorer
   are unchanged.

@@ -177,4 +177,86 @@ class JudgeTest {
     fun aRunWithNoCheckHasNotPassed() {
         assertEquals("""{"passed":false,"checks":[]}""", resultJson(emptyList()))
     }
+
+    // The language checks. Each is asked until it passes; `waited` says that the time for that is over.
+
+    private val dotKeyword = LanguageSeen(language = "KnowvahDOT", keywordColour = "DOT_KEYWORD")
+
+    @Test
+    fun aFileOfTheLanguageWithItsKeywordColouredPasses() {
+        assertEquals(
+            Verdict(true, "language KnowvahDOT, first keyword DOT_KEYWORD"),
+            judgeLanguage(dotKeyword, dotKeyword, waited = false),
+        )
+    }
+
+    @Test
+    fun aFileIsNotJudgedWhileItsColoursMayStillCome() {
+        assertNull(judgeLanguage(dotKeyword, LanguageSeen("KnowvahDOT", null), waited = false))
+        assertNull(judgeLanguage(dotKeyword, LanguageSeen(null, null), waited = false))
+    }
+
+    @Test
+    fun aMissingKeywordColourFailsTheLanguageCheck() {
+        assertEquals(
+            Verdict(false, "language KnowvahDOT, first keyword without a colour"),
+            judgeLanguage(dotKeyword, LanguageSeen("KnowvahDOT", null), waited = true),
+        )
+        assertEquals(false, judgeLanguage(dotKeyword, LanguageSeen("KnowvahDOT", "DEFAULT_KEYWORD"), waited = true)!!.ok)
+    }
+
+    @Test
+    fun anotherLanguageFailsTheLanguageCheck() {
+        assertEquals(
+            Verdict(false, "language TEXT, first keyword without a colour"),
+            judgeLanguage(dotKeyword, LanguageSeen("TEXT", null), waited = true),
+        )
+        assertEquals(
+            Verdict(false, "no language, first keyword without a colour"),
+            judgeLanguage(dotKeyword, LanguageSeen(null, null), waited = true),
+        )
+    }
+
+    @Test
+    fun anErrorAtTheOperatorPasses() {
+        assertEquals(Verdict(true, "1 error, one at 12-14"), judgeErrors(12 to 14, listOf(12 to 14), waited = false))
+        assertEquals(Verdict(true, "2 errors, one at 12-14"), judgeErrors(12 to 14, listOf(3 to 4, 12 to 14), waited = true))
+    }
+
+    @Test
+    fun errorsAreNotJudgedWhileTheFileIsStillBeingChecked() {
+        assertNull(judgeErrors(12 to 14, emptyList(), waited = false))
+        assertNull(judgeErrors(12 to 14, listOf(3 to 4), waited = false))
+    }
+
+    @Test
+    fun aMissingErrorFailsItsCheck() {
+        assertEquals(Verdict(false, "0 errors, none at 12-14"), judgeErrors(12 to 14, emptyList(), waited = true))
+        assertEquals(Verdict(false, "1 error, none at 12-14"), judgeErrors(12 to 14, listOf(12 to 13), waited = true))
+    }
+
+    @Test
+    fun aListOfSuggestionsWithBoxPasses() {
+        assertEquals(Verdict(true, "3 suggestions, box among them"), judgeCompletion("box", listOf("ellipse", "box", "circle"), waited = false))
+    }
+
+    @Test
+    fun aListIsNotJudgedWhileSuggestionsMayStillCome() {
+        assertNull(judgeCompletion("box", emptyList(), waited = false))
+        assertNull(judgeCompletion("box", listOf("ellipse"), waited = false))
+    }
+
+    @Test
+    fun aMissingBoxFailsTheCompletionCheck() {
+        assertEquals(Verdict(false, "0 suggestions, box not among them"), judgeCompletion("box", emptyList(), waited = true))
+        assertEquals(Verdict(false, "2 suggestions, box not among them"), judgeCompletion("box", listOf("boxes", "ellipse"), waited = true))
+    }
+
+    @Test
+    fun theLanguageChecksAreThreeEachWithItsOwnFile() {
+        assertEquals(
+            listOf("language of positioned.gv" to "positioned.gv", "error at the operator of operator.dot" to "operator.dot", "completion in shape.dot" to "shape.dot"),
+            LANGUAGE_CHECKS.map { it.name to it.file },
+        )
+    }
 }

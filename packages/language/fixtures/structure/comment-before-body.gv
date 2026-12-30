@@ -1,0 +1,8 @@
+strict digraph /* no name */
+// why
+{
+  a -> b
+  subgraph /* none */ {
+    c
+  }
+}

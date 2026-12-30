@@ -1,0 +1,12 @@
+{
+  "outline": [
+    { "kind": "graph", "name": "digraph", "start": 7, "end": 14, "rangeStart": 0, "rangeEnd": 82, "children": [
+      { "kind": "node", "name": "a", "start": 40, "end": 41, "rangeStart": 40, "rangeEnd": 41, "children": [] },
+      { "kind": "node", "name": "b", "start": 45, "end": 46, "rangeStart": 45, "rangeEnd": 46, "children": [] },
+      { "kind": "subgraph", "name": "subgraph", "start": 49, "end": 57, "rangeStart": 49, "rangeEnd": 80, "children": [
+        { "kind": "node", "name": "c", "start": 75, "end": 76, "rangeStart": 75, "rangeEnd": 76, "children": [] }
+      ] }
+    ] }
+  ],
+  "folds": [[2,7],[4,6]]
+}

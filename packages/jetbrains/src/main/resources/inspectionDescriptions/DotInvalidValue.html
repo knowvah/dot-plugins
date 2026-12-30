@@ -1,0 +1,14 @@
+<html>
+<body>
+Reports a value that is not in the list of values its attribute accepts, such as <code>rankdir=sideways</code> or
+<code>shape=blob</code>.
+<p><b>Example:</b></p>
+<pre><code>digraph {
+  rankdir=sideways
+}</code></pre>
+<!-- tooltip end -->
+<p>Only attributes with a closed list of values are checked: numbers, labels and free text are not. Letter case is
+ignored, and an attribute that takes <code>true</code> and <code>false</code> also takes <code>yes</code>,
+<code>no</code> and whole numbers. An empty value and an HTML-like value are never reported.</p>
+</body>
+</html>

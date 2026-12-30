@@ -124,6 +124,10 @@ const OUTLINE_CASES: [text: string, expected: string[]][] = [
   ['digraph { a [color=red\n b -> c }', ['graph digraph@0', '  node a@10', '  node b@24', '  node c@29']],
   ['digraph { a -> ; ; b }', ['graph digraph@0', '  node a@10', '  node b@19']],
   ['digraph { a } digraph { b }', ['graph digraph@0', '  node a@10']],
+  ['digraph /* why */ { a }', ['graph digraph@0', '  node a@20']],
+  ['strict // why\n{ a }', ['graph strict@0', '  node a@16']],
+  ['/* lead */ strict graph\n# why\n{ a }', ['graph graph@18', '  node a@32']],
+  ['digraph G /* why */ { a }', ['graph G@8', '  node a@22']],
 ];
 
 describe('outline', () => {

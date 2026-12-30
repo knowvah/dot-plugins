@@ -20,7 +20,7 @@ Both live in `packages/language/data/`. VS Code bundles them; JetBrains copies t
 {
   "license": "EPL-2.0",
   "source": { "engineRepo": "knowvah/dot-engine", "engineCommit": "<sha>", "graphvizTag": "<tag>" },
-  "docsLocales": ["es"],
+  "docsLocales": ["cs", "da", "de", "es", "..."],
   "attributes": [
     { "name": "rankdir", "appliesTo": ["graph"], "engines": ["dot"], "type": "rankdir",
       "values": ["TB", "LR", "BT", "RL"], "default": "TB", "minimum": null,

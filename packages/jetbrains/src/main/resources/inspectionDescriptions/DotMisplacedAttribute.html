@@ -1,0 +1,15 @@
+<html>
+<body>
+Reports an attribute that is written where it does not apply, such as <code>shape</code> on an edge or
+<code>rankdir</code> in a cluster.
+<p>Graphviz ignores an attribute in a place it does not apply to. The message names the places where it does.</p>
+<p><b>Example:</b></p>
+<pre><code>digraph {
+  a [arrowhead=dot]
+}</code></pre>
+<!-- tooltip end -->
+<p>A subgraph is a cluster when its name starts with <code>cluster</code> or when it sets
+<code>cluster=true</code>. A subgraph that is no cluster passes its attributes on to what is inside it, so graph and
+cluster attributes are accepted there.</p>
+</body>
+</html>

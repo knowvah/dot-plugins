@@ -3,7 +3,7 @@
 A plugin for JetBrains IDEs, 2026.2 and later.
 
 <!-- Plugin description -->
-Syntax highlighting, a live preview and an explorer for very large graphs, for
+A live preview, an explorer for very large graphs and editing support for
 [Graphviz](https://graphviz.org) DOT files (`.dot` and `.gv`).
 
 Everything runs inside the IDE. There is no Graphviz to install, no `dot` program on your
@@ -17,7 +17,15 @@ PATH, and nothing is sent over the network.
 - **Explorer for large graphs.** Pan and zoom smoothly through graphs with tens of
   thousands of nodes, search names and attributes, and click a node to read its details.
 - **Markdown.** `dot` code blocks are drawn in the IDE's Markdown preview.
-- **Syntax highlighting**, comment toggling and bracket pairs.
+- **Completion** for attributes, their values, node names and compass points.
+- **Checks as you type.** Syntax errors, and inspections with quick fixes for a wrong
+  edge operator, unknown or misplaced attributes, and values and colors that are not
+  valid.
+- **Navigation.** The Structure view, folding, and Go to Declaration, Find Usages and
+  Rename for nodes.
+- **Quick documentation** for attributes, and a color swatch beside each color.
+- **Syntax highlighting** in the colors of your color scheme, comment toggling and
+  bracket pairs.
 
 The drawings match Graphviz 16.1.3. They are made by
 [@knowvah/dot-engine](https://github.com/knowvah/dot-engine), a TypeScript port of
@@ -32,9 +40,12 @@ below.
 
 ## Features
 
-- **Syntax highlighting** for `.dot` and `.gv`, with the grammar the VS Code extension
-  uses. **Comment with Line Comment** writes `//`, and brackets and quotes close
-  themselves.
+- **Syntax highlighting** for `.dot` and `.gv`, in the colors of the IDE's color scheme.
+  Change them under **Settings | Editor | Color Scheme | DOT**. **Comment with Line
+  Comment** writes `//`, and braces, brackets and quotes close themselves.
+- **Editing support.** Completion, inspections with quick fixes, the Structure view,
+  folding, navigation and rename for nodes, quick documentation and color swatches. See
+  [Editing DOT](#editing-dot).
 - **Live preview.** A DOT file opens as a split editor: the source on one side and the
   drawing on the other. The drawing is made again 200 ms after you stop typing. A graph
   that cannot be drawn shows the reason, with its line and column.
@@ -102,6 +113,82 @@ disagree. When they do, the comment gets a warning, such as: _This file declares
 "neato", but a remembered selection "fdp" is overriding it in the preview._ Press
 `Alt+Enter` on it and choose **Clear remembered engine override** to make the comment
 count again.
+
+## Editing DOT
+
+The plugin reads DOT itself, as you type. What it knows about attributes comes from the
+feature catalogue of the bundled engine: 187 attributes, 63 node shapes, 14 arrowheads,
+15 styles and 679 color names.
+
+### Completion
+
+The list opens as you type a name, after `=`, `[`, `,`, `:`, `->` and `--`, and with
+**Basic Completion** (`Ctrl+Space`).
+
+- **Attributes** that fit the place: only node attributes in a node's `[ ]`, only edge
+  attributes after an edge, and graph, cluster or subgraph attributes in a body.
+- **Values** after `=`: node shapes after `shape=`, styles, arrowheads, layout engines
+  after `layout=`, the listed values of attributes such as `rankdir` and `splines`, and
+  color names, each with its color beside it.
+- **Node names** after `->` or `--`, and where a statement starts. A name that needs
+  quotes is written with them.
+- **Compass points** after the `:` of a port, and the keywords `graph`, `digraph`,
+  `strict`, `node`, `edge` and `subgraph` where they can stand.
+
+### Checks
+
+Problems show in the editor and in the **Problems** tool window.
+
+| Check | Shown as | Quick fix (`Alt+Enter`) | Inspection |
+|---|---|---|---|
+| A syntax error | Error | | |
+| `--` in a `digraph`, or `->` in a `graph` | Error | Change to the right operator | Wrong edge operator |
+| A value that is not one of the attribute's values, such as `rankdir=sideways` | Warning | | Invalid attribute value |
+| A value that is not a color, such as `color="#12"` | Warning | | Invalid color |
+| An attribute that Graphviz does not have, such as `colour` | Weak warning | Change to the nearest name, when one is close | Unknown attribute |
+| An attribute where it does not apply, such as `rankdir` on a node | Weak warning | | Attribute on the wrong element |
+
+The five inspections are under **Settings | Editor | Inspections | DOT**. Each can be
+turned off or given another severity there. Turn **Unknown attribute** off if your files
+carry attributes of your own for other tools. Syntax errors are always shown.
+
+### Structure, folding and nodes
+
+- **Structure** — the graph, its clusters and subgraphs, and each node where it is first
+  written, in the **Structure** tool window and the **File Structure** popup. Choosing an
+  entry moves the cursor to it.
+- **Folding** — `{ }` blocks, `[ ]` lists and `/* */` comments that span several lines.
+- **Go to Declaration** leads to the first place a node is written. **Find Usages**
+  lists the other places, and **Highlight Usages in File** marks them all. `a` and `"a"`
+  are the same node.
+- **Rename** renames a node everywhere in the file, and adds quotes when the new name
+  needs them.
+
+### Quick documentation and colors
+
+- **Quick Documentation** on the name of an attribute shows where it applies, its values
+  or type, its default, the layout engines that read it, the bundled engine's note when
+  it has one (for example that it ignores the attribute, or supports it in part), and a
+  link to its documentation. The link opens the page in the IDE's language when the
+  documentation has it (23 languages besides English), and the English page otherwise.
+- **Colors** — a swatch stands in the gutter beside a color: a name, `#rgb`, `#rrggbb`,
+  `#rrggbbaa`, or three or four numbers for hue, saturation, brightness and opacity.
+  Click the swatch to pick another color. The picked color is written as `"#rrggbb"`, or
+  `"#rrggbbaa"` when it is not opaque.
+
+### Limits
+
+- A file above the IDE's size limit for code insight gets highlighting and nothing else
+  of this section. The limit is 2,560,000 bytes, unless you changed
+  `idea.max.intellisense.filesize`. The preview and the explorer still open the file.
+- Nothing is offered or checked inside HTML-like labels (`label=<...>`).
+- Go to, find and rename work on nodes, within one file. Clusters and the graph's name
+  are not renamed.
+- When a file sets `colorscheme` anywhere, color names are not checked and get no swatch,
+  because a name may then belong to that scheme. Colors of a Brewer scheme, such as
+  `/accent3/1`, never get a swatch.
+- Quick documentation is for attribute names, not for their values.
+- Numbers are not checked: `penwidth=wide` is not reported.
 
 ## Exploring large graphs
 
@@ -186,8 +273,18 @@ This needs the Markdown plugin, which comes with the IDE.
 - **No 50 MB limit.** The explorer reads larger files too.
 - **Markdown blocks are drawn on the preview's own thread,** as in VS Code. A graph whose
   layout never ends would hang the Markdown preview. The preview of a file is not affected.
-- **The spell checker** may underline Graphviz attribute names, such as `rankdir`, in a
-  DOT file.
+- **Highlighting colors** are those of the IDE's color scheme, not those of a VS Code
+  theme.
+- **A list of colors,** such as `"red:blue"`, gets no swatch. A value with one color does.
+- **Unknown and misplaced attributes** are weak warnings. VS Code shows them as
+  information.
+- **Checks are turned off as inspections,** not with the two settings VS Code has.
+- **Syntax errors** may be worded differently. Both editors report the same first error
+  at the same place.
+- **The size limit for editing support** is the IDE's, 2,560,000 bytes. In VS Code it is
+  2,500,000 bytes.
+- **The Rename dialog** drops spaces at the start and the end of the new name, as it
+  does for every rename in the IDE.
 - **Messages go to the IDE's log,** not to an output channel. See
   [Troubleshooting](#troubleshooting).
 - **JetBrains Gateway and remote development** have not been tested.
@@ -198,15 +295,14 @@ This needs the Markdown plugin, which comes with the IDE.
   runs without."** The IDE was started on a Java runtime without JCEF. Run **Choose Boot
   Java Runtime for the IDE** from **Find Action**, pick a runtime "with JCEF", and
   restart. Editing DOT files works meanwhile.
-- **DOT files have no colors.** Highlighting uses the **TextMate Bundles** plugin, which
-  comes with the IDE. Enable it in **Settings | Plugins**. The warning about a remembered
-  engine needs it too. The preview and the explorer work without it.
-- **A banner says "Plugins supporting \*.dot files found".** The IDE offers other vendors'
-  plugins, because highlighting comes from a TextMate grammar. Choose **Ignore
-  extension**.
-- **Another plugin for DOT files is installed.** It may take over `.dot` and `.gv` files
-  and their highlighting. The preview and the explorer go by the file's name, so they
-  should still be offered. This combination has not been tested.
+- **Another plugin for DOT files is installed.** The IDE gives `.dot` and `.gv` files to
+  one plugin. If that is the other one, its highlighting and editing support are used,
+  and those of this plugin are not. The preview and the explorer go by the file's name,
+  so they should still be offered. To use this plugin for the files, disable the other
+  one, or give `*.dot` and `*.gv` to the file type **DOT** under
+  **Settings | Editor | File Types**. This combination has not been tested.
+- **The colors changed after an update from 1.0.0.** Highlighting now uses the IDE's
+  color scheme. Set the colors under **Settings | Editor | Color Scheme | DOT**.
 - **`dot` blocks stay code in the Markdown preview.** Enable the **Markdown** plugin in
   **Settings | Plugins**.
 - **The explorer says it needs WebGL2.** The embedded browser is running without graphics
@@ -254,13 +350,21 @@ To try a build, choose **Install Plugin from Disk** under the gear in
   It fails if `4elt.gv` takes more than 2 s to show or moves at less than 60 frames a
   second, or if `world.gv` takes more than 8 s or moves at less than 30. Without the
   variable it says that it skipped the two checks.
-- Gradle runs this folder's pnpm build itself. It writes the pages' scripts, the grammar
-  and `THIRD_PARTY_NOTICES.txt` under `build/generated`; none of it is in git.
+- Gradle runs this folder's pnpm build itself. It writes the pages' scripts and
+  `THIRD_PARTY_NOTICES.txt` under `build/generated`; none of it is in git.
 
 Kotlin holds the IDE's side: editors, actions, settings and the rules for the engine. The
 pages are TypeScript, in `src/web`, and use [`@knowvah/dot-core`](../core) and
 [`@knowvah/dot-explorer`](../explorer). The design of the explorer is in
 [docs/dot-explorer](../../docs/dot-explorer/design.md).
+
+The editing support is Kotlin too: a lexer, a parser and the rules for completion, checks
+and navigation. The VS Code extension has the same rules in TypeScript, in
+[`@knowvah/dot-language`](../language). The two are held together by one set of test
+cases, `packages/language/fixtures`, which both test suites must pass, and by one table
+of attributes, `packages/language/data/dot-table.json`, which both read.
+[CONTRIBUTING.md](../../CONTRIBUTING.md#regenerating-the-attribute-table) says how the
+table is made again.
 
 ## Licensing
 
@@ -268,7 +372,8 @@ The plugin's own code is **MIT** (see [LICENSE](LICENSE)). Two parts are license
 **EPL-2.0** instead, and keep that license:
 
 - the layout engine, [@knowvah/dot-engine](https://github.com/knowvah/dot-engine)
-- the DOT grammar used for highlighting, which comes from the same project
+- the table of DOT attributes, values and color names that completion and the checks
+  read, which is data from the same project and from Graphviz
 
 `THIRD_PARTY_NOTICES.txt`, inside the plugin's jar, has the full license of every bundled
 package. The build writes it from what was actually bundled, and fails if a package has no
