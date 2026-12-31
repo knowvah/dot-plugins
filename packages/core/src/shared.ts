@@ -111,14 +111,51 @@ export function parseFenceInfo(info: string): ParsedFence {
   return { lang, noRender: /\bno-render\b/.test(rest), engine, mode };
 }
 
+const DOCUMENT_TYPE = '<!DOCTYPE';
+const ROOT_ELEMENT = '<svg';
+
+/** The start tag of a link. The engine escapes `<` and `>` in texts and in attributes. */
+const LINK_TAG = /<a [^<>]*>/g;
+const LINK_ADDRESS = / (?:xlink:)?href="([^"]*)"/g;
+
+const NUMERIC_REFERENCE = /&#(?:x([\da-f]+)|(\d+));?/gi;
+/** The named references that can stand in or before the scheme of an address. */
+const NAMED_REFERENCE = /&(?:Tab|NewLine|colon);/g;
+const MAX_CODE_POINT = 0x10ffff;
+/** What a browser leaves out of an address before it reads the scheme. */
+const IGNORED_IN_ADDRESS = /[\u0000-\u0020]/g;
+const RUNS_SCRIPT = /^(?:(?:javascript|vbscript):|data:(?!image\/))/i;
+
+function decodeNumeric(_reference: string, hex?: string, decimal?: string): string {
+  const code = hex === undefined ? Number(decimal) : parseInt(hex, 16);
+  return code <= MAX_CODE_POINT ? String.fromCodePoint(code) : '';
+}
+
+function runsScript(address: string): boolean {
+  const decoded = address
+    .replace(NUMERIC_REFERENCE, decodeNumeric)
+    .replace(NAMED_REFERENCE, (name) => (name === '&colon;' ? ':' : ''));
+  return RUNS_SCRIPT.test(decoded.replace(IGNORED_IN_ADDRESS, ''));
+}
+
+/** Take the address out of every link that would run a script. */
+function withoutScriptLinks(svg: string): string {
+  return svg.replace(LINK_TAG, (tag) =>
+    tag.replace(LINK_ADDRESS, (attribute, address: string) => (runsScript(address) ? '' : attribute)));
+}
+
 /**
  * @knowvah/dot-engine emits a standalone SVG document (`<?xml ?>` prolog + `<!DOCTYPE>`
  * + comment). Strip everything before the root `<svg` so the fragment is valid
- * to embed inline inside HTML.
+ * to embed inline inside HTML, and the address of every link that would run a script.
+ *
+ * The root is looked for after the last document type. The lines before that
+ * hold the graph's `stylesheet` as the graph has it, which can look like a
+ * drawing itself. After it, the engine escapes what comes from the graph.
  */
 export function toInlineSvg(svg: string): string {
-  const i = svg.indexOf('<svg');
-  return i > 0 ? svg.slice(i) : svg;
+  const root = svg.indexOf(ROOT_ELEMENT, Math.max(0, svg.lastIndexOf(DOCUMENT_TYPE)));
+  return withoutScriptLinks(root > 0 ? svg.slice(root) : svg);
 }
 
 /** Map graphviz's default black strokes/fills to `currentColor`. */
