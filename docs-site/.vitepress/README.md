@@ -137,8 +137,6 @@ build fails if the theme is not installed.
   bumps dot-engine; move all packages together.
 - Code review: `shiki` 2.x is held by VitePress 1.6.4. Revisit `shiki`, `@shikijs/themes` and
   `@vitejs/plugin-vue` with a VitePress upgrade.
-- Code review: `js-yaml` 4.3.2, which `packages/eleventy` gets from `@11ty/eleventy` for its tests, has
-  an advisory (high). Revisit at the next update of the dependencies.
 - `@vitejs/plugin-vue` 5 asks for Vite 5 or 6. `pnpm coverage` in the root runs the tests of the site
   with the root's Vite 7, which it does not promise to support. The tests pass; if they fail there
   and not in `docs-site/`, look here first.
