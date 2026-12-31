@@ -1,0 +1,21 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2024", "ESNext", "DOM", "DOM.Iterable"],
+    // Code review: bundler resolution also covers files that Node runs, so an extensionless
+    // import passes tsc and fails in Node. Revisit if such a failure reaches CI.
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "include": [".vitepress/**/*.ts", "scripts/**/*.mts", "test/**/*.ts", "vitest.config.ts", "shims.d.ts"],
+  "exclude": [".vitepress/cache", ".vitepress/dist"]
+}

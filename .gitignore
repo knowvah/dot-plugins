@@ -6,6 +6,9 @@ packages/explorer/test/sites/.installed/
 **/.vitepress/dist
 **/.vitepress/cache
 **/_site
+# Made by docs-site's scripts before each build.
+docs-site/.vitepress/i18n-hashes.json
+docs-site/pages/public/knowvah_logo.svg
 *.vsix
 packages/vscode/THIRD_PARTY_NOTICES.txt
 *.log

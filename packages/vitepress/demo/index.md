@@ -29,7 +29,7 @@ graph {
 ## Client-side render (renders in your browser, not at build time)
 
 Add `client` to the fence info to render a block in the browser on mount instead
-of at build time — useful for untrusted or interactive graphs. Requires the
+of at build time. A slow graph then cannot stop the build. Requires the
 `DotDiagram` component registered in your theme (see this demo's
 `theme/index.ts`). (Use space-separated options, not `{...}` — VitePress reserves
 curly braces in fence info.)

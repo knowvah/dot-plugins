@@ -17,6 +17,29 @@ Build before typecheck/test: the adapter packages resolve `@knowvah/dot-core`'s
 types through its `exports` → `dist/*.d.ts`, which do not exist on a clean
 checkout. Typechecking first fails with `Cannot find module '@knowvah/dot-core'`.
 
+## The documentation site
+
+`docs-site/` is the documentation site, built with VitePress. It draws its
+graphs with the packages of this repository, so build those first:
+
+```bash
+pnpm --filter 'dot-plugins-docs^...' build
+pnpm --filter dot-plugins-docs docs:dev      # follows your changes
+pnpm --filter dot-plugins-docs docs:build    # fails on a dead link
+pnpm --filter dot-plugins-docs docs:preview  # serves what docs:build made
+```
+
+Its look, `@knowvah/theme`, is a private package. Without access to it
+`pnpm install` leaves it out, and the site has the plain look of VitePress. That
+is fine for a preview.
+
+The site is not released and has no version. The **Docs** workflow builds it on
+every pull request to `main` and deploys it from `main`.
+[docs-site/.vitepress/README.md](docs-site/.vitepress/README.md) says how to add
+a page or a language, and has a section on the
+[deployment](docs-site/.vitepress/README.md#deployment): how to set it up, what
+can fail, and how to go back.
+
 ## Conventional Commits are required
 
 Versions are computed from commit history, so every commit (and every squash-PR

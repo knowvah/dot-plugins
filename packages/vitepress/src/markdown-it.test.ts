@@ -2,6 +2,14 @@ import { describe, it, expect } from 'vitest';
 import MarkdownIt from 'markdown-it';
 import { dotMarkdown } from './markdown-it.js';
 
+/** Two nodes, and an edge with a bend that no engine would choose. */
+const POSITIONED_DOT = 'digraph { a [pos="0,0"]; b [pos="100,0"]; a -> b [pos="e,73,0 27,0 40,30 60,30 63,5"] }';
+/**
+ * That edge as it is drawn when the engine keeps the file's route, which only nop2 does.
+ * Output of dot-engine 2.21.3. If an upgrade changes it, render POSITIONED_DOT with nop2 again.
+ */
+const KEPT_ROUTE = 'M54,-18C67,-48 87,-48 90,-23';
+
 /** Build a markdown-it with the plugin applied and render a fenced block. */
 function renderFence(
   info: string,
@@ -32,6 +40,10 @@ describe('dotMarkdown — rendering', () => {
     const out = renderFence('dot engine=neato', 'graph { a -- b -- c -- a }');
     expect(out).toContain('<svg');
     expect(out).not.toContain('dot-diagram-error');
+  });
+
+  it('keeps the edge routes of the file with engine=nop2', () => {
+    expect(renderFence('dot engine=nop2', POSITIONED_DOT)).toContain(KEPT_ROUTE);
   });
 
   it('respects a custom wrapperClass', () => {
@@ -128,6 +140,15 @@ describe('dotMarkdown — client mode', () => {
     });
     expect(out).toContain('engine="neato"');
     expect(out).toContain(':use-current-color="true"');
+  });
+
+  it('hands engine=nop2 and the unchanged graph to the component', () => {
+    const out = renderFence('dot engine=nop2 client', POSITIONED_DOT);
+    expect(out).toContain('<DotDiagram ');
+    expect(out).toContain('engine="nop2"');
+    expect(out).not.toContain('<svg');
+    // The fence's content ends with a newline.
+    expect(out).toContain('graph="' + encodeURIComponent(POSITIONED_DOT + '\n') + '"');
   });
 
   it('per-block client overrides a global build default', () => {

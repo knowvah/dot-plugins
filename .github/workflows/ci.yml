@@ -4,8 +4,8 @@ name: CI
 # typechecks against its siblings' emitted dist/ (workspace project
 # references), so a stale or missing dist/ produces spurious typecheck
 # errors. D3: root vitest config runs every package's tests in one process
-# (test.projects: ['packages/*']), so there is exactly one coverage report
-# and one Code Quality label for this repo.
+# (test.projects: ['packages/*', 'docs-site']), so there is exactly one
+# coverage report and one Code Quality label for this repo.
 on:
   push:
     branches: [main]

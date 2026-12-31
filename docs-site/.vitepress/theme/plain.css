@@ -1,0 +1,4 @@
+/*
+ * In place of the private `@knowvah/theme` when it is not installed. Empty: the site then
+ * has the look of VitePress. See theme-source.ts.
+ */

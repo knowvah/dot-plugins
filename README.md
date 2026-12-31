@@ -33,6 +33,9 @@ pnpm -r test       # test every package
 pnpm -r typecheck
 ```
 
+The documentation site is in [`docs-site/`](docs-site); see
+[CONTRIBUTING.md](CONTRIBUTING.md#the-documentation-site).
+
 The JetBrains plugin is built with Gradle, which runs the pnpm build it needs; see
 [its README](packages/jetbrains/README.md#building-from-source).
 
