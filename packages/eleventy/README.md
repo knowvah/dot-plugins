@@ -50,9 +50,13 @@ your CSS build): `@knowvah/eleventy-plugin-dot/style.css`.
 
 Same as [`@knowvah/dot-core`](../core)'s `DotPluginOptions`: `renderLanguage`,
 `mode` (`build` | `client`), `defaultEngine`, `wrapperClass`, `timeout`
-(child-process safe-mode for untrusted DOT), `onError` (`panel` | `throw`), and
-`useCurrentColor` (theme-aware colors). Per-block: `` ```dot engine=neato ``,
-`` ```dot no-render ``, `` ```dot client ``.
+(renders in a child process, so that a slow graph cannot stop the build),
+`onError` (`panel` | `throw`), and `useCurrentColor` (theme-aware colors).
+Per-block: `` ```dot engine=neato ``, `` ```dot no-render ``,
+`` ```dot client ``.
+
+No option makes a graph from someone else safe to show: the SVG is not
+sanitized. Render trusted DOT only, or apply a Content-Security-Policy.
 
 ## Client mode
 

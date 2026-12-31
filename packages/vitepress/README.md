@@ -78,8 +78,9 @@ graph { a -- b -- c -- a }
 
 By default diagrams render at build time (static SVG). Set `mode: 'client'`
 globally, or add `client` to a single block, to render in the browser on mount
-instead — useful for untrusted or interactive graphs. Add `build` to a block to
-force build-time rendering when the global default is `client`.
+instead. A slow graph then cannot stop the build, but the drawing is no safer to
+show: see [Security](#security). Add `build` to a block to force build-time
+rendering when the global default is `client`.
 
 ````md
 ```dot client
