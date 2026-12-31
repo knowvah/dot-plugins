@@ -115,7 +115,7 @@ const DOCUMENT_TYPE = '<!DOCTYPE';
 const ROOT_ELEMENT = '<svg';
 
 /** The start tag of a link. The engine escapes `<` and `>` in texts and in attributes. */
-const LINK_TAG = /<a [^>]*>/g;
+const LINK_TAG = /<a [^<>]*>/g;
 const LINK_ADDRESS = / (?:xlink:)?href="([^"]*)"/g;
 
 const NUMERIC_REFERENCE = /&#(?:x([\da-f]+)|(\d+));?/gi;

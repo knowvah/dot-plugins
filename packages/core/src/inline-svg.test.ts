@@ -7,6 +7,8 @@ import { renderDotSvg, resolveConfig, toInlineSvg } from './index.js';
 
 const CONFIG = resolveConfig({});
 const PLAIN = 'digraph { a }';
+/** Linear work takes a few milliseconds here, quadratic work many seconds. */
+const SLOW_MS = 1000;
 const SAFE_LINK = 'https://example.com/?a=1&b=2';
 
 beforeAll(() => {
@@ -83,6 +85,23 @@ describe('links', () => {
     const svg = inline(`digraph { a [URL="${url}" tooltip="tip"] }`);
     expect(linksIn(svg)).toEqual([null]);
     expect(asHtml(svg).querySelector('a')?.getAttribute('xlink:title')).toBe('tip');
+  });
+
+  it.each([
+    'URL="javascript:alert(1<2,2>1)"',
+    'URL="javascript:alert(1)" tooltip="<a >"',
+    'URL="javascript:alert(1)" target="<a >"',
+    'URL="javascript:alert(1)" id="<a >"',
+    'URL="javascript:alert(1)" label="<a >"',
+  ])('that run a script are removed next to < and >: %s', (attributes) => {
+    expect(linksIn(inline(`digraph { a [${attributes}] }`))).toEqual([null]);
+  });
+
+  it('do not take long to look for in a text that only starts them', () => {
+    const text = '<a '.repeat(100_000);
+    const start = performance.now();
+    expect(toInlineSvg(text)).toBe(text);
+    expect(performance.now() - start).toBeLessThan(SLOW_MS);
   });
 
   it('are removed from an HTML label', () => {
