@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.10.1](https://github.com/knowvah/dot-plugins/compare/docusaurus-plugin-dot-v4.10.0...docusaurus-plugin-dot-v4.10.1) (2026-12-31)
+
+
+### Miscellaneous Chores
+
+* **docusaurus-plugin-dot:** Synchronize npm packages versions
+
 ## [4.10.0](https://github.com/knowvah/dot-plugins/compare/docusaurus-plugin-dot-v4.9.0...docusaurus-plugin-dot-v4.10.0) (2026-12-28)
 
 

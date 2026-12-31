@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.10.1](https://github.com/knowvah/dot-plugins/compare/dot-explorer-v4.10.0...dot-explorer-v4.10.1) (2026-12-31)
+
+
+### Miscellaneous Chores
+
+* **dot-explorer:** Synchronize npm packages versions
+
 ## [4.10.0](https://github.com/knowvah/dot-plugins/compare/dot-explorer-v4.9.0...dot-explorer-v4.10.0) (2026-12-28)
 
 

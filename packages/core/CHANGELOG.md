@@ -1,5 +1,14 @@
 # Changelog
 
+## [4.10.1](https://github.com/knowvah/dot-plugins/compare/dot-core-v4.10.0...dot-core-v4.10.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **core:** embed only the drawing, without links that run a script ([ce78b2f](https://github.com/knowvah/dot-plugins/commit/ce78b2f4355799c8de6aa00f947d843b4712722c))
+* **core:** embed only the drawing, without links that run a script ([1e20cc8](https://github.com/knowvah/dot-plugins/commit/1e20cc8c0e323343929e0fde7f5b226172bb3c92))
+* **core:** look for link tags in linear time ([2038d9a](https://github.com/knowvah/dot-plugins/commit/2038d9aae83ac222570bfe35c4b8727ccd472c79))
+
 ## [4.10.0](https://github.com/knowvah/dot-plugins/compare/dot-core-v4.9.0...dot-core-v4.10.0) (2026-12-28)
 
 
